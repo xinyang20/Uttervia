@@ -1,0 +1,82 @@
+{
+  "name": "speakmore",
+  "private": true,
+  "version": "0.0.1",
+  "packageManager": "pnpm@11.26.0",
+  "type": "module",
+  "description": "AI-powered speech-to-text and text polishing desktop app",
+  "keywords": [
+    "speech-to-text",
+    "stt",
+    "llm",
+    "tauri",
+    "desktop",
+    "voice-input"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/xinyang20/Speakmore"
+  },
+  "homepage": "https://github.com/xinyang20/Speakmore",
+  "bugs": {
+    "url": "https://github.com/xinyang20/Speakmore/issues"
+  },
+  "author": "OpenTypeless Contributors",
+  "license": "MIT",
+  "scripts": {
+    "desktop:dev": "bash scripts/desktop.sh dev",
+    "desktop:build": "bash scripts/package-macos.sh",
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "tauri": "tauri",
+    "lint": "eslint src/",
+    "format": "prettier --write src/",
+    "format:check": "prettier --check src/",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "2.11.0",
+    "@tauri-apps/plugin-clipboard-manager": "^2.2",
+    "@tauri-apps/plugin-deep-link": "^2.2",
+    "@tauri-apps/plugin-global-shortcut": "^2.2",
+    "@tauri-apps/plugin-opener": "^2.2",
+    "@tauri-apps/plugin-process": "^2.3.1",
+    "@tauri-apps/plugin-store": "^2.2",
+    "@tauri-apps/plugin-updater": "^2.10.1",
+    "better-auth": "1.6.25",
+    "framer-motion": "^11.18",
+    "i18next": "^24.2",
+    "lucide-react": "^0.460",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "react-i18next": "^15.4",
+    "zustand": "^5.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@tailwindcss/vite": "^4.3.1",
+    "@tauri-apps/cli": "2.11.2",
+    "@testing-library/jest-dom": "^6.6",
+    "@testing-library/react": "^16.3",
+    "@types/react": "^19.1.8",
+    "@types/react-dom": "^19.1.6",
+    "@vitejs/plugin-react": "^6.0.2",
+    "eslint": "^10.8.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.3",
+    "jsdom": "^25.0",
+    "prettier": "^3.5",
+    "tailwindcss": "^4.1",
+    "typescript": "~5.8.3",
+    "typescript-eslint": "^8.65.0",
+    "vite": "^8.0.16",
+    "vitest": "^4.1.11"
+  },
+  "overrides": {
+    "brace-expansion": "5.0.12",
+    "nanoid": "3.3.18",
+    "postcss": "8.5.23"
+  }
+}
