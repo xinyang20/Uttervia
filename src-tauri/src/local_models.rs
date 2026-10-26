@@ -1,0 +1,817 @@
+//! App-owned inference processes. Model files are opened in place and never copied.
+use std::path::{Path, PathBuf};
+use std::process::Stdio;
+use std::sync::{Arc, Mutex, Weak};
+use std::time::Duration;
+
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader, Lines};
+use tokio::process::{Child, ChildStdin, ChildStdout, Command};
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct LocalModelsConfig {
+    pub download_source: String,
+    pub last_download_id: String,
+    pub root_dir: String,
+    pub asr_model_path: String,
+    pub asr_projector_path: String,
+    pub asr_engine: String,
+    pub polish_model_dir: String,
+    pub llama_server_path: String,
+    pub api_enabled: bool,
+    pub api_port: u16,
+    pub api_key: String,
+}
+
+impl Default for LocalModelsConfig {
+    fn default() -> Self {
+        Self {
+            download_source: "hugging-face".into(),
+            last_download_id: String::new(),
+            root_dir: String::new(),
+            asr_model_path: String::new(),
+            asr_projector_path: String::new(),
+            asr_engine: "qwen3-asr".into(),
+            polish_model_dir: String::new(),
+            llama_server_path: String::new(),
+            api_enabled: true,
+            api_port: 8765,
+            api_key: String::new(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LocalModelEntry {
+    pub name: String,
+    pub kind: String,
+    pub path: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub projector_path: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ModelStatus {
+    pub state: String,
+    pub model_path: String,
+    pub message: Option<String>,
+}
+
+impl Default for ModelStatus {
+    fn default() -> Self {
+        Self {
+            state: "unloaded".into(),
+            model_path: String::new(),
+            message: None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct LocalModelStatus {
+    pub asr: ModelStatus,
+    pub polish: ModelStatus,
+    pub api: Option<ApiStatus>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ApiStatus {
+    pub url: String,
+    pub running: bool,
+}
+
+struct AsrProcess {
+    child: Arc<Mutex<Child>>,
+    model_path: String,
+    projector_path: String,
+    engine: String,
+    url: String,
+}
+
+struct PolishProcess {
+    child: Arc<Mutex<Child>>,
+    input: ChildStdin,
+    output: Lines<BufReader<ChildStdout>>,
+    model_path: String,
+}
+
+struct Inner {
+    config: Mutex<LocalModelsConfig>,
+    status: Mutex<LocalModelStatus>,
+    asr: tokio::sync::Mutex<Option<AsrProcess>>,
+    polish: tokio::sync::Mutex<Option<PolishProcess>>,
+    api_task: Mutex<Option<tokio::task::JoinHandle<()>>>,
+    children: Mutex<Vec<Weak<Mutex<Child>>>>,
+    pub runtime_dir: PathBuf,
+    pub engine_dir: PathBuf,
+    log_dir: PathBuf,
+    client: reqwest::Client,
+}
+
+#[derive(Clone)]
+pub struct LocalModels(Arc<Inner>);
+
+impl LocalModels {
+    pub fn new(runtime_dir: PathBuf, engine_dir: PathBuf, log_dir: PathBuf) -> Self {
+        Self(Arc::new(Inner {
+            config: Mutex::new(LocalModelsConfig::default()),
+            status: Mutex::new(LocalModelStatus::default()),
+            asr: tokio::sync::Mutex::new(None),
+            polish: tokio::sync::Mutex::new(None),
+            api_task: Mutex::new(None),
+            children: Mutex::new(Vec::new()),
+            runtime_dir,
+            engine_dir,
+            log_dir,
+            client: reqwest::Client::builder()
+                .no_proxy()
+                .build()
+                .expect("local HTTP client"),
+        }))
+    }
+
+    pub fn discover(app: &tauri::AppHandle) -> Result<Self, String> {
+        use tauri::Manager;
+        let resource = app.path().resource_dir().map_err(|e| e.to_string())?;
+        let executable = std::env::current_exe().map_err(|e| e.to_string())?;
+        let project = executable
+            .ancestors()
+            .find(|p| p.join("runtime/worker.py").is_file());
+        let (runtime, engines) = match project {
+            Some(root) => (root.join("runtime"), root.join("work/runtime")),
+            None => (resource.join("runtime"), resource.join("engines")),
+        };
+        let logs = app.path().app_data_dir().map_err(|e| e.to_string())?;
+        Ok(Self::new(runtime, engines, logs))
+    }
+
+    pub fn configure(&self, config: LocalModelsConfig) {
+        *self.0.config.lock().unwrap_or_else(|e| e.into_inner()) = config;
+    }
+
+    pub fn config(&self) -> LocalModelsConfig {
+        self.0
+            .config
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
+    }
+
+    pub fn status(&self) -> LocalModelStatus {
+        self.0
+            .status
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
+    }
+
+    fn track_child(&self, child: Child) -> Arc<Mutex<Child>> {
+        let child = Arc::new(Mutex::new(child));
+        let mut children = self.0.children.lock().unwrap_or_else(|e| e.into_inner());
+        children.retain(|child| child.strong_count() > 0);
+        children.push(Arc::downgrade(&child));
+        child
+    }
+
+    pub fn stop_processes_now(&self) {
+        for child in self
+            .0
+            .children
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .iter()
+            .filter_map(Weak::upgrade)
+        {
+            stop_child(&child);
+        }
+    }
+
+    fn set_status(&self, asr: bool, state: &str, path: &str, message: Option<String>) {
+        let mut status = self.0.status.lock().unwrap_or_else(|e| e.into_inner());
+        let target = if asr {
+            &mut status.asr
+        } else {
+            &mut status.polish
+        };
+        *target = ModelStatus {
+            state: state.into(),
+            model_path: path.into(),
+            message,
+        };
+    }
+
+    fn log_file(&self, name: &str) -> Result<std::fs::File, String> {
+        std::fs::create_dir_all(&self.0.log_dir).map_err(|e| e.to_string())?;
+        std::fs::File::create(self.0.log_dir.join(name)).map_err(|e| e.to_string())
+    }
+
+    pub async fn start_api(&self) -> Result<(), String> {
+        let config = self.config();
+        let url = format!("http://127.0.0.1:{}/v1", config.api_port);
+        let mut task = self.0.api_task.lock().unwrap_or_else(|e| e.into_inner());
+        if self
+            .status()
+            .api
+            .as_ref()
+            .is_some_and(|s| s.running && s.url == url)
+            && config.api_enabled
+        {
+            return Ok(());
+        }
+        if let Some(task) = task.take() {
+            task.abort();
+        }
+        self.0.status.lock().unwrap_or_else(|e| e.into_inner()).api = Some(ApiStatus {
+            url: url.clone(),
+            running: false,
+        });
+        if !config.api_enabled {
+            return Ok(());
+        }
+        if config.api_key.is_empty() {
+            return Err("请先生成本机 API 密钥".into());
+        }
+        let listener =
+            std::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, config.api_port))
+                .map_err(|e| format!("本机 API 端口 {} 无法监听：{e}", config.api_port))?;
+        listener.set_nonblocking(true).map_err(|e| e.to_string())?;
+        let listener = tokio::net::TcpListener::from_std(listener).map_err(|e| e.to_string())?;
+        let router = crate::local_api::router(self.clone());
+        *task = Some(tokio::spawn(async move {
+            if let Err(error) = axum::serve(listener, router).await {
+                tracing::error!("Local model API stopped: {error}");
+            }
+        }));
+        self.0.status.lock().unwrap_or_else(|e| e.into_inner()).api =
+            Some(ApiStatus { url, running: true });
+        Ok(())
+    }
+
+    pub fn asr_engine_available(&self) -> bool {
+        let custom = self.config().llama_server_path;
+        if custom.is_empty() {
+            self.0.engine_dir.join("llama/llama-server").is_file()
+        } else {
+            Path::new(&custom).is_file()
+        }
+    }
+
+    pub async fn load_all(&self) -> Result<LocalModelStatus, String> {
+        self.start_api().await?;
+        let config = self.config();
+        let (asr, polish) = tokio::join!(
+            async {
+                if config.asr_model_path.is_empty() {
+                    Ok(())
+                } else {
+                    self.ensure_asr().await
+                }
+            },
+            async {
+                if config.polish_model_dir.is_empty() {
+                    Ok(())
+                } else {
+                    self.ensure_polish().await
+                }
+            },
+        );
+        asr?;
+        polish?;
+        Ok(self.status())
+    }
+
+    pub async fn ensure_asr(&self) -> Result<(), String> {
+        let config = self.config();
+        let mut process = self.0.asr.lock().await;
+        if let Some(current) = process.as_mut() {
+            if current.model_path == config.asr_model_path
+                && current.projector_path == config.asr_projector_path
+                && current.engine == config.asr_engine
+                && current
+                    .child
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .try_wait()
+                    .map_err(|e| e.to_string())?
+                    .is_none()
+            {
+                return Ok(());
+            }
+        }
+        if let Some(previous) = process.take() {
+            stop_child(&previous.child);
+        }
+        self.set_status(true, "loading", &config.asr_model_path, None);
+        match self.spawn_asr(&config).await {
+            Ok(loaded) => {
+                *process = Some(loaded);
+                self.set_status(true, "ready", &config.asr_model_path, None);
+                Ok(())
+            }
+            Err(error) => {
+                self.set_status(true, "error", &config.asr_model_path, Some(error.clone()));
+                Err(error)
+            }
+        }
+    }
+
+    async fn spawn_asr(&self, config: &LocalModelsConfig) -> Result<AsrProcess, String> {
+        if !Path::new(&config.asr_model_path).is_file() {
+            return Err("请选择已有的语音识别 GGUF 文件".into());
+        }
+        let port = free_port()?;
+        let url = format!("http://127.0.0.1:{port}");
+        let mut command = if config.asr_engine == "fun-asr-nano" {
+            let binary = self.0.engine_dir.join("audio/audiocpp_server");
+            let config_path = self.0.log_dir.join("local-asr-server.json");
+            std::fs::create_dir_all(&self.0.log_dir).map_err(|e| e.to_string())?;
+            std::fs::write(&config_path, serde_json::to_vec_pretty(&json!({
+                "host": "127.0.0.1", "port": port, "backend": "metal", "threads": 6,
+                "lazy_load": false,
+                "models": [{"id": "local-asr", "family": "fun_asr_nano", "path": config.asr_model_path, "task": "asr", "mode": "offline"}]
+            })).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+            let mut command = Command::new(binary);
+            command.arg("--config").arg(config_path);
+            command
+        } else {
+            if !Path::new(&config.asr_projector_path).is_file() {
+                return Err("Qwen3-ASR 需要同版本的 mmproj GGUF 文件".into());
+            }
+            let binary = if config.llama_server_path.trim().is_empty() {
+                self.0.engine_dir.join("llama/llama-server")
+            } else {
+                PathBuf::from(&config.llama_server_path)
+            };
+            let mut command = Command::new(binary);
+            command.args([
+                "--model",
+                &config.asr_model_path,
+                "--mmproj",
+                &config.asr_projector_path,
+                "--host",
+                "127.0.0.1",
+                "--port",
+                &port.to_string(),
+                "--alias",
+                "local-asr",
+                "--ctx-size",
+                "8192",
+                "--parallel",
+                "1",
+                "--n-gpu-layers",
+                "99",
+                "--no-webui",
+            ]);
+            command
+        };
+        let log = self.log_file("local-asr.log")?;
+        command
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(log)
+            .kill_on_drop(true);
+        #[cfg(unix)]
+        command.process_group(0);
+        let child = self.track_child(
+            command
+                .spawn()
+                .map_err(|e| format!("无法启动识别引擎：{e}。请准备项目内运行时或选择引擎路径"))?,
+        );
+        for _ in 0..1800 {
+            if let Some(status) = child
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .try_wait()
+                .map_err(|e| e.to_string())?
+            {
+                return Err(format!(
+                    "识别引擎退出（{status}），详情见 {}",
+                    self.0.log_dir.join("local-asr.log").display()
+                ));
+            }
+            if self
+                .0
+                .client
+                .get(format!("{url}/health"))
+                .timeout(Duration::from_secs(1))
+                .send()
+                .await
+                .is_ok_and(|r| r.status().is_success())
+            {
+                return Ok(AsrProcess {
+                    child,
+                    model_path: config.asr_model_path.clone(),
+                    projector_path: config.asr_projector_path.clone(),
+                    engine: config.asr_engine.clone(),
+                    url,
+                });
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        Err("识别模型加载超时，请查看 local-asr.log".into())
+    }
+
+    pub async fn transcribe(&self, wav: Vec<u8>, language: Option<&str>) -> Result<String, String> {
+        self.transcribe_with_prompt(wav, language, None).await
+    }
+
+    pub async fn transcribe_with_prompt(
+        &self,
+        wav: Vec<u8>,
+        language: Option<&str>,
+        prompt: Option<&str>,
+    ) -> Result<String, String> {
+        self.ensure_asr().await?;
+        let process = self.0.asr.lock().await;
+        let process = process.as_ref().ok_or("识别模型未加载")?;
+        let part = reqwest::multipart::Part::bytes(wav)
+            .file_name("speech.wav")
+            .mime_str("audio/wav")
+            .map_err(|e| e.to_string())?;
+        let mut form = reqwest::multipart::Form::new()
+            .text("model", "local-asr")
+            .text("response_format", "json")
+            .part("file", part);
+        if let Some(language) = language.filter(|l| !l.is_empty() && *l != "multi") {
+            form = form.text("language", language.to_string());
+        }
+        if let Some(prompt) = prompt.filter(|p| !p.trim().is_empty()) {
+            form = form.text("prompt", prompt.to_string());
+        }
+        let response = self
+            .0
+            .client
+            .post(format!("{}/v1/audio/transcriptions", process.url))
+            .multipart(form)
+            .timeout(Duration::from_secs(120))
+            .send()
+            .await
+            .map_err(|e| format!("本机识别请求失败：{e}"))?;
+        let status = response.status();
+        let body: Value = response
+            .json()
+            .await
+            .map_err(|e| format!("识别响应不是 JSON：{e}"))?;
+        if !status.is_success() {
+            return Err(format!("本机识别失败（{status}）：{body}"));
+        }
+        let text = body
+            .get("text")
+            .and_then(Value::as_str)
+            .ok_or("识别响应缺少 text 字段")?;
+        Ok(clean_asr_text(text))
+    }
+
+    pub async fn ensure_polish(&self) -> Result<(), String> {
+        let config = self.config();
+        let mut process = self.0.polish.lock().await;
+        if let Some(current) = process.as_mut() {
+            if current.model_path == config.polish_model_dir
+                && current
+                    .child
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .try_wait()
+                    .map_err(|e| e.to_string())?
+                    .is_none()
+            {
+                return Ok(());
+            }
+        }
+        if let Some(previous) = process.take() {
+            stop_child(&previous.child);
+        }
+        self.set_status(false, "loading", &config.polish_model_dir, None);
+        let result = self.spawn_polish(&config).await;
+        match result {
+            Ok(loaded) => {
+                *process = Some(loaded);
+                self.set_status(false, "ready", &config.polish_model_dir, None);
+                Ok(())
+            }
+            Err(error) => {
+                self.set_status(
+                    false,
+                    "error",
+                    &config.polish_model_dir,
+                    Some(error.clone()),
+                );
+                Err(error)
+            }
+        }
+    }
+
+    async fn spawn_polish(&self, config: &LocalModelsConfig) -> Result<PolishProcess, String> {
+        if !Path::new(&config.polish_model_dir)
+            .join("config.json")
+            .is_file()
+        {
+            return Err("请选择已有的 Gemma MLX 模型目录".into());
+        }
+        let uv = find_uv().ok_or("没有找到 uv，请先准备本项目的 Python 推理环境")?;
+        let mut command = Command::new(uv);
+        command
+            .args(["run", "--locked", "--offline", "--project"])
+            .arg(&self.0.runtime_dir)
+            .arg("python")
+            .arg(self.0.runtime_dir.join("worker.py"))
+            .env("HF_HUB_OFFLINE", "1")
+            .env("TRANSFORMERS_OFFLINE", "1")
+            .env("UV_CACHE_DIR", self.0.log_dir.join("uv-cache"))
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(self.log_file("local-polish.log")?)
+            .kill_on_drop(true);
+        #[cfg(unix)]
+        command.process_group(0);
+        let mut child = command
+            .spawn()
+            .map_err(|e| format!("无法启动 Gemma 推理进程：{e}"))?;
+        let input = child.stdin.take().ok_or("推理进程缺少标准输入")?;
+        let output = BufReader::new(child.stdout.take().ok_or("推理进程缺少标准输出")?).lines();
+        let mut process = PolishProcess {
+            child: self.track_child(child),
+            input,
+            output,
+            model_path: config.polish_model_dir.clone(),
+        };
+        write_worker(
+            &mut process,
+            &json!({"op":"load", "model_path":config.polish_model_dir}),
+        )
+        .await?;
+        let event = tokio::time::timeout(Duration::from_secs(180), read_worker(&mut process))
+            .await
+            .map_err(|_| "Gemma 模型加载超时")??;
+        if event["event"] != "ready" {
+            return Err(worker_error(&event));
+        }
+        Ok(process)
+    }
+
+    pub async fn chat(
+        &self,
+        messages: Value,
+        max_tokens: u32,
+        temperature: f64,
+        on_chunk: Option<&(dyn Fn(&str) + Send + Sync)>,
+    ) -> Result<Value, String> {
+        self.ensure_polish().await?;
+        let mut guard = self.0.polish.lock().await;
+        let process = guard.as_mut().ok_or("Gemma 未加载")?;
+        write_worker(process, &json!({"op":"polish", "messages":messages, "max_tokens":max_tokens, "temperature":temperature})).await?;
+        let inference = async {
+            loop {
+                let event = read_worker(process).await?;
+                match event["event"].as_str() {
+                    Some("chunk") => {
+                        if let (Some(callback), Some(text)) = (on_chunk, event["text"].as_str()) {
+                            callback(text);
+                        }
+                    }
+                    Some("done") => return Ok(event),
+                    Some("error") => return Err(worker_error(&event)),
+                    _ => {}
+                }
+            }
+        };
+        match tokio::time::timeout(Duration::from_secs(120), inference).await {
+            Ok(result) => result,
+            Err(_) => {
+                stop_child(&process.child);
+                *guard = None;
+                Err("Gemma 生成超时，推理进程已停止".into())
+            }
+        }
+    }
+
+    pub async fn unload(&self) {
+        self.stop_processes_now();
+        if let Some(process) = self.0.asr.lock().await.take() {
+            stop_child(&process.child);
+        }
+        if let Some(process) = self.0.polish.lock().await.take() {
+            stop_child(&process.child);
+        }
+        let config = self.config();
+        self.set_status(true, "unloaded", &config.asr_model_path, None);
+        self.set_status(false, "unloaded", &config.polish_model_dir, None);
+    }
+
+    pub async fn shutdown(&self) {
+        if let Some(task) = self
+            .0
+            .api_task
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .take()
+        {
+            task.abort();
+        }
+        self.unload().await;
+    }
+}
+
+fn stop_child(child: &Mutex<Child>) {
+    let mut child = child.lock().unwrap_or_else(|e| e.into_inner());
+    // uv owns a Python subprocess. Stop this app-created process group together.
+    #[cfg(unix)]
+    if let Some(id) = child.id() {
+        unsafe extern "C" {
+            fn kill(pid: i32, signal: i32) -> i32;
+        }
+        unsafe {
+            kill(-(id as i32), 15);
+        }
+    }
+    let _ = child.start_kill();
+}
+
+async fn write_worker(process: &mut PolishProcess, request: &Value) -> Result<(), String> {
+    let mut data = serde_json::to_vec(request).map_err(|e| e.to_string())?;
+    data.push(b'\n');
+    process
+        .input
+        .write_all(&data)
+        .await
+        .map_err(|e| format!("推理进程已断开：{e}"))?;
+    process.input.flush().await.map_err(|e| e.to_string())
+}
+
+async fn read_worker(process: &mut PolishProcess) -> Result<Value, String> {
+    let line = process
+        .output
+        .next_line()
+        .await
+        .map_err(|e| e.to_string())?
+        .ok_or("Gemma 推理进程退出，请查看 local-polish.log")?;
+    serde_json::from_str(&line).map_err(|e| format!("推理进程返回无效协议：{e}"))
+}
+
+fn worker_error(event: &Value) -> String {
+    event["message"]
+        .as_str()
+        .or_else(|| event["error"].as_str())
+        .unwrap_or("本机推理失败")
+        .to_string()
+}
+
+fn free_port() -> Result<u16, String> {
+    let listener = std::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, 0))
+        .map_err(|e| e.to_string())?;
+    listener
+        .local_addr()
+        .map(|a| a.port())
+        .map_err(|e| e.to_string())
+}
+
+fn find_uv() -> Option<PathBuf> {
+    std::env::var_os("PATH")
+        .into_iter()
+        .flat_map(|p| std::env::split_paths(&p).collect::<Vec<_>>())
+        .chain([
+            PathBuf::from("/opt/homebrew/bin"),
+            PathBuf::from("/usr/local/bin"),
+        ])
+        .map(|p| p.join("uv"))
+        .find(|p| p.is_file())
+}
+
+pub fn clean_asr_text(text: &str) -> String {
+    let text = text.trim();
+    // An unfinished Qwen language header is metadata, never a transcript.
+    if text.strip_prefix("language ").is_some_and(|header| {
+        matches!(
+            header.trim_end_matches("<|im_end|>").trim(),
+            "Chinese"
+                | "English"
+                | "Japanese"
+                | "Korean"
+                | "French"
+                | "German"
+                | "Spanish"
+                | "Russian"
+                | "None"
+        )
+    }) && !text.contains("<asr_text>")
+    {
+        return String::new();
+    }
+    let text = text.split_once("<asr_text>").map_or(text, |(_, text)| text);
+    if text.contains("<|nospeech|>") || text.contains("<|no_speech|>") {
+        return String::new();
+    }
+    text.replace("<|im_end|>", "")
+        .replace("<|endoftext|>", "")
+        .trim()
+        .to_string()
+}
+
+pub fn scan_models(root: &Path) -> Result<Vec<LocalModelEntry>, String> {
+    if !root.is_dir() {
+        return Err("模型目录不存在".into());
+    }
+    let mut models = Vec::new();
+    scan_directory(root, 0, &mut models)?;
+    models.sort_by(|a, b| a.name.cmp(&b.name));
+    Ok(models)
+}
+
+fn scan_directory(
+    directory: &Path,
+    depth: u8,
+    models: &mut Vec<LocalModelEntry>,
+) -> Result<(), String> {
+    let entries = std::fs::read_dir(directory)
+        .map_err(|e| e.to_string())?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|e| e.to_string())?;
+    for entry in &entries {
+        let path = entry.path();
+        let name = entry.file_name().to_string_lossy().to_string();
+        let lower = name.to_ascii_lowercase();
+        if path.is_file() && lower.ends_with(".gguf") && !lower.starts_with("mmproj") {
+            let kind = if lower.contains("qwen3-asr") {
+                "qwen3-asr"
+            } else if lower.contains("fun-asr-nano") {
+                "fun-asr-nano"
+            } else {
+                continue;
+            };
+            let expected_projector = format!("mmproj-{lower}");
+            let projectors: Vec<_> = entries
+                .iter()
+                .filter(|entry| {
+                    let name = entry.file_name().to_string_lossy().to_ascii_lowercase();
+                    entry.path().is_file() && name.starts_with("mmproj") && name.ends_with(".gguf")
+                })
+                .collect();
+            let projector = projectors
+                .iter()
+                .find(|entry| {
+                    entry.file_name().to_string_lossy().to_ascii_lowercase() == expected_projector
+                })
+                .copied()
+                .or_else(|| {
+                    if projectors.len() == 1 {
+                        Some(projectors[0])
+                    } else {
+                        None
+                    }
+                })
+                .map(|entry| entry.path().to_string_lossy().to_string());
+            models.push(LocalModelEntry {
+                name,
+                kind: kind.into(),
+                path: path.to_string_lossy().to_string(),
+                projector_path: projector,
+            });
+        } else if path.is_dir() {
+            if lower.contains("gemma")
+                && lower.contains("e2b")
+                && path.join("config.json").is_file()
+            {
+                models.push(LocalModelEntry {
+                    name,
+                    kind: "gemma".into(),
+                    path: path.to_string_lossy().to_string(),
+                    projector_path: None,
+                });
+            } else if depth < 3 && !lower.starts_with('.') {
+                scan_directory(&path, depth + 1, models)?;
+            }
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn asr_marker_removal_preserves_all_sentences_and_questions() {
+        assert_eq!(clean_asr_text("language Chinese<|im_end|>"), "");
+        assert_eq!(clean_asr_text("language None<asr_text><|nospeech|>"), "");
+        assert_eq!(clean_asr_text("language is useful"), "language is useful");
+        assert_eq!(
+            clean_asr_text("language Chinese<asr_text>PostgreSQL"),
+            "PostgreSQL"
+        );
+        assert_eq!(clean_asr_text("language Chinese<asr_text>你好，我是某某某。接下来我需要你完成一些任务，可以吗？<|im_end|>"), "你好，我是某某某。接下来我需要你完成一些任务，可以吗？");
+        assert_eq!(
+            clean_asr_text("Keep PostgreSQL API unchanged."),
+            "Keep PostgreSQL API unchanged."
+        );
+    }
+    #[test]
+    fn model_locations_are_user_configuration() {
+        let config = LocalModelsConfig::default();
+        assert!(config.root_dir.is_empty());
+        assert!(config.asr_model_path.is_empty());
+        assert!(config.polish_model_dir.is_empty());
+    }
+}

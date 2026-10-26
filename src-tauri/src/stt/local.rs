@@ -1,0 +1,153 @@
+use super::{SttConfig, SttProvider, TranscriptEvent};
+use crate::{error::AppError, local_models::LocalModels};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+use tokio::sync::{mpsc, watch};
+
+pub struct LocalSttProvider {
+    models: LocalModels,
+    context: String,
+    audio: Arc<Mutex<Vec<u8>>>,
+    stop: Option<watch::Sender<bool>>,
+    events: Option<mpsc::UnboundedReceiver<TranscriptEvent>>,
+    task: Option<tokio::task::JoinHandle<Result<Option<String>, String>>>,
+}
+
+impl LocalSttProvider {
+    pub fn new(models: LocalModels, words: Vec<String>) -> Self {
+        Self {
+            models,
+            context: words.join(", "),
+            audio: Arc::new(Mutex::new(Vec::new())),
+            stop: None,
+            events: None,
+            task: None,
+        }
+    }
+}
+
+impl Drop for LocalSttProvider {
+    fn drop(&mut self) {
+        if let Some(task) = self.task.take() {
+            task.abort();
+        }
+    }
+}
+
+#[async_trait::async_trait]
+impl SttProvider for LocalSttProvider {
+    async fn connect(&mut self, config: &SttConfig) -> Result<(), AppError> {
+        self.models.ensure_asr().await.map_err(AppError::Config)?;
+        self.audio.lock().unwrap_or_else(|e| e.into_inner()).clear();
+        let (sender, events) = mpsc::unbounded_channel();
+        let (stop, mut stopping) = watch::channel(false);
+        self.stop = Some(stop);
+        self.events = Some(events);
+        let models = self.models.clone();
+        let audio = self.audio.clone();
+        let language = config.language.clone();
+        let rate = config.sample_rate;
+        let context = self.context.clone();
+        self.task = Some(tokio::spawn(async move {
+            let mut ticker = tokio::time::interval(Duration::from_millis(1200));
+            ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+            let mut processed_bytes = 0;
+            let mut previous = String::new();
+            let mut activity = super::audio_activity::AudioActivity::default();
+            let mut checked_bytes = 0;
+            loop {
+                let finalizing = tokio::select! {
+                    _ = ticker.tick() => false,
+                    _ = stopping.changed() => true,
+                };
+                let pcm = audio.lock().unwrap_or_else(|e| e.into_inner()).clone();
+                activity.push(&pcm[checked_bytes..], rate);
+                checked_bytes = pcm.len();
+                if !activity.detected() {
+                    if finalizing {
+                        return Ok(None);
+                    }
+                    continue;
+                }
+                if pcm.len() == processed_bytes || pcm.is_empty() {
+                    if finalizing {
+                        return Ok((!previous.is_empty()).then_some(previous));
+                    }
+                    continue;
+                }
+                if !finalizing && pcm.len() < rate as usize * 2 {
+                    continue;
+                }
+                let wav = super::whisper_compat::WhisperCompatProvider::build_wav(&pcm, rate);
+                let text = match models
+                    .transcribe_with_prompt(wav, language.as_deref(), Some(&context))
+                    .await
+                {
+                    Ok(text) => text,
+                    Err(error) => {
+                        let _ = sender.send(TranscriptEvent::Error {
+                            message: error.clone(),
+                        });
+                        return Err(error);
+                    }
+                };
+                processed_bytes = pcm.len();
+                if !text.is_empty() && text != previous {
+                    let _ = sender.send(TranscriptEvent::Partial { text: text.clone() });
+                }
+                previous = text;
+                if finalizing {
+                    return Ok((!previous.is_empty()).then_some(previous));
+                }
+                // A stop signal that arrived during inference must not wait for another change.
+                if *stopping.borrow() {
+                    let pcm = audio.lock().unwrap_or_else(|e| e.into_inner()).clone();
+                    if pcm.len() == processed_bytes {
+                        return Ok((!previous.is_empty()).then_some(previous));
+                    }
+                    let wav = super::whisper_compat::WhisperCompatProvider::build_wav(&pcm, rate);
+                    let text = models
+                        .transcribe_with_prompt(wav, language.as_deref(), Some(&context))
+                        .await?;
+                    return Ok((!text.is_empty()).then_some(text));
+                }
+            }
+        }));
+        Ok(())
+    }
+
+    async fn send_audio(&mut self, chunk: &[u8]) -> Result<(), AppError> {
+        self.audio
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .extend_from_slice(chunk);
+        Ok(())
+    }
+
+    async fn recv_transcript(&mut self) -> Result<Option<TranscriptEvent>, AppError> {
+        match self.events.as_mut() {
+            Some(events) => Ok(events.recv().await),
+            None => std::future::pending().await,
+        }
+    }
+
+    async fn disconnect(&mut self) -> Result<Option<String>, AppError> {
+        if let Some(stop) = self.stop.take() {
+            let _ = stop.send(true);
+        }
+        match self.task.take() {
+            Some(task) => task
+                .await
+                .map_err(|e| AppError::Config(e.to_string()))?
+                .map_err(AppError::Config),
+            None => Ok(None),
+        }
+    }
+
+    fn name(&self) -> &str {
+        "Speakmore Local ASR"
+    }
+    fn recording_limit_override_seconds(&self) -> Option<u32> {
+        Some(60)
+    }
+}
