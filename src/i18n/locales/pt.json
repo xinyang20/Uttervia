@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "Speakmore",
+    "name": "Uttervia",
     "tagline": "Entrada de Voz com IA"
   },
   "nav": {
@@ -54,7 +54,7 @@
     "output_wayland_clipboard_copy_only": "Copiado para a área de transferência. Cole manualmente no Wayland."
   },
   "cloudRecovery": {
-    "title": "O Speakmore Cloud está temporariamente indisponível",
+    "title": "O Uttervia Cloud está temporariamente indisponível",
     "sttBody": "Voz na nuvem indisponível. O áudio não foi reenviado.",
     "llmBody": "Polimento por IA indisponível. O texto original foi mantido.",
     "tryAgain": "Tentar novamente",
@@ -62,7 +62,7 @@
     "openLlmSettings": "Configurações"
   },
   "home": {
-    "welcome": "Bem-vindo ao Speakmore",
+    "welcome": "Bem-vindo ao Uttervia",
     "description": "Segure {{hotkey}} para iniciar a gravação de voz. Sua fala será transcrita e opcionalmente polida pela IA.",
     "totalRecordings": "Total de Gravações",
     "today": "Hoje",
@@ -128,11 +128,11 @@
     },
     "steps": {
       "welcome": "Bem-vindo",
-      "welcomeSub": "Configure o Speakmore em alguns passos",
+      "welcomeSub": "Configure o Uttervia em alguns passos",
       "signIn": "Entrar",
       "signInSub": "Conecte sua conta para começar",
       "chooseMode": "Escolher Modo",
-      "chooseModeSub": "Selecione como deseja usar o Speakmore",
+      "chooseModeSub": "Selecione como deseja usar o Uttervia",
       "speechRecognition": "Reconhecimento de Fala",
       "speechRecognitionSub": "Configure seu serviço de STT",
       "aiPolish": "Polimento por IA",
@@ -195,10 +195,10 @@
       "accessibilityGranted": "Permissão de acessibilidade concedida",
       "appWritingModes": "Modos de escrita por app",
       "appWritingModesSub": "Edite em Scenes os modos padrão para email, chat, documentos e outros formatos.",
-      "firstTry": "Open a blank document, start recording with your shortcut, and say “Please keep the API name unchanged.” Press it again to stop in toggle mode, or release it in hold mode. You can also try Chinese: 今天下午三点讨论 Speakmore 的新功能. Check the result before enabling AI cleanup. In copy-only mode, paste manually."
+      "firstTry": "Open a blank document, start recording with your shortcut, and say “Please keep the API name unchanged.” Press it again to stop in toggle mode, or release it in hold mode. You can also try Chinese: 今天下午三点讨论 Uttervia 的新功能. Check the result before enabling AI cleanup. In copy-only mode, paste manually."
     },
     "permissions": {
-      "subtitle": "Speakmore só pede acesso quando um recurso precisa.",
+      "subtitle": "Uttervia só pede acesso quando um recurso precisa.",
       "microphone": "Microfone",
       "microphoneDesc": "Capture sua voz.",
       "textOutput": "Saída de texto",
@@ -364,7 +364,7 @@
     "test": "Testar",
     "connectionSuccess": "Conexão bem-sucedida",
     "connectionFailed": "Conexão falhou",
-    "storedLocally": "Armazenada localmente no seu dispositivo. Nunca enviada aos servidores do Speakmore.",
+    "storedLocally": "Armazenada localmente no seu dispositivo. Nunca enviada aos servidores do Uttervia.",
     "credentialSaveFailed": "Não foi possível salvar a chave de API no cofre do sistema. {{details}}",
     "sttLanguage": "Idioma",
     "model": "Modelo",
@@ -477,12 +477,12 @@
     "mappingResetConfirmAction": "Redefinir associações",
     "mappingNoMappings": "Nenhuma associação personalizada de aplicativo",
     "dictationMode": "Modo de ditado",
-    "chooseOwnProvider": "Choose your own provider. Speakmore does not offer a managed subscription service.",
+    "chooseOwnProvider": "Choose your own provider. Uttervia does not offer a managed subscription service.",
     "appleSpeechDescription": "Apple Speech processing depends on language and system support. It may use Apple online services when on-device recognition is unavailable.",
     "appleSpeechLanguageHint": "Apple Speech uses the selected recognition language instead of automatic language detection. Chinese is the default for Chinese-led speech with English terms. Select English for English-led speech.",
     "appleSpeechLiveHint": "With AI cleanup off, supported text fields update as you speak. Other fields use a live preview and receive the final text when you stop. AI cleanup and translation insert the completed result after processing.",
     "localModels": "Local models",
-    "localModelProviderHint": "Uses local models managed by Speakmore without an external API key. Select and load weights in Local models.",
+    "localModelProviderHint": "Uses local models managed by Uttervia without an external API key. Select and load weights in Local models.",
     "openLocalModels": "Open local model settings"
   },
   "contextFamilies": {
@@ -867,10 +867,10 @@
       "unknownUpstream": "O limite do servidor personalizado é desconhecido; é usado um valor prudente.",
       "unknownProvider": "Este fornecedor ainda não é reconhecido; é usado um limite seguro.",
       "productSafety": "Um limite prudente da aplicação para este fornecedor de streaming.",
-      "managedCapability": "Configurado automaticamente para o Speakmore Cloud.",
+      "managedCapability": "Configurado automaticamente para o Uttervia Cloud.",
       "encoderFallback": "O codificador de áudio gerido não estava disponível; esta sessão usou o limite WAV local mais curto.",
       "managedFallback": "A capacidade Cloud não está disponível ou está desatualizada; é usado o limite seguro de 30 segundos.",
-      "localModel": "The current local live recognition window is limited to 60 seconds by Speakmore. This is not an Apple Speech limit."
+      "localModel": "The current local live recognition window is limited to 60 seconds by Uttervia. This is not an Apple Speech limit."
     }
   },
   "providers": {
@@ -885,7 +885,7 @@
       "siliconflow": "SiliconFlow",
       "appleSpeech": "Apple Speech",
       "customWhisper": "Whisper local / personalizado",
-      "cloud": "Nuvem do Speakmore",
+      "cloud": "Nuvem do Uttervia",
       "localModel": "Local models"
     },
     "llm": {
@@ -901,7 +901,7 @@
       "claude": "Claude",
       "ollama": "Ollama (local)",
       "openrouter": "OpenRouter",
-      "cloud": "Nuvem do Speakmore",
+      "cloud": "Nuvem do Uttervia",
       "localModel": "Local models"
     }
   }

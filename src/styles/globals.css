@@ -656,7 +656,7 @@ body,
   background: var(--color-text-secondary);
 }
 
-/* Speakmore applies the Open Claude UI geometry and surface hierarchy while retaining its own accent. */
+/* Uttervia applies the Open Claude UI geometry and surface hierarchy while retaining its own accent. */
 :root {
   --sm-control-radius: 8px;
   --sm-card-radius: 12px;
@@ -686,79 +686,79 @@ body,
   --color-border: rgba(237, 241, 243, 0.09);
 }
 
-.speakmore-app,
-.speakmore-onboarding {
+.uttervia-app,
+.uttervia-onboarding {
   font-weight: 400;
   letter-spacing: 0;
   line-height: 1.5;
 }
 
-.speakmore-app .jelly-surface-flat,
-.speakmore-app .jelly-card,
-.speakmore-app .jelly-btn,
-.speakmore-onboarding .jelly-btn {
+.uttervia-app .jelly-surface-flat,
+.uttervia-app .jelly-card,
+.uttervia-app .jelly-btn,
+.uttervia-onboarding .jelly-btn {
   background: var(--color-bg-elevated);
   box-shadow: none;
 }
 
-.speakmore-app .jelly-surface-flat {
+.uttervia-app .jelly-surface-flat {
   background: var(--color-bg-secondary);
   border-right: 1px solid var(--color-border);
 }
 
-.speakmore-app .jelly-card,
-.speakmore-app .jelly-btn {
+.uttervia-app .jelly-card,
+.uttervia-app .jelly-btn {
   border: 1px solid var(--color-border);
   border-radius: var(--sm-card-radius);
 }
 
-.speakmore-app .jelly-card::before,
-.speakmore-app .jelly-btn::before,
-.speakmore-onboarding .jelly-btn::before {
+.uttervia-app .jelly-card::before,
+.uttervia-app .jelly-btn::before,
+.uttervia-onboarding .jelly-btn::before {
   display: none;
 }
 
-.speakmore-app .jelly-card:hover,
-.speakmore-app .jelly-btn:hover,
-.speakmore-app .jelly-btn:active,
-.speakmore-onboarding .jelly-btn:hover,
-.speakmore-onboarding .jelly-btn:active,
-.speakmore-onboarding .jelly-btn-accent:hover,
-.speakmore-onboarding .jelly-btn-accent:active {
+.uttervia-app .jelly-card:hover,
+.uttervia-app .jelly-btn:hover,
+.uttervia-app .jelly-btn:active,
+.uttervia-onboarding .jelly-btn:hover,
+.uttervia-onboarding .jelly-btn:active,
+.uttervia-onboarding .jelly-btn-accent:hover,
+.uttervia-onboarding .jelly-btn-accent:active {
   transform: none !important;
   box-shadow: none;
 }
 
-.speakmore-app .jelly-btn:hover {
+.uttervia-app .jelly-btn:hover {
   background: var(--color-bg-secondary);
 }
 
-.speakmore-app .jelly-nav-active {
+.uttervia-app .jelly-nav-active {
   border-radius: var(--sm-control-radius);
   background: var(--color-accent-light);
   color: var(--color-accent-hover) !important;
   box-shadow: none;
 }
 
-.dark .speakmore-app .jelly-nav-active {
+.dark .uttervia-app .jelly-nav-active {
   color: #6dd5c6 !important;
 }
 
-.speakmore-app input:not([type='checkbox']):not([type='radio']),
-.speakmore-app select,
-.speakmore-app textarea {
+.uttervia-app input:not([type='checkbox']):not([type='radio']),
+.uttervia-app select,
+.uttervia-app textarea {
   border-radius: var(--sm-control-radius);
   font-size: 13px;
   line-height: 20px;
   background-color: var(--color-bg-elevated);
 }
 
-.speakmore-app input:not([type='checkbox']):not([type='radio']),
-.speakmore-app select {
+.uttervia-app input:not([type='checkbox']):not([type='radio']),
+.uttervia-app select {
   min-height: var(--sm-control-height);
 }
 
-.speakmore-app select {
+.uttervia-app select {
   height: var(--sm-control-height);
   appearance: none;
   padding-right: 32px;
@@ -767,20 +767,20 @@ body,
   background-position: right 12px center;
 }
 
-.speakmore-app input:focus-visible,
-.speakmore-app textarea:focus-visible,
-.speakmore-app select:focus-visible,
-.speakmore-app button:focus-visible,
-.speakmore-onboarding button:focus-visible {
+.uttervia-app input:focus-visible,
+.uttervia-app textarea:focus-visible,
+.uttervia-app select:focus-visible,
+.uttervia-app button:focus-visible,
+.uttervia-onboarding button:focus-visible {
   outline: none;
   box-shadow: var(--sm-focus-shadow);
 }
 
-.speakmore-settings button:not([role='switch']) {
+.uttervia-settings button:not([role='switch']) {
   border-radius: var(--sm-control-radius);
 }
 
-.speakmore-settings .setting-field {
+.uttervia-settings .setting-field {
   display: grid;
   grid-template-columns: minmax(108px, 0.75fr) minmax(0, 1.7fr);
   align-items: start;
@@ -789,7 +789,7 @@ body,
   border-bottom: 1px solid var(--color-border);
 }
 
-.speakmore-settings .setting-field:last-child {
+.uttervia-settings .setting-field:last-child {
   border-bottom: none;
   padding-bottom: 0;
 }
@@ -808,23 +808,23 @@ body,
   min-width: 0;
 }
 
-.speakmore-settings .setting-field-control > .border,
-.speakmore-settings .setting-field-control > div > button {
+.uttervia-settings .setting-field-control > .border,
+.uttervia-settings .setting-field-control > div > button {
   border-radius: var(--sm-control-radius);
 }
 
-.speakmore-app [role='dialog'] {
+.uttervia-app [role='dialog'] {
   border-radius: var(--sm-dialog-radius);
 }
 
-.speakmore-onboarding .jelly-btn-accent {
+.uttervia-onboarding .jelly-btn-accent {
   min-height: var(--sm-control-height);
   border-radius: var(--sm-control-radius);
   box-shadow: none;
 }
 
 @media (max-width: 850px) {
-  .speakmore-settings .setting-field {
+  .uttervia-settings .setting-field {
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
   }

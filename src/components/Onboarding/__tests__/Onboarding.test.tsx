@@ -87,7 +87,7 @@ beforeEach(() => {
 
 afterEach(() => cleanup())
 
-describe('Speakmore onboarding', () => {
+describe('Uttervia onboarding', () => {
   it('keeps onboarding open and reports a failed credential save', async () => {
     mockStore.onboardingStep = 3
     vi.mocked(saveOnboardingConfig).mockRejectedValueOnce(new Error('vault unavailable'))

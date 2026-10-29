@@ -43,7 +43,7 @@ fn authorize(headers: &HeaderMap, models: &LocalModels) -> Result<(), Response> 
 }
 
 async fn health() -> Json<Value> {
-    Json(json!({"status":"ok","service":"speakmore","version":"0.0.1"}))
+    Json(json!({"status":"ok","service":"uttervia","version":"0.0.1"}))
 }
 
 fn asr_id(models: &LocalModels) -> String {
@@ -117,7 +117,7 @@ async fn transcribe(
     {
         return failure(
             StatusCode::NOT_FOUND,
-            "该识别模型未选中，请在 Speakmore 设置中切换模型",
+            "该识别模型未选中，请在 Uttervia 设置中切换模型",
         );
     }
     if !matches!(format.as_str(), "json" | "text") {
@@ -223,7 +223,7 @@ async fn chat(
 mod tests {
     use super::*;
     #[test]
-    fn api_requires_the_speakmore_key_instead_of_any_bearer_value() {
+    fn api_requires_the_uttervia_key_instead_of_any_bearer_value() {
         let models = LocalModels::new(
             "/tmp/unused-runtime".into(),
             "/tmp/unused-engines".into(),

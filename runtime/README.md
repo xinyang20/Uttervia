@@ -1,4 +1,4 @@
-# Speakmore 本地 MLX worker
+# Uttervia 本地 MLX worker
 
 版本固定为 `0.0.1`。使用 `uv` 管理的独立 `runtime/.venv`，依赖锁定在 `uv.lock`，不依赖系统 Python 或 LM Studio 服务。
 

@@ -165,8 +165,8 @@ export function LocalModelsPane() {
       <ModelDownload />
       <p className="text-[13px] leading-relaxed text-text-secondary">
         {text(
-          'Speakmore 直接读取你选择的模型权重，并管理本地运行时。原目录只读使用，不复制、移动或修改权重，也不依赖 LM Studio 服务。',
-          'Speakmore reads your selected weights and manages its own local runtime. Files stay in their original directories and are not copied, moved, or modified. No LM Studio service is required.',
+          'Uttervia 直接读取你选择的模型权重，并管理本地运行时。原目录只读使用，不复制、移动或修改权重，也不依赖 LM Studio 服务。',
+          'Uttervia reads your selected weights and manages its own local runtime. Files stay in their original directories and are not copied, moved, or modified. No LM Studio service is required.',
         )}
       </p>
       <FormField label={text('模型搜索目录', 'Model search directory')}>

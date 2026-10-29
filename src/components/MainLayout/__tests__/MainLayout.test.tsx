@@ -23,15 +23,15 @@ afterEach(() => {
   window.location.hash = ''
 })
 
-describe('Speakmore navigation', () => {
+describe('Uttervia navigation', () => {
   it('provides the writing workflow without upstream account or subscription entry points', () => {
     render(
       <MainLayout>
         <div>content</div>
       </MainLayout>,
     )
-    expect(screen.getByText('Speakmore')).toBeInTheDocument()
-    expect(screen.getByText('Speakmore · 0.0.1')).toBeInTheDocument()
+    expect(screen.getByText('Uttervia')).toBeInTheDocument()
+    expect(screen.getByText('Uttervia · 0.0.1')).toBeInTheDocument()
     expect(screen.getAllByRole('button')).toHaveLength(4)
     expect(screen.queryByRole('button', { name: /Account|Upgrade|Ask/ })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Personal style' }))

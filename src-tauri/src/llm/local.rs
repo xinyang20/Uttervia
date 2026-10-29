@@ -101,6 +101,6 @@ impl LlmProvider for LocalLlmProvider {
         })
     }
     fn name(&self) -> &str {
-        "Speakmore Gemma4 E2B"
+        "Uttervia Gemma4 E2B"
     }
 }

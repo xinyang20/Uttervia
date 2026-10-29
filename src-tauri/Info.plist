@@ -3,10 +3,10 @@
 <plist version="1.0">
 <dict>
     <key>NSMicrophoneUsageDescription</key>
-    <string>Speakmore 需要访问麦克风，将你的语音转换为文字。</string>
+    <string>Uttervia 需要访问麦克风，将你的语音转换为文字。</string>
     <key>NSSpeechRecognitionUsageDescription</key>
-    <string>Speakmore 使用你选择的 Apple Speech 服务识别语音。</string>
+    <string>Uttervia 使用你选择的 Apple Speech 服务识别语音。</string>
     <key>NSAppleEventsUsageDescription</key>
-    <string>Speakmore 需要识别当前应用，以调整写作风格并输入文字。</string>
+    <string>Uttervia 需要识别当前应用，以调整写作风格并输入文字。</string>
 </dict>
 </plist>

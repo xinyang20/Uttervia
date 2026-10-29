@@ -54,7 +54,7 @@ pub fn ensure_voice_permissions(app: &tauri::AppHandle) -> Result<(), String> {
         let _ = window.show();
         let _ = window.set_focus();
     }
-    Err("请先在 Speakmore 主窗口授权麦克风和辅助功能，再使用语音输入。 / Authorize Microphone and Accessibility in Speakmore before starting voice input.".into())
+    Err("请先在 Uttervia 主窗口授权麦克风和辅助功能，再使用语音输入。 / Authorize Microphone and Accessibility in Uttervia before starting voice input.".into())
 }
 
 #[cfg(target_os = "macos")]

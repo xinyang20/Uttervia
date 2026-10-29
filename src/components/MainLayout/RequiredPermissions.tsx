@@ -165,16 +165,16 @@ export function RequiredPermissions({
       {!ready && (
         <p className="mt-3 text-xs leading-relaxed text-text-secondary">
           {text(
-            '请在“系统设置 → 隐私与安全性”中允许当前 Speakmore 使用麦克风和辅助功能。两项授权完成前，听写、翻译、语音提问（包括仅复制模式）均不可启动。设置和历史记录仍可查看。',
-            'Allow Microphone and Accessibility for the current Speakmore in System Settings → Privacy & Security. Dictation, translation and voice questions, including copy-only mode, are blocked until both are granted. Settings and history remain available.',
+            '请在“系统设置 → 隐私与安全性”中允许当前 Uttervia 使用麦克风和辅助功能。两项授权完成前，听写、翻译、语音提问（包括仅复制模式）均不可启动。设置和历史记录仍可查看。',
+            'Allow Microphone and Accessibility for the current Uttervia in System Settings → Privacy & Security. Dictation, translation and voice questions, including copy-only mode, are blocked until both are granted. Settings and history remain available.',
           )}
         </p>
       )}
       {!ready && (
         <p className="mt-1 text-xs leading-relaxed text-text-secondary">
           {text(
-            '若辅助功能开关已开启但仍显示未授权，请移除旧的 Speakmore 项目，再添加当前 outputs 中的应用并重新开启；必要时退出并重开 Speakmore。',
-            'If Accessibility is enabled but still unverified, remove the stale Speakmore entry and add the current app from outputs, then enable it again. Restart Speakmore if needed.',
+            '若辅助功能开关已开启但仍显示未授权，请移除旧的 Uttervia 项目，再添加当前 outputs 中的应用并重新开启；必要时退出并重开 Uttervia。',
+            'If Accessibility is enabled but still unverified, remove the stale Uttervia entry and add the current app from outputs, then enable it again. Restart Uttervia if needed.',
           )}
         </p>
       )}

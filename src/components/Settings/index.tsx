@@ -57,7 +57,7 @@ export function Settings() {
   }, [activePane])
 
   return (
-    <div className="speakmore-settings w-full h-full bg-bg-primary text-text-primary flex flex-col">
+    <div className="uttervia-settings w-full h-full bg-bg-primary text-text-primary flex flex-col">
       <div className="flex-1 flex min-h-0">
         {/* Sidebar */}
         <SettingsSidebar activePane={activePane} onSelect={setActivePane} />

@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::storage::AppConfig;
 
+// Keep the legacy vault namespace so existing provider keys remain available after rebranding.
 const SERVICE_NAME: &str = "Speakmore";
 const API_KEY_ACCOUNT_SUFFIX: &str = "api_key";
 const STORED_CREDENTIAL_VERSION: u8 = 1;

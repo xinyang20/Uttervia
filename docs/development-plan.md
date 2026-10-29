@@ -1,4 +1,4 @@
-# Speakmore 0.0.1 开发整合计划
+# Uttervia 0.0.1 开发整合计划
 
 ## 目标与边界
 
@@ -9,7 +9,7 @@
 ## 基座迁移
 
 1. 从 reference/OpenTypeless 复制应用源码、构建配置和授权声明至根目录，参考仓库继续被忽略。
-2. 应用名称改为 Speakmore，Bundle ID 为 com.speakmore.desktop，凭据服务使用 Speakmore，与上游应用分离。
+2. 应用名称改为 Uttervia，Bundle ID 为 com.speakmore.desktop，凭据服务沿用旧名称 Speakmore，以兼容已有密钥，并与上游应用分离。
 3. package.json、Cargo.toml、Cargo.lock、tauri.conf.json、界面显示版本统一为 0.0.1。
 4. 从上游 package-lock 导入 pnpm 锁文件，不运行 npm，不保留两套根目录 Node 锁文件。Rust 依赖保留 Cargo.lock。
 5. 本机没有 Rust 工具链，首次安装放在 work/toolchain 内，不修改系统路径。依赖和工具缓存均属开发中间产物。
@@ -24,7 +24,7 @@
 
 ## 界面规则
 
-参考 OpenClaude UI 官方 AGENTS.md 和设计令牌说明（https://github.com/Caho1/open-claude-ui），学习低对比表面、单层边框、8px 控件圆角、12px 卡片圆角、16px 对话框圆角、16/24px 间距及表单左对齐。保留 Speakmore 青绿色，不照搬 Claude 的品牌色或引入其无关功能。开发试用包始终留在项目 outputs/，不安装到 Applications。
+参考 OpenClaude UI 官方 AGENTS.md 和设计令牌说明（https://github.com/Caho1/open-claude-ui），学习低对比表面、单层边框、8px 控件圆角、12px 卡片圆角、16px 对话框圆角、16/24px 间距及表单左对齐。保留 Uttervia 青绿色，不照搬 Claude 的品牌色或引入其无关功能。开发试用包始终留在项目 outputs/，不安装到 Applications。
 
 ## 个性化整合
 
@@ -51,7 +51,7 @@
 
 ## 交付
 
-提供本地 Speakmore.app、开发运行命令、试用说明与真实验证结果。安装包放在 outputs/，无需 Git 提交；任何未验证的录音质量、外部服务或权限步骤都在报告中说明。
+提供本地 Uttervia.app、开发运行命令、试用说明与真实验证结果。安装包放在 outputs/，无需 Git 提交；任何未验证的录音质量、外部服务或权限步骤都在报告中说明。
 
 ## 本轮完成记录
 
@@ -77,13 +77,13 @@ Mac 推理优先核验 MLX 路线；[Qwen 官方流式示例](https://github.com
 
 下一轮模型验收使用同一批中英文口述，包含用户报告的完整多句样例、句间停顿、中英技术词和人名数字。分别记录原始文本完整性、中文字符错误率、英文词错误率、首次出字、最终确认延迟和内存。先比较单个常驻模型，不引入双模型并行、自动切换或未经验证的精度承诺。
 
-本轮基础流程验证：前端 53 组 493 项测试、Rust 621 项测试全部通过；ESLint、类型检查、前端构建、Mac 应用构建和签名校验通过。项目内新版应用已启动并检查首页、设置和中文语言提示。当前系统仍提示辅助功能权限未授予，因此跨应用实时写入与真实麦克风识别质量不计为已验收。新包继续位于 outputs/Speakmore.app，版本 0.0.1，没有 Git 提交。
+本轮基础流程验证：前端 53 组 493 项测试、Rust 621 项测试全部通过；ESLint、类型检查、前端构建、Mac 应用构建和签名校验通过。项目内新版应用已启动并检查首页、设置和中文语言提示。当前系统仍提示辅助功能权限未授予，因此跨应用实时写入与真实麦克风识别质量不计为已验收。新包继续位于 outputs/Uttervia.app，版本 0.0.1，没有 Git 提交。
 
 ## 已有模型接入与自管 API
 
 用户随后提供已下载的三款识别模型与 Gemma4 E2B。依据实际文件格式，Qwen3-ASR 使用 llama.cpp b11887 读取主 GGUF 和同版本 mmproj；Fun-ASR-Nano 使用 audio.cpp 的单文件 GGUF 常驻服务；Gemma4 E2B 使用 uv 管理的 MLX LM 0.32.2。未移动、复制或转换任何权重，未下载额外模型。模型路径只从本机设置读取，源码默认路径为空。
 
-Speakmore 管理引擎进程及本机 API。外部接口默认为 127.0.0.1:8765，独立生成 Bearer key，提供 OpenAI 兼容模型列表、multipart 音频转写和文本聊天补全（含 SSE）。内部推理端口动态分配，不依赖 LM Studio 服务。通用聊天不注入听写提示词；听写使用共享保守提示词并接入词典与明确保存的个人偏好。
+Uttervia 管理引擎进程及本机 API。外部接口默认为 127.0.0.1:8765，独立生成 Bearer key，提供 OpenAI 兼容模型列表、multipart 音频转写和文本聊天补全（含 SSE）。内部推理端口动态分配，不依赖 LM Studio 服务。通用聊天不注入听写提示词；听写使用共享保守提示词并接入词典与明确保存的个人偏好。
 
 识别使用累计音频每约 1.2 秒重识别的可修订预览，并在停止时确认最终结果；不是把离线模型描述为原生流式。最多常驻一款识别模型与 Gemma，切换模型时释放前一个识别进程。退出时终止本应用创建的进程组，包括 uv 的 Python 子进程。
 

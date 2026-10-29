@@ -659,7 +659,7 @@ describe('SttPane', () => {
     })
   })
 
-  describe('Speakmore providers', () => {
+  describe('Uttervia providers', () => {
     it('uses the local model setup page without requesting provider credentials', () => {
       mockAppStore.config.stt_provider = 'local-model'
       render(<SttPane />)

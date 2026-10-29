@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "Speakmore",
+    "name": "Uttervia",
     "tagline": "AI音声入力"
   },
   "nav": {
@@ -54,7 +54,7 @@
     "output_wayland_clipboard_copy_only": "クリップボードにコピーしました。Wayland では手動で貼り付けてください。"
   },
   "cloudRecovery": {
-    "title": "Speakmore Cloud は一時的に利用できません",
+    "title": "Uttervia Cloud は一時的に利用できません",
     "sttBody": "クラウド音声認識を利用できません。音声は再送していません。",
     "llmBody": "AI 文章調整を利用できません。元の文章は保持されています。",
     "tryAgain": "再試行",
@@ -62,7 +62,7 @@
     "openLlmSettings": "設定"
   },
   "home": {
-    "welcome": "Speakmoreへようこそ",
+    "welcome": "Utterviaへようこそ",
     "description": "{{hotkey}}を長押しして音声録音を開始します。音声が文字起こしされ、AIによる整形が行われます。",
     "totalRecordings": "総録音回数",
     "today": "今日",
@@ -128,11 +128,11 @@
     },
     "steps": {
       "welcome": "ようこそ",
-      "welcomeSub": "いくつかのステップでSpeakmoreを設定しましょう",
+      "welcomeSub": "いくつかのステップでUtterviaを設定しましょう",
       "signIn": "サインイン",
       "signInSub": "アカウントに接続して始めましょう",
       "chooseMode": "モードを選択",
-      "chooseModeSub": "Speakmoreの使用方法を選択してください",
+      "chooseModeSub": "Utterviaの使用方法を選択してください",
       "speechRecognition": "音声認識",
       "speechRecognitionSub": "STTサービスを設定します",
       "aiPolish": "AI整形",
@@ -195,10 +195,10 @@
       "accessibilityGranted": "アクセシビリティ権限が付与されました",
       "appWritingModes": "アプリ別の書き方",
       "appWritingModesSub": "Scenesでメール、チャット、ドキュメントなどの既定の書き方を編集できます。",
-      "firstTry": "Open a blank document, start recording with your shortcut, and say “Please keep the API name unchanged.” Press it again to stop in toggle mode, or release it in hold mode. You can also try Chinese: 今天下午三点讨论 Speakmore 的新功能. Check the result before enabling AI cleanup. In copy-only mode, paste manually."
+      "firstTry": "Open a blank document, start recording with your shortcut, and say “Please keep the API name unchanged.” Press it again to stop in toggle mode, or release it in hold mode. You can also try Chinese: 今天下午三点讨论 Uttervia 的新功能. Check the result before enabling AI cleanup. In copy-only mode, paste manually."
     },
     "permissions": {
-      "subtitle": "Speakmoreは機能に必要なときだけアクセスを求めます。",
+      "subtitle": "Utterviaは機能に必要なときだけアクセスを求めます。",
       "microphone": "マイク",
       "microphoneDesc": "音声を録音します。",
       "textOutput": "テキスト出力",
@@ -364,7 +364,7 @@
     "test": "テスト",
     "connectionSuccess": "接続に成功しました",
     "connectionFailed": "接続に失敗しました",
-    "storedLocally": "お使いのデバイスにローカル保存されます。Speakmoreサーバーには送信されません。",
+    "storedLocally": "お使いのデバイスにローカル保存されます。Utterviaサーバーには送信されません。",
     "credentialSaveFailed": "APIキーをOSの資格情報ストアに保存できませんでした。{{details}}",
     "sttLanguage": "言語",
     "model": "モデル",
@@ -477,12 +477,12 @@
     "mappingResetConfirmAction": "対応設定をリセット",
     "mappingNoMappings": "カスタムのアプリ対応設定はありません",
     "dictationMode": "ディクテーションモード",
-    "chooseOwnProvider": "Choose your own provider. Speakmore does not offer a managed subscription service.",
+    "chooseOwnProvider": "Choose your own provider. Uttervia does not offer a managed subscription service.",
     "appleSpeechDescription": "Apple Speech processing depends on language and system support. It may use Apple online services when on-device recognition is unavailable.",
     "appleSpeechLanguageHint": "Apple Speech uses the selected recognition language instead of automatic language detection. Chinese is the default for Chinese-led speech with English terms. Select English for English-led speech.",
     "appleSpeechLiveHint": "With AI cleanup off, supported text fields update as you speak. Other fields use a live preview and receive the final text when you stop. AI cleanup and translation insert the completed result after processing.",
     "localModels": "Local models",
-    "localModelProviderHint": "Uses local models managed by Speakmore without an external API key. Select and load weights in Local models.",
+    "localModelProviderHint": "Uses local models managed by Uttervia without an external API key. Select and load weights in Local models.",
     "openLocalModels": "Open local model settings"
   },
   "contextFamilies": {
@@ -867,10 +867,10 @@
       "unknownUpstream": "カスタムサーバーの上限が不明なため、安全な既定値を使用します。",
       "unknownProvider": "未認識のプロバイダーのため、安全な上限を使用します。",
       "productSafety": "ストリーミングプロバイダー向けの安全なアプリ上限です。",
-      "managedCapability": "Speakmore Cloud に合わせて自動設定されています。",
+      "managedCapability": "Uttervia Cloud に合わせて自動設定されています。",
       "encoderFallback": "管理対象の音声エンコーダーを利用できなかったため、この録音には短いローカル WAV 安全上限を使用しました。",
       "managedFallback": "クラウド機能情報がないか古いため、安全な 30 秒上限を使用します。",
-      "localModel": "The current local live recognition window is limited to 60 seconds by Speakmore. This is not an Apple Speech limit."
+      "localModel": "The current local live recognition window is limited to 60 seconds by Uttervia. This is not an Apple Speech limit."
     }
   },
   "providers": {
@@ -885,7 +885,7 @@
       "siliconflow": "SiliconFlow",
       "appleSpeech": "Apple Speech",
       "customWhisper": "ローカル / カスタム Whisper",
-      "cloud": "Speakmore クラウド",
+      "cloud": "Uttervia クラウド",
       "localModel": "Local models"
     },
     "llm": {
@@ -901,7 +901,7 @@
       "claude": "Claude",
       "ollama": "Ollama (ローカル)",
       "openrouter": "OpenRouter",
-      "cloud": "Speakmore クラウド",
+      "cloud": "Uttervia クラウド",
       "localModel": "Local models"
     }
   }

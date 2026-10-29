@@ -1,7 +1,7 @@
 [project]
-name = "speakmore-runtime"
+name = "uttervia-runtime"
 version = "0.0.1"
-description = "Local, offline MLX text polishing worker for Speakmore"
+description = "Local, offline MLX text polishing worker for Uttervia"
 requires-python = ">=3.12,<3.13"
 dependencies = ["mlx-lm==0.32.2"]
 

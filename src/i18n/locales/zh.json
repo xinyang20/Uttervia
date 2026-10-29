@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "Speakmore",
+    "name": "Uttervia",
     "tagline": "AI 语音输入"
   },
   "nav": {
@@ -54,7 +54,7 @@
     "output_wayland_clipboard_copy_only": "已复制到剪贴板。Wayland 下需要手动粘贴。"
   },
   "cloudRecovery": {
-    "title": "Speakmore 云服务暂时不可用",
+    "title": "Uttervia 云服务暂时不可用",
     "sttBody": "云端语音暂不可用，录音未自动重发。",
     "llmBody": "AI 润色暂不可用，原文已保留。",
     "tryAgain": "重试",
@@ -63,7 +63,7 @@
   },
   "home": {
     "welcome": "让表达自然成文",
-    "description": "在任意输入框按 {{hotkey}} 说话，Speakmore 会将结果输入到当前应用。",
+    "description": "在任意输入框按 {{hotkey}} 说话，Uttervia 会将结果输入到当前应用。",
     "totalRecordings": "总录音数",
     "today": "今日",
     "wordsRemaining": "剩余 words",
@@ -128,11 +128,11 @@
     },
     "steps": {
       "welcome": "欢迎",
-      "welcomeSub": "几步完成 Speakmore 设置",
+      "welcomeSub": "几步完成 Uttervia 设置",
       "signIn": "登录",
       "signInSub": "连接你的账户以开始使用",
       "chooseMode": "选择模式",
-      "chooseModeSub": "选择你想如何使用 Speakmore",
+      "chooseModeSub": "选择你想如何使用 Uttervia",
       "speechRecognition": "语音识别",
       "speechRecognitionSub": "配置你的 STT 服务",
       "aiPolish": "AI 润色",
@@ -195,10 +195,10 @@
       "accessibilityGranted": "已授予辅助功能权限",
       "appWritingModes": "按 App 调整写法",
       "appWritingModesSub": "在 Scenes 里编辑邮件、聊天、文档等默认写法。",
-      "firstTry": "打开空白文档，用快捷键开始录音，说“今天下午三点讨论 Speakmore 的新功能”，再按一次停止。也可以试一句英文：Please keep the API name unchanged. 确认识别结果后，再按需启用 AI 整理。仅复制模式请手动粘贴。"
+      "firstTry": "打开空白文档，用快捷键开始录音，说“今天下午三点讨论 Uttervia 的新功能”，再按一次停止。也可以试一句英文：Please keep the API name unchanged. 确认识别结果后，再按需启用 AI 整理。仅复制模式请手动粘贴。"
     },
     "permissions": {
-      "subtitle": "Speakmore 只会在功能需要时请求权限。",
+      "subtitle": "Uttervia 只会在功能需要时请求权限。",
       "microphone": "麦克风",
       "microphoneDesc": "用于录下你的语音。",
       "textOutput": "文本输出",
@@ -362,7 +362,7 @@
     "test": "测试",
     "connectionSuccess": "连接成功",
     "connectionFailed": "连接失败",
-    "storedLocally": "存储在本地设备上。绝不会发送到 Speakmore 服务器。",
+    "storedLocally": "存储在本地设备上。绝不会发送到 Uttervia 服务器。",
     "credentialSaveFailed": "无法保存 API Key 到系统凭据库。{{details}}",
     "sttLanguage": "语言",
     "model": "模型",
@@ -400,7 +400,7 @@
     "removeTranslationTarget": "删除翻译目标",
     "moveTranslationTargetUp": "上移翻译目标",
     "moveTranslationTargetDown": "下移翻译目标",
-    "aboutDescription": "Speakmore 是基于 OpenTypeless 开发的中英文语音写作工具。版本固定为 0.0.1，识别和润色服务由你配置。",
+    "aboutDescription": "Uttervia 是基于 OpenTypeless 开发的中英文语音写作工具。版本固定为 0.0.1，识别和润色服务由你配置。",
     "openSource": "开源",
     "license": "许可证",
     "mit": "MIT",
@@ -477,12 +477,12 @@
     "mappingResetConfirmAction": "重置映射",
     "mappingNoMappings": "暂无自定义应用映射",
     "dictationMode": "听写触发方式",
-    "chooseOwnProvider": "请选择自己的识别或润色服务，Speakmore 不提供托管订阅服务。",
+    "chooseOwnProvider": "请选择自己的识别或润色服务，Uttervia 不提供托管订阅服务。",
     "appleSpeechDescription": "Apple Speech 的处理方式取决于语言和系统支持；不支持本机识别时可能使用 Apple 在线服务。",
     "appleSpeechLanguageHint": "Apple Speech 使用所选识别语言，不会自动判断语言。中文为默认选择，适合中文为主、夹英文术语的输入；英文为主时请选择英文。",
     "appleSpeechLiveHint": "关闭 AI 整理时，支持的输入框会边说边写；其他输入框显示实时预览，停止说话后输入最终文字。开启 AI 整理或翻译时，处理完成后统一输入。",
     "localModels": "本地模型",
-    "localModelProviderHint": "使用 Speakmore 管理的本地模型，不需要外部服务 API key。请在本地模型页面选择权重并加载。",
+    "localModelProviderHint": "使用 Uttervia 管理的本地模型，不需要外部服务 API key。请在本地模型页面选择权重并加载。",
     "openLocalModels": "打开本地模型设置"
   },
   "contextFamilies": {
@@ -867,7 +867,7 @@
       "unknownUpstream": "自定义服务的限制未知，因此使用保守的默认值。",
       "unknownProvider": "暂未识别此服务商，因此使用安全的回退值。",
       "productSafety": "这是应用为流式语音服务设置的保守安全上限。",
-      "managedCapability": "已根据 Speakmore 云端服务自动设置。",
+      "managedCapability": "已根据 Uttervia 云端服务自动设置。",
       "encoderFallback": "托管音频编码器不可用，本次录音已使用较短的本地 WAV 安全上限。",
       "managedFallback": "云端能力信息不可用或已过期，因此使用安全的 30 秒限制。",
       "localModel": "本次本地实时识别窗口最长 60 秒，这是当前产品限制，与 Apple Speech 无关。"
@@ -885,7 +885,7 @@
       "siliconflow": "硅基流动 SiliconFlow",
       "appleSpeech": "Apple Speech",
       "customWhisper": "本地 / 自定义 Whisper",
-      "cloud": "Speakmore 云服务",
+      "cloud": "Uttervia 云服务",
       "localModel": "本地模型"
     },
     "llm": {
@@ -901,7 +901,7 @@
       "claude": "Claude",
       "ollama": "Ollama (本地)",
       "openrouter": "OpenRouter",
-      "cloud": "Speakmore 云服务",
+      "cloud": "Uttervia 云服务",
       "localModel": "本地模型"
     }
   }

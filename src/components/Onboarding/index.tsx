@@ -31,7 +31,7 @@ export function Onboarding() {
   const setSavedConfig = useAppStore((s) => s.setSavedConfig)
 
   const titles = [
-    text('欢迎使用 Speakmore', 'Welcome to Speakmore'),
+    text('欢迎使用 Uttervia', 'Welcome to Uttervia'),
     text('授予输入权限', 'Allow voice input'),
     text('准备语音识别模型', 'Set up speech recognition'),
     text('确认快捷键与使用方式', 'Shortcuts and first use'),

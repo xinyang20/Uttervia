@@ -1,5 +1,5 @@
 {
-  "name": "speakmore",
+  "name": "uttervia",
   "private": true,
   "version": "0.0.1",
   "packageManager": "pnpm@11.26.0",
@@ -15,11 +15,11 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/xinyang20/Speakmore"
+    "url": "https://github.com/xinyang20/Uttervia"
   },
-  "homepage": "https://github.com/xinyang20/Speakmore",
+  "homepage": "https://github.com/xinyang20/Uttervia",
   "bugs": {
-    "url": "https://github.com/xinyang20/Speakmore/issues"
+    "url": "https://github.com/xinyang20/Uttervia/issues"
   },
   "author": "OpenTypeless Contributors",
   "license": "MIT",

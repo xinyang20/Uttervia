@@ -39,7 +39,7 @@ export function OnboardingLayout({
   }
 
   return (
-    <div className="speakmore-onboarding w-full h-full bg-bg-primary flex flex-col">
+    <div className="uttervia-onboarding w-full h-full bg-bg-primary flex flex-col">
       {/* Drag region + close button */}
       <div className="flex items-center justify-end px-3 pt-3 pb-0" data-tauri-drag-region>
         <button

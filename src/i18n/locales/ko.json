@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "Speakmore",
+    "name": "Uttervia",
     "tagline": "AI 음성 입력"
   },
   "nav": {
@@ -54,7 +54,7 @@
     "output_wayland_clipboard_copy_only": "클립보드에 복사했습니다. Wayland에서는 직접 붙여넣으세요."
   },
   "cloudRecovery": {
-    "title": "Speakmore Cloud를 일시적으로 사용할 수 없습니다",
+    "title": "Uttervia Cloud를 일시적으로 사용할 수 없습니다",
     "sttBody": "클라우드 음성 인식을 사용할 수 없습니다. 오디오는 재전송하지 않았습니다.",
     "llmBody": "AI 다듬기를 사용할 수 없습니다. 원문은 유지됩니다.",
     "tryAgain": "다시 시도",
@@ -62,7 +62,7 @@
     "openLlmSettings": "설정"
   },
   "home": {
-    "welcome": "Speakmore에 오신 것을 환영합니다",
+    "welcome": "Uttervia에 오신 것을 환영합니다",
     "description": "{{hotkey}}을(를) 누른 채 음성 녹음을 시작하세요. 음성이 텍스트로 변환되며, 선택적으로 AI가 다듬어 줍니다.",
     "totalRecordings": "총 녹음 수",
     "today": "오늘",
@@ -128,11 +128,11 @@
     },
     "steps": {
       "welcome": "환영합니다",
-      "welcomeSub": "몇 단계만으로 Speakmore를 설정하세요",
+      "welcomeSub": "몇 단계만으로 Uttervia를 설정하세요",
       "signIn": "로그인",
       "signInSub": "계정을 연결하여 시작하세요",
       "chooseMode": "모드 선택",
-      "chooseModeSub": "Speakmore 사용 방식을 선택하세요",
+      "chooseModeSub": "Uttervia 사용 방식을 선택하세요",
       "speechRecognition": "음성 인식",
       "speechRecognitionSub": "STT 서비스를 설정하세요",
       "aiPolish": "AI 다듬기",
@@ -195,10 +195,10 @@
       "accessibilityGranted": "접근성 권한이 부여되었습니다",
       "appWritingModes": "앱별 글쓰기 모드",
       "appWritingModesSub": "Scenes에서 이메일, 채팅, 문서 등 기본 글쓰기 방식을 편집하세요.",
-      "firstTry": "Open a blank document, start recording with your shortcut, and say “Please keep the API name unchanged.” Press it again to stop in toggle mode, or release it in hold mode. You can also try Chinese: 今天下午三点讨论 Speakmore 的新功能. Check the result before enabling AI cleanup. In copy-only mode, paste manually."
+      "firstTry": "Open a blank document, start recording with your shortcut, and say “Please keep the API name unchanged.” Press it again to stop in toggle mode, or release it in hold mode. You can also try Chinese: 今天下午三点讨论 Uttervia 的新功能. Check the result before enabling AI cleanup. In copy-only mode, paste manually."
     },
     "permissions": {
-      "subtitle": "Speakmore는 기능에 필요할 때만 접근 권한을 요청합니다.",
+      "subtitle": "Uttervia는 기능에 필요할 때만 접근 권한을 요청합니다.",
       "microphone": "마이크",
       "microphoneDesc": "음성을 녹음합니다.",
       "textOutput": "텍스트 출력",
@@ -364,7 +364,7 @@
     "test": "테스트",
     "connectionSuccess": "연결에 성공했습니다",
     "connectionFailed": "연결에 실패했습니다",
-    "storedLocally": "기기에 로컬로 저장됩니다. Speakmore 서버로 전송되지 않습니다.",
+    "storedLocally": "기기에 로컬로 저장됩니다. Uttervia 서버로 전송되지 않습니다.",
     "credentialSaveFailed": "API 키를 OS 자격 증명 저장소에 저장하지 못했습니다. {{details}}",
     "sttLanguage": "언어",
     "model": "모델",
@@ -477,12 +477,12 @@
     "mappingResetConfirmAction": "연결 설정 재설정",
     "mappingNoMappings": "사용자 지정 앱 연결 설정이 없습니다",
     "dictationMode": "받아쓰기 모드",
-    "chooseOwnProvider": "Choose your own provider. Speakmore does not offer a managed subscription service.",
+    "chooseOwnProvider": "Choose your own provider. Uttervia does not offer a managed subscription service.",
     "appleSpeechDescription": "Apple Speech processing depends on language and system support. It may use Apple online services when on-device recognition is unavailable.",
     "appleSpeechLanguageHint": "Apple Speech uses the selected recognition language instead of automatic language detection. Chinese is the default for Chinese-led speech with English terms. Select English for English-led speech.",
     "appleSpeechLiveHint": "With AI cleanup off, supported text fields update as you speak. Other fields use a live preview and receive the final text when you stop. AI cleanup and translation insert the completed result after processing.",
     "localModels": "Local models",
-    "localModelProviderHint": "Uses local models managed by Speakmore without an external API key. Select and load weights in Local models.",
+    "localModelProviderHint": "Uses local models managed by Uttervia without an external API key. Select and load weights in Local models.",
     "openLocalModels": "Open local model settings"
   },
   "contextFamilies": {
@@ -867,10 +867,10 @@
       "unknownUpstream": "사용자 지정 서버의 제한을 알 수 없어 안전한 기본값을 사용합니다.",
       "unknownProvider": "아직 인식되지 않은 제공자이므로 안전한 제한을 사용합니다.",
       "productSafety": "스트리밍 제공자를 위한 보수적인 앱 제한입니다.",
-      "managedCapability": "Speakmore Cloud에 맞게 자동으로 설정되었습니다.",
+      "managedCapability": "Uttervia Cloud에 맞게 자동으로 설정되었습니다.",
       "encoderFallback": "관리형 오디오 인코더를 사용할 수 없어 이 세션에는 더 짧은 로컬 WAV 안전 제한을 사용했습니다.",
       "managedFallback": "클라우드 기능 정보가 없거나 오래되어 안전한 30초 제한을 사용합니다.",
-      "localModel": "The current local live recognition window is limited to 60 seconds by Speakmore. This is not an Apple Speech limit."
+      "localModel": "The current local live recognition window is limited to 60 seconds by Uttervia. This is not an Apple Speech limit."
     }
   },
   "providers": {
@@ -885,7 +885,7 @@
       "siliconflow": "SiliconFlow",
       "appleSpeech": "Apple Speech",
       "customWhisper": "로컬 / 사용자 지정 Whisper",
-      "cloud": "Speakmore 클라우드",
+      "cloud": "Uttervia 클라우드",
       "localModel": "Local models"
     },
     "llm": {
@@ -901,7 +901,7 @@
       "claude": "Claude",
       "ollama": "Ollama (로컬)",
       "openrouter": "OpenRouter",
-      "cloud": "Speakmore 클라우드",
+      "cloud": "Uttervia 클라우드",
       "localModel": "Local models"
     }
   }

@@ -223,7 +223,7 @@ fn build_ask_window(handle: &tauri::AppHandle) -> tauri::Result<tauri::WebviewWi
         "ask",
         tauri::WebviewUrl::App("index.html#ask".into()),
     )
-    .title("Speakmore Ask")
+    .title("Uttervia Ask")
     .inner_size(400.0, 220.0)
     .min_inner_size(360.0, 180.0)
     .resizable(false)
@@ -917,6 +917,7 @@ pub fn run() {
             // Initialize data directory and database
             let data_dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&data_dir)?;
+            // Keep the existing filename to preserve history and dictionary data after rebranding.
             let db_path = data_dir.join("speakmore.db");
 
             // Initialize stores
@@ -1027,7 +1028,7 @@ pub fn run() {
                         .clone(),
                 )
                 .menu(&tray_menu)
-                .tooltip("Speakmore")
+                .tooltip("Uttervia")
                 .on_menu_event(move |app, event| match event.id.as_ref() {
                     "quit" => {
                         app.exit(0);
@@ -1176,7 +1177,7 @@ pub fn run() {
                 }
             }
 
-            tracing::info!("Speakmore started");
+            tracing::info!("Uttervia started");
 
             // P1-2: Pre-warm HTTP connection pool in background
             let warm_handle = app_handle.clone();

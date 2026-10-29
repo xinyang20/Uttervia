@@ -22,7 +22,7 @@ pub async fn configure_models(app: &tauri::AppHandle) -> Result<LocalModels, Str
     let config_state = app.state::<storage::ConfigManager>();
     let mut config = config_state.load().await.map_err(|e| e.to_string())?;
     if config.local_models.api_key.is_empty() {
-        config.local_models.api_key = format!("sk-speakmore-{}", uuid::Uuid::new_v4());
+        config.local_models.api_key = format!("sk-uttervia-{}", uuid::Uuid::new_v4());
         config_state
             .save(&config)
             .await

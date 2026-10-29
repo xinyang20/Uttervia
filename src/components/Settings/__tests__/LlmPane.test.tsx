@@ -232,7 +232,7 @@ describe('LlmPane', () => {
     })
   })
 
-  describe('Speakmore providers', () => {
+  describe('Uttervia providers', () => {
     it('uses the managed local runtime without an external API key or endpoint input', () => {
       mockAppStore.config.llm_provider = 'local-model'
       render(<LlmPane />)

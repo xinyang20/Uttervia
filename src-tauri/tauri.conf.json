@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Speakmore",
+  "productName": "Uttervia",
   "version": "0.0.1",
   "identifier": "com.speakmore.desktop",
   "build": {
@@ -14,7 +14,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Speakmore",
+        "title": "Uttervia",
         "width": 900,
         "height": 700,
         "minWidth": 720,
@@ -29,7 +29,7 @@
       },
       {
         "label": "capsule",
-        "title": "Speakmore Capsule",
+        "title": "Uttervia Capsule",
         "width": 80,
         "height": 80,
         "resizable": false,
@@ -46,7 +46,7 @@
       },
       {
         "label": "ask",
-        "title": "Speakmore Ask",
+        "title": "Uttervia Ask",
         "width": 400,
         "height": 220,
         "minWidth": 360,
@@ -69,7 +69,7 @@
   "plugins": {
     "deep-link": {
       "desktop": {
-        "schemes": ["speakmore"]
+        "schemes": ["uttervia", "speakmore"]
       }
     }
   },

@@ -35,7 +35,7 @@ fn get_tray_labels(lang: &str) -> TrayLabels {
             settings: "设置",
             history: "历史记录",
             personalization: "个人风格",
-            about: "关于 Speakmore",
+            about: "关于 Uttervia",
             quit: "退出",
         },
         "ja" => TrayLabels {
@@ -48,7 +48,7 @@ fn get_tray_labels(lang: &str) -> TrayLabels {
             settings: "設定",
             history: "履歴",
             personalization: "Personal style",
-            about: "Speakmore について",
+            about: "Uttervia について",
             quit: "終了",
         },
         "ko" => TrayLabels {
@@ -61,7 +61,7 @@ fn get_tray_labels(lang: &str) -> TrayLabels {
             settings: "설정",
             history: "기록",
             personalization: "Personal style",
-            about: "Speakmore 정보",
+            about: "Uttervia 정보",
             quit: "종료",
         },
         "fr" => TrayLabels {
@@ -74,7 +74,7 @@ fn get_tray_labels(lang: &str) -> TrayLabels {
             settings: "Paramètres",
             history: "Historique",
             personalization: "Personal style",
-            about: "À propos d'Speakmore",
+            about: "À propos d'Uttervia",
             quit: "Quitter",
         },
         "de" => TrayLabels {
@@ -87,7 +87,7 @@ fn get_tray_labels(lang: &str) -> TrayLabels {
             settings: "Einstellungen",
             history: "Verlauf",
             personalization: "Personal style",
-            about: "Über Speakmore",
+            about: "Über Uttervia",
             quit: "Beenden",
         },
         "es" => TrayLabels {
@@ -100,7 +100,7 @@ fn get_tray_labels(lang: &str) -> TrayLabels {
             settings: "Configuración",
             history: "Historial",
             personalization: "Personal style",
-            about: "Acerca de Speakmore",
+            about: "Acerca de Uttervia",
             quit: "Salir",
         },
         "pt" => TrayLabels {
@@ -113,7 +113,7 @@ fn get_tray_labels(lang: &str) -> TrayLabels {
             settings: "Configurações",
             history: "Histórico",
             personalization: "Personal style",
-            about: "Sobre o Speakmore",
+            about: "Sobre o Uttervia",
             quit: "Sair",
         },
         "ru" => TrayLabels {
@@ -126,7 +126,7 @@ fn get_tray_labels(lang: &str) -> TrayLabels {
             settings: "Настройки",
             history: "История",
             personalization: "Personal style",
-            about: "О программе Speakmore",
+            about: "О программе Uttervia",
             quit: "Выход",
         },
         "it" => TrayLabels {
@@ -139,7 +139,7 @@ fn get_tray_labels(lang: &str) -> TrayLabels {
             settings: "Impostazioni",
             history: "Cronologia",
             personalization: "Personal style",
-            about: "Informazioni su Speakmore",
+            about: "Informazioni su Uttervia",
             quit: "Esci",
         },
         _ => TrayLabels {
@@ -152,7 +152,7 @@ fn get_tray_labels(lang: &str) -> TrayLabels {
             settings: "Settings",
             history: "History",
             personalization: "Personal style",
-            about: "About Speakmore",
+            about: "About Uttervia",
             quit: "Quit",
         },
     }

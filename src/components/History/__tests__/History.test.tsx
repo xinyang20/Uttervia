@@ -115,13 +115,13 @@ describe('History correction creation', () => {
     const save = screen.getByRole('button', { name: '保存并学习' })
     expect(save).toBeDisabled()
     fireEvent.change(screen.getByRole('textbox', { name: '我更喜欢的表达' }), {
-      target: { value: '请使用 Speakmore 输入中英文' },
+      target: { value: '请使用 Uttervia 输入中英文' },
     })
     fireEvent.click(save)
     await waitFor(() =>
       expect(teachPersonalization).toHaveBeenCalledWith(
         'OpenTypeless',
-        '请使用 Speakmore 输入中英文',
+        '请使用 Uttervia 输入中英文',
         'work_chat',
       ),
     )
@@ -136,11 +136,11 @@ describe('History correction creation', () => {
     render(<History />)
     fireEvent.click(screen.getByRole('button', { name: '修改并学习' }))
     fireEvent.change(screen.getByRole('textbox', { name: '我更喜欢的表达' }), {
-      target: { value: 'Speakmore' },
+      target: { value: 'Uttervia' },
     })
     fireEvent.click(screen.getByRole('button', { name: '保存并学习' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('保存失败')
-    expect(screen.getByRole('textbox', { name: '我更喜欢的表达' })).toHaveValue('Speakmore')
+    expect(screen.getByRole('textbox', { name: '我更喜欢的表达' })).toHaveValue('Uttervia')
   })
 
   it('does not infer a correction until the user explicitly opens and saves it', async () => {

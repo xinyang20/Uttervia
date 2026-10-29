@@ -1,25 +1,25 @@
 # Third-Party Notices
 
-## Speakmore integration and assets
+## Uttervia integration and assets
 
-Speakmore is derived from OpenTypeless, Copyright (c) 2025 OpenTypeless Contributors, under the MIT license preserved in LICENSE. Speakmore modifies the interface, local inference, onboarding, downloads, delivery behavior and statistics. The original authors do not endorse these modifications.
+Uttervia is derived from OpenTypeless, Copyright (c) 2025 OpenTypeless Contributors, under the MIT license preserved in LICENSE. Uttervia modifies the interface, local inference, onboarding, downloads, delivery behavior and statistics. The original authors do not endorse these modifications.
 
-The inherited third-party app-logo bitmaps have been removed. App categories now use lucide-react icons; its ISC license and the MIT notice for inherited Feather icons are included in licenses/DEPENDENCIES.txt. Speakmore uses its own geometric waveform SVG and system fonts, without bundling third-party brand artwork or font files.
+The inherited third-party app-logo bitmaps have been removed. App categories now use lucide-react icons; its ISC license and the MIT notice for inherited Feather icons are included in licenses/DEPENDENCIES.txt. Uttervia uses its own geometric waveform SVG and system fonts, without bundling third-party brand artwork or font files.
 
-The complete installed dependency inventory is licenses/dependency-inventory.json; license texts are in licenses/DEPENDENCIES.txt and supplementary upstream files in licenses/upstream/. It includes development and other-platform dependencies, not just those linked into this macOS build. MPL-2.0 components remain under MPL-2.0; corresponding source versions are available at the repository and crates.io links in the inventory. These third-party sources are not modified by Speakmore.
+The complete installed dependency inventory is licenses/dependency-inventory.json; license texts are in licenses/DEPENDENCIES.txt and supplementary upstream files in licenses/upstream/. It includes development and other-platform dependencies, not just those linked into this macOS build. MPL-2.0 components remain under MPL-2.0; corresponding source versions are available at the repository and crates.io links in the inventory. These third-party sources are not modified by Uttervia.
 
 ## Default downloaded models
 
 - Qwen3-ASR-1.7B: original weights by Qwen, Apache-2.0, https://huggingface.co/Qwen/Qwen3-ASR-1.7B . Q8_0 GGUF conversion and audio projector by ggml-org, https://huggingface.co/ggml-org/Qwen3-ASR-1.7B-GGUF .
 - Gemma 4 E2B: original model by Google, Apache-2.0, https://ai.google.dev/gemma/docs/core/model_card_4 . Selected MLX 4bit conversion: https://huggingface.co/lmstudio-community/gemma-4-E2B-it-MLX-4bit , whose model card also declares Apache-2.0.
 
-Weights are downloaded after the user selects a source and starts the recommended-model download. They are not bundled in Speakmore.app. Downloaded files are unmodified and accompanied by Apache-2.0 terms and source attribution. Hugging Face is the default source, ModelScope is recommended for users in China, and hf-mirror.com is identified as an independent third-party mirror. Repository hosting is not an endorsement or a separate grant of model rights. No second ASR model is downloaded by default.
+Weights are downloaded after the user selects a source and starts the recommended-model download. They are not bundled in Uttervia.app. Downloaded files are unmodified and accompanied by Apache-2.0 terms and source attribution. Hugging Face is the default source, ModelScope is recommended for users in China, and hf-mirror.com is identified as an independent third-party mirror. Repository hosting is not an endorsement or a separate grant of model rights. No second ASR model is downloaded by default.
 
 The distinct mlx-community/gemma-4-e2b-it-4bit repository currently declares a different license marker and is not the recommended download. Fun-ASR-Nano has its own model license and is also excluded from default downloads. See docs/asset-license-audit.md for scope and limitations.
 
 ## Optional local inference engines
 
-Speakmore starts these engines from the project runtime directory. Their original license files remain beside the downloaded executables. Model weights are not copied, converted, or included in the application; their own licenses remain separate from these engine licenses.
+Uttervia starts these engines from the project runtime directory. Their original license files remain beside the downloaded executables. Model weights are not copied, converted, or included in the application; their own licenses remain separate from these engine licenses.
 
 - llama.cpp b11887, copyright 2023–2026 The ggml authors, MIT: https://github.com/ggml-org/llama.cpp/releases/tag/b11887 . Runtime license: `work/runtime/llama/LICENSE`.
 - audio.cpp v0.9.2-drama3-base-small, copyright 2026 ShugoAI LLC, Apache-2.0: https://github.com/0xShug0/audio.cpp/releases/tag/v0.9.2-drama3-base-small . Runtime license: `work/runtime/audio/LICENSE`.

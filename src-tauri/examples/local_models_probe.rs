@@ -1,10 +1,10 @@
 //! Explicit local acceptance tool; paths and credentials come from a caller-owned JSON file.
-use opentypeless_lib::{
+use serde_json::{json, Value};
+use std::{path::PathBuf, time::Instant};
+use uttervia_lib::{
     local_models::{LocalModels, LocalModelsConfig},
     stt::{SttConfig, SttProvider, TranscriptEvent},
 };
-use serde_json::{json, Value};
-use std::{path::PathBuf, time::Instant};
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -99,8 +99,7 @@ async fn run(models: &LocalModels, config: &LocalModelsConfig, audio: &str) -> R
         return Err(format!("Invalid SSE stream: {stream}"));
     }
     let pcm = wav_pcm(&wav)?;
-    let mut provider =
-        opentypeless_lib::stt::local::LocalSttProvider::new(models.clone(), Vec::new());
+    let mut provider = uttervia_lib::stt::local::LocalSttProvider::new(models.clone(), Vec::new());
     provider
         .connect(&SttConfig {
             language: Some("zh".into()),

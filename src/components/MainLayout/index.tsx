@@ -16,10 +16,10 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
   const { t } = useTranslation()
 
   return (
-    <div className="speakmore-app w-full h-full flex bg-bg-primary text-text-primary">
+    <div className="uttervia-app w-full h-full flex bg-bg-primary text-text-primary">
       <aside className="w-[192px] flex flex-col border-r border-border jelly-surface-flat shrink-0">
         <div className="px-5 pt-5 pb-4" data-tauri-drag-region>
-          <h1 className="text-[15px] font-semibold tracking-tight">Speakmore</h1>
+          <h1 className="text-[15px] font-semibold tracking-tight">Uttervia</h1>
           <p className="text-[11px] text-text-tertiary mt-0.5">{t('app.tagline')}</p>
         </div>
         <nav className="flex-1 px-3 space-y-1" aria-label={t('nav.mainNavigation')}>
@@ -36,7 +36,7 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
             </button>
           ))}
         </nav>
-        <p className="px-5 py-4 text-[11px] text-text-tertiary">Speakmore · 0.0.1</p>
+        <p className="px-5 py-4 text-[11px] text-text-tertiary">Uttervia · 0.0.1</p>
       </aside>
       <main className="flex-1 min-w-0 flex flex-col">
         <RequiredPermissions />

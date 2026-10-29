@@ -86,10 +86,10 @@ describe('Capsule flow states', () => {
   it('shows partial Chinese and English text while recording instead of waiting for stop', () => {
     useAppStore.setState({
       pipelineState: 'recording',
-      partialTranscript: '明天 review Speakmore 的设置',
+      partialTranscript: '明天 review Uttervia 的设置',
     })
     render(<Capsule />)
-    expect(screen.getByTestId('live-transcript')).toHaveTextContent('明天 review Speakmore 的设置')
+    expect(screen.getByTestId('live-transcript')).toHaveTextContent('明天 review Uttervia 的设置')
   })
 
   it('renders thinking state during polishing', () => {

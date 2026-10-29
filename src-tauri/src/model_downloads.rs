@@ -195,9 +195,7 @@ fn valid_model_file(path: &Path, size: u64) -> bool {
 
 fn owned_directory(root: &Path, config_dir: &Path) -> Result<PathBuf, String> {
     if !root.is_absolute() {
-        return Err(
-            "请输入绝对路径，例如 /Users/你的用户名/Models/Speakmore；不支持 ~ 缩写".into(),
-        );
+        return Err("请输入绝对路径，例如 /Users/你的用户名/Models/Uttervia；不支持 ~ 缩写".into());
     }
     std::fs::create_dir_all(root).map_err(|e| format!("无法创建模型目录：{e}"))?;
     let root = root.canonicalize().map_err(|e| e.to_string())?;
@@ -427,7 +425,7 @@ async fn download_files(
     )
     .await
     .map_err(|e| e.to_string())?;
-    tokio::fs::write(staging.join("SOURCE.txt"), format!("Original model: https://huggingface.co/Qwen/Qwen3-ASR-1.7B\nGGUF conversion by ggml-org: https://huggingface.co/{REPO}\nGemma original: https://huggingface.co/google/gemma-4-E2B-it\nMLX conversion by LM Studio community: https://huggingface.co/{GEMMA_REPO}\nLicense: Apache-2.0\nDownload source: {source:?}\nFiles are not modified by Speakmore.\n")).await.map_err(|e| e.to_string())?;
+    tokio::fs::write(staging.join("SOURCE.txt"), format!("Original model: https://huggingface.co/Qwen/Qwen3-ASR-1.7B\nGGUF conversion by ggml-org: https://huggingface.co/{REPO}\nGemma original: https://huggingface.co/google/gemma-4-E2B-it\nMLX conversion by LM Studio community: https://huggingface.co/{GEMMA_REPO}\nLicense: Apache-2.0\nDownload source: {source:?}\nFiles are not modified by Uttervia.\n")).await.map_err(|e| e.to_string())?;
     if final_dir.exists() {
         return Err("目标模型目录已被创建，请检查后重试".into());
     }
@@ -456,7 +454,7 @@ mod tests {
     #[test]
     fn models_get_an_independent_directory_and_incomplete_files_are_rejected() {
         let root =
-            std::env::temp_dir().join(format!("speakmore-download-test-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("uttervia-download-test-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&root).unwrap();
         assert!(owned_directory(&root, &root).is_err());
         assert!(owned_directory(Path::new("~/Models"), &root).is_err());
@@ -473,7 +471,7 @@ mod tests {
     #[tokio::test]
     async fn incomplete_existing_model_is_never_overwritten() {
         let root =
-            std::env::temp_dir().join(format!("speakmore-download-test-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("uttervia-download-test-{}", uuid::Uuid::new_v4()));
         let final_dir = root.join(FOLDER);
         std::fs::create_dir_all(final_dir.join("Qwen3-ASR-1.7B-Q8_0")).unwrap();
         std::fs::write(final_dir.join(FILES[0].0), b"original").unwrap();
@@ -496,7 +494,7 @@ mod tests {
         use axum::{routing::get, Router};
         use std::sync::atomic::AtomicUsize;
         let root =
-            std::env::temp_dir().join(format!("speakmore-download-test-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("uttervia-download-test-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&root).unwrap();
         let calls = Arc::new(AtomicUsize::new(0));
         let first_calls = calls.clone();
@@ -592,7 +590,7 @@ mod tests {
     #[tokio::test]
     async fn cancellation_does_not_publish_a_partial_model() {
         let root =
-            std::env::temp_dir().join(format!("speakmore-download-test-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("uttervia-download-test-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&root).unwrap();
         let manager = ModelDownloads::default();
         manager.0.cancel.store(true, Ordering::SeqCst);

@@ -56,7 +56,7 @@ impl AppleSpeechAvailability {
                 AppleSpeechAuthorizationStatus::Denied => (
                     false,
                     Some("speech_permission_denied".to_string()),
-                    Some("Speech Recognition permission is denied for Speakmore".to_string()),
+                    Some("Speech Recognition permission is denied for Uttervia".to_string()),
                 ),
                 AppleSpeechAuthorizationStatus::Restricted => (
                     false,
@@ -180,7 +180,7 @@ mod platform {
             let (ready_tx, ready_rx) = oneshot::channel();
             let (complete_tx, completion) = oneshot::channel();
             std::thread::Builder::new()
-                .name("speakmore-apple-speech".to_string())
+                .name("uttervia-apple-speech".to_string())
                 .spawn(move || {
                     let mut ready = Some(ready_tx);
                     // Native objects never leave this thread; callbacks send owned Rust strings.
@@ -567,7 +567,7 @@ mod platform {
         match status {
             AppleSpeechAuthorizationStatus::Authorized => return Ok(status),
             AppleSpeechAuthorizationStatus::Denied => {
-                bail!("Speech Recognition permission is denied for Speakmore")
+                bail!("Speech Recognition permission is denied for Uttervia")
             }
             AppleSpeechAuthorizationStatus::Restricted => {
                 bail!("Speech Recognition is restricted on this Mac")

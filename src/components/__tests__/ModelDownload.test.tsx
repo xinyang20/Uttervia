@@ -33,7 +33,7 @@ beforeEach(() => {
   useAppStore.setState(useAppStore.getInitialState())
   useAppStore.getState().updateConfig({ stt_provider: 'local-model' })
   vi.mocked(getModelDownloadInfo).mockResolvedValue({
-    directory: '/data/Speakmore/models',
+    directory: '/data/Uttervia/models',
     total: 6890000000,
     engineReady: true,
   })
@@ -43,7 +43,7 @@ afterEach(() => cleanup())
 describe('recommended model setup', () => {
   it('defaults to the ASR and Gemma pair and shows all three sources without starting a download implicitly', async () => {
     render(<ModelSetupStep busy={false} onBusy={vi.fn()} />)
-    await screen.findByDisplayValue('/data/Speakmore/models')
+    await screen.findByDisplayValue('/data/Uttervia/models')
     expect(screen.getByRole('radio', { name: '下载模型' })).toBeChecked()
     expect(screen.getByRole('combobox', { name: '下载来源' })).toHaveValue('hugging-face')
     expect(screen.getByRole('option', { name: 'Hugging Face · 默认方式' })).toBeInTheDocument()
@@ -59,7 +59,7 @@ describe('recommended model setup', () => {
     // Start idle; subsequent polling can return the active download.
     vi.mocked(getModelDownloadStatus).mockResolvedValueOnce(idle)
     render(<ModelDownload onBusy={busy} />)
-    await screen.findByDisplayValue('/data/Speakmore/models')
+    await screen.findByDisplayValue('/data/Uttervia/models')
     fireEvent.change(screen.getByRole('combobox', { name: '下载来源' }), {
       target: { value: 'modelscope' },
     })
@@ -98,7 +98,7 @@ describe('recommended model setup', () => {
   it('surfaces download errors and keeps incomplete weights out of configuration', async () => {
     vi.mocked(startModelDownload).mockRejectedValue(new Error('HTTP 403'))
     render(<ModelDownload />)
-    await screen.findByDisplayValue('/data/Speakmore/models')
+    await screen.findByDisplayValue('/data/Uttervia/models')
     fireEvent.click(screen.getByRole('button', { name: '下载这两个模型' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('HTTP 403')
     expect(useAppStore.getState().config.local_models.asr_model_path).toBe('')

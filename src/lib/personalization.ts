@@ -45,7 +45,7 @@ export function personalizationCopy(language: string) {
   return language.startsWith('zh')
     ? {
         title: '个人风格',
-        description: '告诉 Speakmore 你的表达偏好，并用修改过的历史文字教它。',
+        description: '告诉 Uttervia 你的表达偏好，并用修改过的历史文字教它。',
         enabled: '在润色时使用个人风格和修改样例',
         instructions: '表达偏好',
         placeholder: '例如：保留英文技术名词；用短句；聊天时不要客套；没有明确列举时不要使用列表。',
@@ -78,8 +78,7 @@ export function personalizationCopy(language: string) {
       }
     : {
         title: 'Personal style',
-        description:
-          'Tell Speakmore how you write and teach it with corrections from your history.',
+        description: 'Tell Uttervia how you write and teach it with corrections from your history.',
         enabled: 'Use my style and correction examples when polishing',
         instructions: 'Writing preferences',
         placeholder:

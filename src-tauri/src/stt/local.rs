@@ -145,7 +145,7 @@ impl SttProvider for LocalSttProvider {
     }
 
     fn name(&self) -> &str {
-        "Speakmore Local ASR"
+        "Uttervia Local ASR"
     }
     fn recording_limit_override_seconds(&self) -> Option<u32> {
         Some(60)

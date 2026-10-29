@@ -1,4 +1,4 @@
-Speakmore 0.0.1 — installed third-party license texts
+Uttervia 0.0.1 — installed third-party license texts
 Generated from the locked, installed development checkout. Includes all resolved Rust targets, build and test dependencies; not all are linked into the macOS app. Python and engines remain in the project runtime.
 
 ========== Node development: @adobe/css-tools 4.4.4 ==========

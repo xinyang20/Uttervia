@@ -19,7 +19,7 @@ os.environ["TRANSFORMERS_OFFLINE"] = "1"
 os.environ["HF_HUB_DISABLE_TELEMETRY"] = "1"
 os.environ["TOKENIZERS_PARALLELISM"] = "false"
 
-LOG = logging.getLogger("speakmore.runtime")
+LOG = logging.getLogger("uttervia.runtime")
 
 CONSERVATIVE_SYSTEM_PROMPT = Path(__file__).with_name("polish_prompt.txt").read_text(encoding="utf-8").strip()
 
