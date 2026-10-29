@@ -1275,6 +1275,7 @@ pub fn run() {
             commands::misc::get_hotkey_registration_error,
             commands::misc::get_hotkey_status,
             commands::misc::get_system_diagnostics,
+            audio::devices::get_audio_input_devices,
             commands::config::set_auto_start,
             commands::config::set_capsule_auto_hide,
             commands::config::get_session_token,

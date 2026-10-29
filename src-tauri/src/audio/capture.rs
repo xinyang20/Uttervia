@@ -1,5 +1,5 @@
 use anyhow::Result;
-use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
+use cpal::traits::{DeviceTrait, StreamTrait};
 use cpal::Sample;
 use std::sync::{Arc, Mutex};
 use tokio::sync::{mpsc, oneshot};
@@ -60,6 +60,7 @@ fn initial_capture_state() -> CaptureState {
 
 #[derive(Debug, Clone)]
 pub struct AudioConfig {
+    pub input_device: Option<super::devices::AudioInputDevice>,
     pub sample_rate: u32,
     pub channels: u16,
     pub chunk_duration_ms: u32,
@@ -68,6 +69,7 @@ pub struct AudioConfig {
 impl Default for AudioConfig {
     fn default() -> Self {
         Self {
+            input_device: None,
             sample_rate: 16000,
             channels: 1,
             chunk_duration_ms: 20,
@@ -306,10 +308,7 @@ fn run_capture(
     state: Arc<Mutex<CaptureState>>,
     startup_notifier: &mut CaptureStartupNotifier,
 ) -> Result<()> {
-    let host = cpal::default_host();
-    let device = host
-        .default_input_device()
-        .ok_or_else(|| anyhow::anyhow!("No input device available"))?;
+    let device = super::devices::resolve_input_device(config.input_device.as_ref())?;
 
     let device_description = device
         .description()

@@ -14,6 +14,7 @@ import { SegmentedControl } from './shared/SegmentedControl'
 import { Toggle } from './shared/Toggle'
 import { ShortcutBindingList } from './ShortcutBindingList'
 import { CopyOnlyApps } from './CopyOnlyApps'
+import { MicrophoneSelect } from './MicrophoneSelect'
 
 const MAC_ACCESSIBILITY_HOTKEY_ERROR = 'Accessibility permission may be denied'
 
@@ -138,6 +139,8 @@ export function GeneralPane() {
 
   return (
     <div className="space-y-6">
+      <MicrophoneSelect />
+
       <Section title={t('settings.hotkey')}>
         <div className="space-y-3">
           <ShortcutBindingList

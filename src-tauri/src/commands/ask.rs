@@ -725,6 +725,9 @@ fn cloud_auth_required_message() -> String {
 }
 
 fn map_audio_capture_error(message: &str) -> String {
+    if message.starts_with("Selected microphone unavailable:") {
+        return message.to_string();
+    }
     let normalized = message.to_ascii_lowercase();
     if normalized.contains("permission")
         || normalized.contains("access denied")
@@ -1103,7 +1106,10 @@ pub(crate) async fn start_reserved_ask_dictation(
             Some(client.inner().clone()),
         ).await
         .map_err(|e| e.to_string())?;
-        let (mut handle, mut audio_rx) = AudioCaptureHandle::start(AudioConfig::default())
+        let (mut handle, mut audio_rx) = AudioCaptureHandle::start(AudioConfig {
+            input_device: config.audio_input_device.clone(),
+            ..AudioConfig::default()
+        })
             .map_err(|e| map_audio_capture_error(&e.to_string()))?;
         let capture_ready_at = match crate::audio::await_recording_startup(
             handle.wait_until_ready(),

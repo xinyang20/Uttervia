@@ -233,6 +233,7 @@ export const DEFAULT_LOCAL_MODELS: LocalModelsConfig = {
 }
 
 export interface AppConfig {
+  audio_input_device?: import('../lib/audioDevices').AudioInputDevice | null
   local_models: LocalModelsConfig
   stt_provider: SttProvider
   stt_api_key: string
@@ -767,6 +768,7 @@ function syncHotkeyConfig(previous: AppConfig, partial: Partial<AppConfig>): App
 }
 
 const defaultConfig: AppConfig = {
+  audio_input_device: null,
   local_models: { ...DEFAULT_LOCAL_MODELS },
   stt_provider: isMacPlatform() ? 'local-model' : 'custom-whisper',
   stt_api_key: '',

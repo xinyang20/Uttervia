@@ -329,6 +329,7 @@ fn normalize_translation_code(value: &str) -> Option<String> {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct AppConfig {
+    pub audio_input_device: Option<crate::audio::devices::AudioInputDevice>,
     pub local_models: crate::local_models::LocalModelsConfig,
     pub stt_provider: String,
     pub stt_api_key: String,
@@ -386,6 +387,7 @@ pub struct AppConfig {
 impl Default for AppConfig {
     fn default() -> Self {
         Self {
+            audio_input_device: None,
             local_models: crate::local_models::LocalModelsConfig::default(),
             stt_provider: if cfg!(target_os = "macos") {
                 "local-model"

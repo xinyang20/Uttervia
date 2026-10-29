@@ -904,5 +904,18 @@
       "cloud": "Nube de Uttervia",
       "localModel": "Local models"
     }
+  },
+  "microphone": {
+    "title": "Microphone",
+    "system": "Follow system",
+    "systemWithDevice": "Follow system ({{name}})",
+    "disconnected": "Disconnected",
+    "refresh": "Refresh microphones",
+    "loadError": "Could not list microphones. Refresh to try again.",
+    "missing": "The fixed microphone is disconnected. Reconnect it or choose another microphone; recording will not switch to a different device.",
+    "empty": "No microphone is currently available.",
+    "scope": "Applies only to dictation, translation and voice questions in Uttervia. Save changes to apply them to the next recording.",
+    "output": "Microphone and speakers are independent. This setting does not change the system's input, output, volume or other apps' device choices.",
+    "bluetooth": "For Bluetooth playback, use the Mac's built-in or a USB microphone to avoid activating the headset's call mode. Using a Bluetooth microphone can still reduce playback quality."
   }
 }

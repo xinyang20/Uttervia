@@ -86,3 +86,11 @@ Uttervia 在每次启动听写、翻译或语音提问前，直接检查当前�
 ### Uttervia 更名兼容性
 
 应用已由 Speakmore 更名为 Uttervia，GitHub 仓库为 https://github.com/xinyang20/Uttervia，开发包输出为 `outputs/Uttervia.app`，版本保持 `0.0.1`。为继续读取已有设置、模型路径、历史、词典和服务密钥，保留内部 Bundle ID `com.speakmore.desktop`、数据库文件名 `speakmore.db` 和钥匙串服务名 `Speakmore`；无需移动或清空用户数据。新应用注册 `uttervia://`，同时保留旧 `speakmore://` 协议的系统注册。重新构建后的 macOS 权限仍需以系统实际检测为准。
+
+## 独立麦克风选择
+
+在「设置 → 通用 → 麦克风」中选择「跟随系统」或固定一个麦克风，然后保存。设置用于 Uttervia 的听写、翻译和语音提问，从下一次录音生效。固定设备按稳定标识保存，断开后不会自动换用其他麦克风；重新连接或更换设备后，可以刷新列表。
+
+此设置仅选择 Uttervia 的录音输入，不更改系统默认输入、默认输出或音量，其他应用保留自己的设备选择。扬声器与麦克风独立；例如，可用 Mac 内置或 USB 麦克风录音，同时通过蓝牙耳机或音箱播放。使用蓝牙设备自带麦克风仍可能触发通话模式并降低播放音质，这是设备及系统的行为，参见 [Apple 说明](https://support.apple.com/en-us/102217)。
+
+开发时可运行 `audio_input_probe` Rust example，只读枚举设备；传入 `--capture <device-id>` 可执行 1 秒内存采集，音频随即丢弃，并检查系统默认输入和输出在采集前、中、后是否一致。此检查不启动模型服务，也不保存应用配置。
