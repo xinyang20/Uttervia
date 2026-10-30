@@ -917,5 +917,28 @@
     "scope": "仅用于 Uttervia 的听写、翻译和语音提问。保存后从下一次录音生效。",
     "output": "麦克风与扬声器独立。此设置不会更改系统的输入设备、输出设备、音量或其他应用的设备选择。",
     "bluetooth": "使用蓝牙耳机或音箱播放时，可选择 Mac 内置或 USB 麦克风，避免启用耳机通话模式；使用蓝牙麦克风仍可能降低播放音质。"
+  },
+  "termPacks": {
+    "title": "词典包",
+    "install": "从文件安装或更新",
+    "file": "词典包 JSON 文件",
+    "nextRecording": "更改从下一次录音生效。",
+    "loading": "正在加载…",
+    "installed": "已安装 {{name}}，版本 {{version}}。",
+    "tooLarge": "词包文件不能超过 5 MB。",
+    "enable": "启用 {{name}}",
+    "enabled": "启用",
+    "summary": "版本 {{version}} · {{count}} 条词条",
+    "source": "来源",
+    "license": "许可",
+    "removeInstalled": "删除已安装版本",
+    "search": "搜索包内词名或别名",
+    "searchLimit": "最多显示 50 条匹配词条。",
+    "noResults": "没有匹配词条。",
+    "disableTerm": "禁用 {{word}}",
+    "disabled": "禁用",
+    "addTerm": "将 {{word}} 加入个人词典",
+    "addPersonal": "加入个人词典",
+    "added": "已将 {{word}} 加入个人词典。"
   }
 }

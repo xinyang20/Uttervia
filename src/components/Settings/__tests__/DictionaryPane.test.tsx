@@ -63,6 +63,7 @@ describe('DictionaryPane', () => {
     mockAppStore.dictionary = []
     mockAppStore.correctionRules = []
     vi.clearAllMocks()
+    vi.mocked(tauri.listTermPacks).mockResolvedValue([])
     vi.mocked(tauri.getDictionary).mockResolvedValue([])
     vi.mocked(tauri.getCorrectionRules).mockResolvedValue([])
     vi.mocked(tauri.addDictionaryEntry).mockResolvedValue(undefined)
@@ -92,7 +93,7 @@ describe('DictionaryPane', () => {
     cleanup()
   })
 
-  it('shows words and corrections as separate compact sections', () => {
+  it('shows words, corrections, and a reachable dictionary packs section', async () => {
     render(<DictionaryPane />)
 
     expect(screen.getByRole('button', { name: 'Words' })).toBeInTheDocument()
@@ -106,6 +107,9 @@ describe('DictionaryPane', () => {
     expect(screen.getByPlaceholderText('Correct phrase')).toBeInTheDocument()
     expect(screen.getByText('No corrections yet')).toBeInTheDocument()
     expect(screen.queryByPlaceholderText('Pronunciation optional')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'termPacks.title' }))
+    await waitFor(() => expect(tauri.listTermPacks).toHaveBeenCalled())
+    expect(screen.getByText('termPacks.nextRecording')).toBeInTheDocument()
   })
 
   it('preserves unfinished drafts when switching sections', () => {

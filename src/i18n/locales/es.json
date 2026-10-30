@@ -917,5 +917,28 @@
     "scope": "Applies only to dictation, translation and voice questions in Uttervia. Save changes to apply them to the next recording.",
     "output": "Microphone and speakers are independent. This setting does not change the system's input, output, volume or other apps' device choices.",
     "bluetooth": "For Bluetooth playback, use the Mac's built-in or a USB microphone to avoid activating the headset's call mode. Using a Bluetooth microphone can still reduce playback quality."
+  },
+  "termPacks": {
+    "title": "Dictionary packs",
+    "install": "Install or update from file",
+    "file": "Dictionary pack JSON file",
+    "nextRecording": "Changes take effect from the next recording.",
+    "loading": "Loading…",
+    "installed": "Installed {{name}}, version {{version}}.",
+    "tooLarge": "The dictionary pack file must not exceed 5 MB.",
+    "enable": "Enable {{name}}",
+    "enabled": "Enabled",
+    "summary": "Version {{version}} · {{count}} terms",
+    "source": "Source",
+    "license": "License",
+    "removeInstalled": "Delete installed version",
+    "search": "Search words or aliases in this pack",
+    "searchLimit": "Up to 50 matching terms are shown.",
+    "noResults": "No matching terms.",
+    "disableTerm": "Disable {{word}}",
+    "disabled": "Disabled",
+    "addTerm": "Add {{word}} to personal dictionary",
+    "addPersonal": "Add to personal dictionary",
+    "added": "Added {{word}} to your personal dictionary."
   }
 }

@@ -535,6 +535,50 @@ export async function restoreBackupData(
   return invoke('restore_backup_data', { history, dictionary })
 }
 
+// Public dictionary packs
+export interface TermPackInfo {
+  id: string
+  version: number
+  name: string
+  description: string
+  source: string
+  license: string
+  term_count: number
+  enabled: boolean
+  installed_version: number | null
+}
+
+export interface TermPackSearchEntry {
+  id: string
+  word: string
+  aliases: string[]
+  disabled: boolean
+}
+
+export async function listTermPacks(): Promise<TermPackInfo[]> {
+  return invoke('list_term_packs')
+}
+
+export async function setTermPackEnabled(packId: string, enabled: boolean): Promise<void> {
+  return invoke('set_term_pack_enabled', { packId, enabled })
+}
+
+export async function installTermPack(bytes: number[]): Promise<TermPackInfo> {
+  return invoke('install_term_pack', { bytes })
+}
+
+export async function removeInstalledTermPack(packId: string): Promise<void> {
+  return invoke('remove_installed_term_pack', { packId })
+}
+
+export async function searchTermPack(packId: string, query: string): Promise<TermPackSearchEntry[]> {
+  return invoke('search_term_pack', { packId, query })
+}
+
+export async function setTermDisabled(packId: string, termId: string, disabled: boolean): Promise<void> {
+  return invoke('set_term_disabled', { packId, termId, disabled })
+}
+
 // Dictionary
 export async function getDictionary(): Promise<DictionaryEntry[]> {
   return invoke('get_dictionary')

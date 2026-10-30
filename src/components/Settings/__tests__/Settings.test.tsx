@@ -199,6 +199,7 @@ vi.mock('../../../lib/tauri', () => ({
   updateDictionaryEntry: vi.fn().mockResolvedValue(undefined),
   removeDictionaryEntry: vi.fn().mockResolvedValue(undefined),
   getDictionary: vi.fn().mockResolvedValue([]),
+  listTermPacks: vi.fn().mockResolvedValue([]),
   addCorrectionRule: vi.fn().mockResolvedValue(undefined),
   updateCorrectionRule: vi.fn().mockResolvedValue(undefined),
   removeCorrectionRule: vi.fn().mockResolvedValue(undefined),

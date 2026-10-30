@@ -32,6 +32,7 @@ import {
 } from '../../lib/tauri'
 import { toast } from '../toast-service'
 import { DictionaryImportDialog } from './DictionaryImportDialog'
+import { TermPacksSection } from './TermPacksSection'
 import { SegmentedControl } from './shared/SegmentedControl'
 
 const MAX_IMPORT_BYTES = 1024 * 1024
@@ -76,7 +77,7 @@ export function DictionaryPane() {
   const correctionRules = useAppStore((state) => state.correctionRules)
   const setCorrectionRules = useAppStore((state) => state.setCorrectionRules)
   const { t } = useTranslation()
-  const [activeSection, setActiveSection] = useState<'words' | 'corrections'>('words')
+  const [activeSection, setActiveSection] = useState<'words' | 'corrections' | 'packs'>('words')
   const [word, setWord] = useState('')
   const [pronunciation, setPronunciation] = useState('')
   const [pattern, setPattern] = useState('')
@@ -269,7 +270,7 @@ export function DictionaryPane() {
 
   return (
     <div className="space-y-5">
-      <div className="flex min-w-0 items-center gap-2">
+      <div className={activeSection === 'packs' ? 'hidden' : 'flex min-w-0 items-center gap-2'}>
         <div className="relative min-w-0 flex-1">
           <Search
             size={14}
@@ -348,14 +349,15 @@ export function DictionaryPane() {
         </div>
       </div>
 
-      <div className="max-w-[240px]">
+      <div className="max-w-[360px]">
         <SegmentedControl
           options={[
             { value: 'words', label: t('dictionary.words') },
             { value: 'corrections', label: t('dictionary.corrections') },
+            { value: 'packs', label: t('termPacks.title') },
           ]}
           value={activeSection}
-          onChange={(value) => setActiveSection(value as 'words' | 'corrections')}
+          onChange={(value) => setActiveSection(value as 'words' | 'corrections' | 'packs')}
         />
       </div>
 
@@ -609,6 +611,8 @@ export function DictionaryPane() {
           </div>
         </div>
       )}
+
+      {activeSection === 'packs' && <TermPacksSection />}
 
       {pendingImport && (
         <DictionaryImportDialog
