@@ -1,0 +1,2266 @@
+{
+  "format": 1,
+  "id": "ai-dev",
+  "version": 1,
+  "name": "AI 与软件开发",
+  "description": "常见 AI 模型、开发工具、框架与技术术语",
+  "source": "人工整理常见术语名称与中英文写法，参考官方目录：https://huggingface.co/docs/transformers/index；https://developer.mozilla.org/en-US/docs/Glossary；https://scikit-learn.org/stable/user_guide.html。整理日期：2026-10-31。仅包含名称，不包含网页正文、图片或商标图形；CC0 仅用于本词表的整理，不代表上游软件或名称的其他权利。",
+  "license": "CC0-1.0",
+  "terms": [
+    {
+      "id": "openai",
+      "word": "OpenAI",
+      "aliases": [
+        "Open AI"
+      ]
+    },
+    {
+      "id": "anthropic",
+      "word": "Anthropic"
+    },
+    {
+      "id": "google-deepmind",
+      "word": "Google DeepMind",
+      "aliases": [
+        "DeepMind"
+      ]
+    },
+    {
+      "id": "hugging-face",
+      "word": "Hugging Face",
+      "aliases": [
+        "HuggingFace"
+      ]
+    },
+    {
+      "id": "modelscope",
+      "word": "ModelScope",
+      "aliases": [
+        "魔搭社区"
+      ]
+    },
+    {
+      "id": "microsoft-azure",
+      "word": "Microsoft Azure",
+      "aliases": [
+        "微软云"
+      ]
+    },
+    {
+      "id": "amazon-web-services",
+      "word": "Amazon Web Services",
+      "aliases": [
+        "亚马逊云服务",
+        "AWS"
+      ]
+    },
+    {
+      "id": "google-cloud",
+      "word": "Google Cloud",
+      "aliases": [
+        "谷歌云"
+      ]
+    },
+    {
+      "id": "alibaba-cloud",
+      "word": "阿里云",
+      "aliases": [
+        "Alibaba Cloud"
+      ]
+    },
+    {
+      "id": "tencent-cloud",
+      "word": "腾讯云",
+      "aliases": [
+        "Tencent Cloud"
+      ]
+    },
+    {
+      "id": "baidu-ai-cloud",
+      "word": "百度智能云",
+      "aliases": [
+        "Baidu AI Cloud"
+      ]
+    },
+    {
+      "id": "huawei-cloud",
+      "word": "华为云",
+      "aliases": [
+        "Huawei Cloud"
+      ]
+    },
+    {
+      "id": "volcengine",
+      "word": "火山引擎",
+      "aliases": [
+        "Volcengine"
+      ]
+    },
+    {
+      "id": "nvidia",
+      "word": "英伟达",
+      "aliases": [
+        "NVIDIA"
+      ]
+    },
+    {
+      "id": "amd",
+      "word": "AMD",
+      "aliases": [
+        "超威半导体"
+      ]
+    },
+    {
+      "id": "intel",
+      "word": "Intel",
+      "aliases": [
+        "英特尔"
+      ]
+    },
+    {
+      "id": "ibm",
+      "word": "IBM",
+      "aliases": [
+        "国际商业机器公司"
+      ]
+    },
+    {
+      "id": "qualcomm",
+      "word": "Qualcomm",
+      "aliases": [
+        "高通"
+      ]
+    },
+    {
+      "id": "github",
+      "word": "GitHub"
+    },
+    {
+      "id": "gitlab",
+      "word": "GitLab"
+    },
+    {
+      "id": "jetbrains",
+      "word": "JetBrains"
+    },
+    {
+      "id": "databricks",
+      "word": "Databricks"
+    },
+    {
+      "id": "snowflake",
+      "word": "Snowflake"
+    },
+    {
+      "id": "cloudflare",
+      "word": "Cloudflare"
+    },
+    {
+      "id": "vercel",
+      "word": "Vercel"
+    },
+    {
+      "id": "supabase",
+      "word": "Supabase"
+    },
+    {
+      "id": "mongodb",
+      "word": "MongoDB"
+    },
+    {
+      "id": "redis",
+      "word": "Redis"
+    },
+    {
+      "id": "elasticsearch",
+      "word": "Elasticsearch",
+      "aliases": [
+        "Elastic Search"
+      ]
+    },
+    {
+      "id": "opensearch",
+      "word": "OpenSearch"
+    },
+    {
+      "id": "postgresql",
+      "word": "PostgreSQL",
+      "aliases": [
+        "Postgres"
+      ]
+    },
+    {
+      "id": "mysql",
+      "word": "MySQL"
+    },
+    {
+      "id": "sqlite",
+      "word": "SQLite"
+    },
+    {
+      "id": "mariadb",
+      "word": "MariaDB"
+    },
+    {
+      "id": "duckdb",
+      "word": "DuckDB"
+    },
+    {
+      "id": "clickhouse",
+      "word": "ClickHouse"
+    },
+    {
+      "id": "apache-cassandra",
+      "word": "Apache Cassandra"
+    },
+    {
+      "id": "apache-hbase",
+      "word": "Apache HBase"
+    },
+    {
+      "id": "apache-couchdb",
+      "word": "Apache CouchDB"
+    },
+    {
+      "id": "cockroachdb",
+      "word": "CockroachDB"
+    },
+    {
+      "id": "tidb",
+      "word": "TiDB"
+    },
+    {
+      "id": "neo4j",
+      "word": "Neo4j"
+    },
+    {
+      "id": "milvus",
+      "word": "Milvus"
+    },
+    {
+      "id": "qdrant",
+      "word": "Qdrant"
+    },
+    {
+      "id": "weaviate",
+      "word": "Weaviate"
+    },
+    {
+      "id": "pgvector",
+      "word": "pgvector"
+    },
+    {
+      "id": "faiss",
+      "word": "Faiss",
+      "aliases": [
+        "FAISS"
+      ]
+    },
+    {
+      "id": "chromadb",
+      "word": "ChromaDB"
+    },
+    {
+      "id": "lancedb",
+      "word": "LanceDB"
+    },
+    {
+      "id": "chatgpt",
+      "word": "ChatGPT",
+      "aliases": [
+        "Chat GPT"
+      ]
+    },
+    {
+      "id": "gpt-4o",
+      "word": "GPT-4o",
+      "aliases": [
+        "GPT 4o"
+      ]
+    },
+    {
+      "id": "gpt-4-1",
+      "word": "GPT-4.1",
+      "aliases": [
+        "GPT 4.1"
+      ]
+    },
+    {
+      "id": "claude",
+      "word": "Claude"
+    },
+    {
+      "id": "claude-code",
+      "word": "Claude Code"
+    },
+    {
+      "id": "claude-sonnet",
+      "word": "Claude Sonnet"
+    },
+    {
+      "id": "claude-opus",
+      "word": "Claude Opus"
+    },
+    {
+      "id": "claude-haiku",
+      "word": "Claude Haiku"
+    },
+    {
+      "id": "gemini",
+      "word": "Gemini"
+    },
+    {
+      "id": "gemini-flash",
+      "word": "Gemini Flash"
+    },
+    {
+      "id": "gemini-pro",
+      "word": "Gemini Pro"
+    },
+    {
+      "id": "gemma",
+      "word": "Gemma",
+      "aliases": [
+        "杰玛"
+      ]
+    },
+    {
+      "id": "gemma-3",
+      "word": "Gemma 3"
+    },
+    {
+      "id": "qwen",
+      "word": "Qwen",
+      "aliases": [
+        "通义千问",
+        "千问"
+      ]
+    },
+    {
+      "id": "qwen2-5",
+      "word": "Qwen2.5"
+    },
+    {
+      "id": "qwen3",
+      "word": "Qwen3"
+    },
+    {
+      "id": "qwen3-asr",
+      "word": "Qwen3-ASR"
+    },
+    {
+      "id": "qwen2-5-vl",
+      "word": "Qwen2.5-VL"
+    },
+    {
+      "id": "deepseek",
+      "word": "DeepSeek",
+      "aliases": [
+        "深度求索"
+      ]
+    },
+    {
+      "id": "deepseek-v3",
+      "word": "DeepSeek-V3"
+    },
+    {
+      "id": "deepseek-r1",
+      "word": "DeepSeek-R1"
+    },
+    {
+      "id": "glm",
+      "word": "GLM"
+    },
+    {
+      "id": "chatglm",
+      "word": "ChatGLM"
+    },
+    {
+      "id": "llama",
+      "word": "Llama"
+    },
+    {
+      "id": "llama-3",
+      "word": "Llama 3"
+    },
+    {
+      "id": "mistral-ai",
+      "word": "Mistral AI"
+    },
+    {
+      "id": "mixtral",
+      "word": "Mixtral"
+    },
+    {
+      "id": "phi-3",
+      "word": "Phi-3"
+    },
+    {
+      "id": "phi-4",
+      "word": "Phi-4"
+    },
+    {
+      "id": "bert",
+      "word": "BERT"
+    },
+    {
+      "id": "roberta",
+      "word": "RoBERTa"
+    },
+    {
+      "id": "deberta",
+      "word": "DeBERTa"
+    },
+    {
+      "id": "distilbert",
+      "word": "DistilBERT"
+    },
+    {
+      "id": "albert",
+      "word": "ALBERT"
+    },
+    {
+      "id": "electra",
+      "word": "ELECTRA"
+    },
+    {
+      "id": "xlnet",
+      "word": "XLNet"
+    },
+    {
+      "id": "t5",
+      "word": "T5"
+    },
+    {
+      "id": "flan-t5",
+      "word": "FLAN-T5"
+    },
+    {
+      "id": "bart",
+      "word": "BART"
+    },
+    {
+      "id": "gpt-2",
+      "word": "GPT-2"
+    },
+    {
+      "id": "gpt-j",
+      "word": "GPT-J"
+    },
+    {
+      "id": "gpt-neox",
+      "word": "GPT-NeoX"
+    },
+    {
+      "id": "bloom",
+      "word": "BLOOM"
+    },
+    {
+      "id": "starcoder",
+      "word": "StarCoder"
+    },
+    {
+      "id": "codellama",
+      "word": "CodeLlama"
+    },
+    {
+      "id": "codebert",
+      "word": "CodeBERT"
+    },
+    {
+      "id": "whisper",
+      "word": "Whisper"
+    },
+    {
+      "id": "wav2vec2",
+      "word": "Wav2Vec2"
+    },
+    {
+      "id": "hubert",
+      "word": "HuBERT"
+    },
+    {
+      "id": "paraformer",
+      "word": "Paraformer"
+    },
+    {
+      "id": "funasr",
+      "word": "FunASR"
+    },
+    {
+      "id": "sensevoice",
+      "word": "SenseVoice"
+    },
+    {
+      "id": "cosyvoice",
+      "word": "CosyVoice"
+    },
+    {
+      "id": "piper-tts",
+      "word": "Piper TTS"
+    },
+    {
+      "id": "xtts",
+      "word": "XTTS"
+    },
+    {
+      "id": "vits",
+      "word": "VITS"
+    },
+    {
+      "id": "tacotron",
+      "word": "Tacotron"
+    },
+    {
+      "id": "fastspeech",
+      "word": "FastSpeech"
+    },
+    {
+      "id": "stable-diffusion",
+      "word": "Stable Diffusion"
+    },
+    {
+      "id": "sdxl",
+      "word": "SDXL"
+    },
+    {
+      "id": "controlnet",
+      "word": "ControlNet"
+    },
+    {
+      "id": "ip-adapter",
+      "word": "IP-Adapter"
+    },
+    {
+      "id": "clip",
+      "word": "CLIP"
+    },
+    {
+      "id": "siglip",
+      "word": "SigLIP"
+    },
+    {
+      "id": "dinov2",
+      "word": "DINOv2"
+    },
+    {
+      "id": "dinov3",
+      "word": "DINOv3"
+    },
+    {
+      "id": "segment-anything",
+      "word": "Segment Anything",
+      "aliases": [
+        "SAM"
+      ]
+    },
+    {
+      "id": "sam-2",
+      "word": "SAM 2"
+    },
+    {
+      "id": "yolo",
+      "word": "YOLO"
+    },
+    {
+      "id": "yolov8",
+      "word": "YOLOv8"
+    },
+    {
+      "id": "yolo11",
+      "word": "YOLO11",
+      "aliases": [
+        "YOLOv11"
+      ]
+    },
+    {
+      "id": "ultralytics",
+      "word": "Ultralytics"
+    },
+    {
+      "id": "resnet",
+      "word": "ResNet"
+    },
+    {
+      "id": "efficientnet",
+      "word": "EfficientNet"
+    },
+    {
+      "id": "mobilenet",
+      "word": "MobileNet"
+    },
+    {
+      "id": "convnext",
+      "word": "ConvNeXt"
+    },
+    {
+      "id": "swin-transformer",
+      "word": "Swin Transformer"
+    },
+    {
+      "id": "vision-transformer",
+      "word": "Vision Transformer",
+      "aliases": [
+        "ViT"
+      ]
+    },
+    {
+      "id": "u-net",
+      "word": "U-Net"
+    },
+    {
+      "id": "nnu-net",
+      "word": "nnU-Net"
+    },
+    {
+      "id": "detr",
+      "word": "DETR"
+    },
+    {
+      "id": "mask-r-cnn",
+      "word": "Mask R-CNN"
+    },
+    {
+      "id": "faster-r-cnn",
+      "word": "Faster R-CNN"
+    },
+    {
+      "id": "real-esrgan",
+      "word": "Real-ESRGAN"
+    },
+    {
+      "id": "esrgan",
+      "word": "ESRGAN"
+    },
+    {
+      "id": "pytorch",
+      "word": "PyTorch"
+    },
+    {
+      "id": "tensorflow",
+      "word": "TensorFlow"
+    },
+    {
+      "id": "keras",
+      "word": "Keras"
+    },
+    {
+      "id": "jax",
+      "word": "JAX"
+    },
+    {
+      "id": "flax",
+      "word": "Flax"
+    },
+    {
+      "id": "optax",
+      "word": "Optax"
+    },
+    {
+      "id": "paddlepaddle",
+      "word": "PaddlePaddle",
+      "aliases": [
+        "飞桨"
+      ]
+    },
+    {
+      "id": "mindspore",
+      "word": "MindSpore",
+      "aliases": [
+        "昇思"
+      ]
+    },
+    {
+      "id": "mxnet",
+      "word": "MXNet"
+    },
+    {
+      "id": "onnx",
+      "word": "ONNX"
+    },
+    {
+      "id": "onnx-runtime",
+      "word": "ONNX Runtime"
+    },
+    {
+      "id": "tensorrt",
+      "word": "TensorRT"
+    },
+    {
+      "id": "openvino",
+      "word": "OpenVINO"
+    },
+    {
+      "id": "core-ml",
+      "word": "Core ML"
+    },
+    {
+      "id": "mlx",
+      "word": "MLX"
+    },
+    {
+      "id": "mlx-lm",
+      "word": "MLX LM"
+    },
+    {
+      "id": "cuda",
+      "word": "CUDA"
+    },
+    {
+      "id": "cudnn",
+      "word": "cuDNN"
+    },
+    {
+      "id": "cublas",
+      "word": "cuBLAS"
+    },
+    {
+      "id": "nccl",
+      "word": "NCCL"
+    },
+    {
+      "id": "rocm",
+      "word": "ROCm"
+    },
+    {
+      "id": "directml",
+      "word": "DirectML"
+    },
+    {
+      "id": "opencl",
+      "word": "OpenCL"
+    },
+    {
+      "id": "vulkan",
+      "word": "Vulkan"
+    },
+    {
+      "id": "metal-performance-shaders",
+      "word": "Metal Performance Shaders",
+      "aliases": [
+        "MPS"
+      ]
+    },
+    {
+      "id": "hugging-face-transformers",
+      "word": "Hugging Face Transformers"
+    },
+    {
+      "id": "diffusers",
+      "word": "Diffusers"
+    },
+    {
+      "id": "accelerate",
+      "word": "Accelerate"
+    },
+    {
+      "id": "peft",
+      "word": "PEFT"
+    },
+    {
+      "id": "trl",
+      "word": "TRL"
+    },
+    {
+      "id": "tokenizers",
+      "word": "Tokenizers"
+    },
+    {
+      "id": "safetensors",
+      "word": "Safetensors"
+    },
+    {
+      "id": "sentencepiece",
+      "word": "SentencePiece"
+    },
+    {
+      "id": "sentence-transformers",
+      "word": "Sentence Transformers"
+    },
+    {
+      "id": "spacy",
+      "word": "spaCy"
+    },
+    {
+      "id": "nltk",
+      "word": "NLTK"
+    },
+    {
+      "id": "gensim",
+      "word": "Gensim"
+    },
+    {
+      "id": "opencv",
+      "word": "OpenCV"
+    },
+    {
+      "id": "torchvision",
+      "word": "TorchVision"
+    },
+    {
+      "id": "torchaudio",
+      "word": "TorchAudio"
+    },
+    {
+      "id": "torchmetrics",
+      "word": "TorchMetrics"
+    },
+    {
+      "id": "pytorch-lightning",
+      "word": "PyTorch Lightning"
+    },
+    {
+      "id": "lightning-fabric",
+      "word": "Lightning Fabric"
+    },
+    {
+      "id": "deepspeed",
+      "word": "DeepSpeed"
+    },
+    {
+      "id": "megatron-lm",
+      "word": "Megatron-LM"
+    },
+    {
+      "id": "colossal-ai",
+      "word": "Colossal-AI"
+    },
+    {
+      "id": "horovod",
+      "word": "Horovod"
+    },
+    {
+      "id": "ray-train",
+      "word": "Ray Train"
+    },
+    {
+      "id": "ray-serve",
+      "word": "Ray Serve"
+    },
+    {
+      "id": "vllm",
+      "word": "vLLM"
+    },
+    {
+      "id": "sglang",
+      "word": "SGLang"
+    },
+    {
+      "id": "llama-cpp",
+      "word": "llama.cpp"
+    },
+    {
+      "id": "llama-server",
+      "word": "llama-server"
+    },
+    {
+      "id": "ollama",
+      "word": "Ollama"
+    },
+    {
+      "id": "lm-studio",
+      "word": "LM Studio"
+    },
+    {
+      "id": "gpt4all",
+      "word": "GPT4All"
+    },
+    {
+      "id": "jan-ai",
+      "word": "Jan AI"
+    },
+    {
+      "id": "localai",
+      "word": "LocalAI"
+    },
+    {
+      "id": "llamafile",
+      "word": "llamafile"
+    },
+    {
+      "id": "tensorrt-llm",
+      "word": "TensorRT-LLM"
+    },
+    {
+      "id": "text-generation-inference",
+      "word": "Text Generation Inference",
+      "aliases": [
+        "TGI"
+      ]
+    },
+    {
+      "id": "openllm",
+      "word": "OpenLLM"
+    },
+    {
+      "id": "fastchat",
+      "word": "FastChat"
+    },
+    {
+      "id": "litserve",
+      "word": "LitServe"
+    },
+    {
+      "id": "bentoml",
+      "word": "BentoML"
+    },
+    {
+      "id": "kserve",
+      "word": "KServe"
+    },
+    {
+      "id": "triton-inference-server",
+      "word": "Triton Inference Server"
+    },
+    {
+      "id": "langchain",
+      "word": "LangChain"
+    },
+    {
+      "id": "llamaindex",
+      "word": "LlamaIndex"
+    },
+    {
+      "id": "haystack-ai",
+      "word": "Haystack AI"
+    },
+    {
+      "id": "semantic-kernel",
+      "word": "Semantic Kernel"
+    },
+    {
+      "id": "autogen",
+      "word": "AutoGen"
+    },
+    {
+      "id": "crewai",
+      "word": "CrewAI"
+    },
+    {
+      "id": "dspy",
+      "word": "DSPy"
+    },
+    {
+      "id": "dify",
+      "word": "Dify"
+    },
+    {
+      "id": "flowise",
+      "word": "Flowise"
+    },
+    {
+      "id": "langgraph",
+      "word": "LangGraph"
+    },
+    {
+      "id": "langsmith",
+      "word": "LangSmith"
+    },
+    {
+      "id": "langfuse",
+      "word": "Langfuse"
+    },
+    {
+      "id": "open-webui",
+      "word": "Open WebUI"
+    },
+    {
+      "id": "anythingllm",
+      "word": "AnythingLLM"
+    },
+    {
+      "id": "chatbox-ai",
+      "word": "Chatbox AI"
+    },
+    {
+      "id": "comfyui",
+      "word": "ComfyUI"
+    },
+    {
+      "id": "invokeai",
+      "word": "InvokeAI"
+    },
+    {
+      "id": "fooocus",
+      "word": "Fooocus"
+    },
+    {
+      "id": "gradio",
+      "word": "Gradio"
+    },
+    {
+      "id": "streamlit",
+      "word": "Streamlit"
+    },
+    {
+      "id": "chainlit",
+      "word": "Chainlit"
+    },
+    {
+      "id": "fastapi",
+      "word": "FastAPI"
+    },
+    {
+      "id": "flask",
+      "word": "Flask"
+    },
+    {
+      "id": "django",
+      "word": "Django"
+    },
+    {
+      "id": "pydantic",
+      "word": "Pydantic"
+    },
+    {
+      "id": "sqlalchemy",
+      "word": "SQLAlchemy"
+    },
+    {
+      "id": "alembic",
+      "word": "Alembic"
+    },
+    {
+      "id": "celery",
+      "word": "Celery"
+    },
+    {
+      "id": "uvicorn",
+      "word": "Uvicorn"
+    },
+    {
+      "id": "gunicorn",
+      "word": "Gunicorn"
+    },
+    {
+      "id": "starlette",
+      "word": "Starlette"
+    },
+    {
+      "id": "httpx",
+      "word": "httpx"
+    },
+    {
+      "id": "aiohttp",
+      "word": "aiohttp"
+    },
+    {
+      "id": "pytest",
+      "word": "pytest"
+    },
+    {
+      "id": "unittest",
+      "word": "unittest"
+    },
+    {
+      "id": "ruff",
+      "word": "Ruff"
+    },
+    {
+      "id": "pyright",
+      "word": "Pyright"
+    },
+    {
+      "id": "mypy",
+      "word": "mypy"
+    },
+    {
+      "id": "uv",
+      "word": "uv"
+    },
+    {
+      "id": "poetry",
+      "word": "Poetry"
+    },
+    {
+      "id": "pipenv",
+      "word": "Pipenv"
+    },
+    {
+      "id": "conda",
+      "word": "Conda"
+    },
+    {
+      "id": "miniconda",
+      "word": "Miniconda"
+    },
+    {
+      "id": "anaconda-distribution",
+      "word": "Anaconda Distribution"
+    },
+    {
+      "id": "jupyter",
+      "word": "Jupyter"
+    },
+    {
+      "id": "jupyterlab",
+      "word": "JupyterLab"
+    },
+    {
+      "id": "ipython",
+      "word": "IPython"
+    },
+    {
+      "id": "numpy",
+      "word": "NumPy"
+    },
+    {
+      "id": "scipy",
+      "word": "SciPy"
+    },
+    {
+      "id": "pandas",
+      "word": "pandas"
+    },
+    {
+      "id": "polars",
+      "word": "Polars"
+    },
+    {
+      "id": "pyarrow",
+      "word": "PyArrow"
+    },
+    {
+      "id": "matplotlib",
+      "word": "Matplotlib"
+    },
+    {
+      "id": "seaborn",
+      "word": "Seaborn"
+    },
+    {
+      "id": "plotly",
+      "word": "Plotly"
+    },
+    {
+      "id": "bokeh",
+      "word": "Bokeh"
+    },
+    {
+      "id": "altair",
+      "word": "Altair"
+    },
+    {
+      "id": "scikit-learn",
+      "word": "scikit-learn"
+    },
+    {
+      "id": "xgboost",
+      "word": "XGBoost"
+    },
+    {
+      "id": "lightgbm",
+      "word": "LightGBM"
+    },
+    {
+      "id": "catboost",
+      "word": "CatBoost"
+    },
+    {
+      "id": "optuna",
+      "word": "Optuna"
+    },
+    {
+      "id": "hyperopt",
+      "word": "Hyperopt"
+    },
+    {
+      "id": "mlflow",
+      "word": "MLflow"
+    },
+    {
+      "id": "weights-biases",
+      "word": "Weights & Biases",
+      "aliases": [
+        "WandB"
+      ]
+    },
+    {
+      "id": "swanlab",
+      "word": "SwanLab"
+    },
+    {
+      "id": "clearml",
+      "word": "ClearML"
+    },
+    {
+      "id": "dvc",
+      "word": "DVC"
+    },
+    {
+      "id": "lakefs",
+      "word": "LakeFS"
+    },
+    {
+      "id": "apache-airflow",
+      "word": "Apache Airflow"
+    },
+    {
+      "id": "prefect",
+      "word": "Prefect"
+    },
+    {
+      "id": "dagster",
+      "word": "Dagster"
+    },
+    {
+      "id": "apache-spark",
+      "word": "Apache Spark"
+    },
+    {
+      "id": "apache-flink",
+      "word": "Apache Flink"
+    },
+    {
+      "id": "apache-kafka",
+      "word": "Apache Kafka"
+    },
+    {
+      "id": "apache-hadoop",
+      "word": "Apache Hadoop"
+    },
+    {
+      "id": "apache-parquet",
+      "word": "Apache Parquet"
+    },
+    {
+      "id": "protocol-buffers",
+      "word": "Protocol Buffers",
+      "aliases": [
+        "Protobuf"
+      ]
+    },
+    {
+      "id": "messagepack",
+      "word": "MessagePack"
+    },
+    {
+      "id": "apache-arrow",
+      "word": "Apache Arrow"
+    },
+    {
+      "id": "json-schema",
+      "word": "JSON Schema"
+    },
+    {
+      "id": "openapi",
+      "word": "OpenAPI"
+    },
+    {
+      "id": "swagger-ui",
+      "word": "Swagger UI"
+    },
+    {
+      "id": "graphql",
+      "word": "GraphQL"
+    },
+    {
+      "id": "grpc",
+      "word": "gRPC"
+    },
+    {
+      "id": "websocket",
+      "word": "WebSocket"
+    },
+    {
+      "id": "webrtc",
+      "word": "WebRTC"
+    },
+    {
+      "id": "typescript",
+      "word": "TypeScript"
+    },
+    {
+      "id": "javascript",
+      "word": "JavaScript"
+    },
+    {
+      "id": "node-js",
+      "word": "Node.js",
+      "aliases": [
+        "NodeJS"
+      ]
+    },
+    {
+      "id": "deno",
+      "word": "Deno"
+    },
+    {
+      "id": "bun-js",
+      "word": "Bun.js"
+    },
+    {
+      "id": "pnpm",
+      "word": "pnpm"
+    },
+    {
+      "id": "yarn",
+      "word": "Yarn"
+    },
+    {
+      "id": "webpack",
+      "word": "Webpack"
+    },
+    {
+      "id": "vite",
+      "word": "Vite"
+    },
+    {
+      "id": "rollup",
+      "word": "Rollup"
+    },
+    {
+      "id": "esbuild",
+      "word": "esbuild"
+    },
+    {
+      "id": "turbopack",
+      "word": "Turbopack"
+    },
+    {
+      "id": "babel",
+      "word": "Babel"
+    },
+    {
+      "id": "swc",
+      "word": "SWC"
+    },
+    {
+      "id": "react-js",
+      "word": "React.js"
+    },
+    {
+      "id": "react-native",
+      "word": "React Native"
+    },
+    {
+      "id": "next-js",
+      "word": "Next.js"
+    },
+    {
+      "id": "vue-js",
+      "word": "Vue.js"
+    },
+    {
+      "id": "nuxt",
+      "word": "Nuxt"
+    },
+    {
+      "id": "svelte",
+      "word": "Svelte"
+    },
+    {
+      "id": "sveltekit",
+      "word": "SvelteKit"
+    },
+    {
+      "id": "angular",
+      "word": "Angular"
+    },
+    {
+      "id": "solidjs",
+      "word": "SolidJS"
+    },
+    {
+      "id": "tailwind-css",
+      "word": "Tailwind CSS"
+    },
+    {
+      "id": "bootstrap",
+      "word": "Bootstrap"
+    },
+    {
+      "id": "radix-ui",
+      "word": "Radix UI"
+    },
+    {
+      "id": "shadcn-ui",
+      "word": "shadcn/ui"
+    },
+    {
+      "id": "material-ui",
+      "word": "Material UI",
+      "aliases": [
+        "MUI"
+      ]
+    },
+    {
+      "id": "ant-design",
+      "word": "Ant Design"
+    },
+    {
+      "id": "chakra-ui",
+      "word": "Chakra UI"
+    },
+    {
+      "id": "zustand",
+      "word": "Zustand"
+    },
+    {
+      "id": "redux",
+      "word": "Redux"
+    },
+    {
+      "id": "pinia",
+      "word": "Pinia"
+    },
+    {
+      "id": "mobx",
+      "word": "MobX"
+    },
+    {
+      "id": "tanstack-query",
+      "word": "TanStack Query"
+    },
+    {
+      "id": "react-router",
+      "word": "React Router"
+    },
+    {
+      "id": "vitest",
+      "word": "Vitest"
+    },
+    {
+      "id": "jest",
+      "word": "Jest"
+    },
+    {
+      "id": "playwright",
+      "word": "Playwright"
+    },
+    {
+      "id": "cypress",
+      "word": "Cypress"
+    },
+    {
+      "id": "selenium",
+      "word": "Selenium"
+    },
+    {
+      "id": "puppeteer",
+      "word": "Puppeteer"
+    },
+    {
+      "id": "eslint",
+      "word": "ESLint"
+    },
+    {
+      "id": "prettier",
+      "word": "Prettier"
+    },
+    {
+      "id": "biome",
+      "word": "Biome"
+    },
+    {
+      "id": "tauri",
+      "word": "Tauri"
+    },
+    {
+      "id": "electron",
+      "word": "Electron"
+    },
+    {
+      "id": "flutter",
+      "word": "Flutter"
+    },
+    {
+      "id": "swiftui",
+      "word": "SwiftUI"
+    },
+    {
+      "id": "appkit",
+      "word": "AppKit"
+    },
+    {
+      "id": "uikit",
+      "word": "UIKit"
+    },
+    {
+      "id": "jetpack-compose",
+      "word": "Jetpack Compose"
+    },
+    {
+      "id": "kotlin",
+      "word": "Kotlin"
+    },
+    {
+      "id": "objective-c",
+      "word": "Objective-C"
+    },
+    {
+      "id": "rust-language",
+      "word": "Rust语言",
+      "aliases": [
+        "Rust language"
+      ]
+    },
+    {
+      "id": "golang",
+      "word": "Golang"
+    },
+    {
+      "id": "scala",
+      "word": "Scala"
+    },
+    {
+      "id": "haskell",
+      "word": "Haskell"
+    },
+    {
+      "id": "erlang",
+      "word": "Erlang"
+    },
+    {
+      "id": "elixir",
+      "word": "Elixir"
+    },
+    {
+      "id": "clojure",
+      "word": "Clojure"
+    },
+    {
+      "id": "lua",
+      "word": "Lua"
+    },
+    {
+      "id": "webassembly",
+      "word": "WebAssembly",
+      "aliases": [
+        "Wasm"
+      ]
+    },
+    {
+      "id": "wasi",
+      "word": "WASI"
+    },
+    {
+      "id": "llvm",
+      "word": "LLVM"
+    },
+    {
+      "id": "clang",
+      "word": "Clang"
+    },
+    {
+      "id": "gcc",
+      "word": "GCC"
+    },
+    {
+      "id": "cmake",
+      "word": "CMake"
+    },
+    {
+      "id": "meson",
+      "word": "Meson"
+    },
+    {
+      "id": "bazel",
+      "word": "Bazel"
+    },
+    {
+      "id": "gradle",
+      "word": "Gradle"
+    },
+    {
+      "id": "maven",
+      "word": "Maven"
+    },
+    {
+      "id": "msbuild",
+      "word": "MSBuild"
+    },
+    {
+      "id": "cargo-toml",
+      "word": "Cargo.toml"
+    },
+    {
+      "id": "docker",
+      "word": "Docker"
+    },
+    {
+      "id": "docker-compose",
+      "word": "Docker Compose"
+    },
+    {
+      "id": "podman",
+      "word": "Podman"
+    },
+    {
+      "id": "kubernetes",
+      "word": "Kubernetes",
+      "aliases": [
+        "K8s"
+      ]
+    },
+    {
+      "id": "containerd",
+      "word": "containerd"
+    },
+    {
+      "id": "etcd",
+      "word": "etcd"
+    },
+    {
+      "id": "istio",
+      "word": "Istio"
+    },
+    {
+      "id": "linkerd",
+      "word": "Linkerd"
+    },
+    {
+      "id": "envoy-proxy",
+      "word": "Envoy Proxy"
+    },
+    {
+      "id": "nginx",
+      "word": "NGINX"
+    },
+    {
+      "id": "haproxy",
+      "word": "HAProxy"
+    },
+    {
+      "id": "traefik",
+      "word": "Traefik"
+    },
+    {
+      "id": "terraform",
+      "word": "Terraform"
+    },
+    {
+      "id": "opentofu",
+      "word": "OpenTofu"
+    },
+    {
+      "id": "ansible",
+      "word": "Ansible"
+    },
+    {
+      "id": "pulumi",
+      "word": "Pulumi"
+    },
+    {
+      "id": "github-actions",
+      "word": "GitHub Actions"
+    },
+    {
+      "id": "jenkins",
+      "word": "Jenkins"
+    },
+    {
+      "id": "argo-cd",
+      "word": "Argo CD"
+    },
+    {
+      "id": "tekton",
+      "word": "Tekton"
+    },
+    {
+      "id": "prometheus",
+      "word": "Prometheus"
+    },
+    {
+      "id": "grafana",
+      "word": "Grafana"
+    },
+    {
+      "id": "opentelemetry",
+      "word": "OpenTelemetry"
+    },
+    {
+      "id": "jaeger",
+      "word": "Jaeger"
+    },
+    {
+      "id": "zipkin",
+      "word": "Zipkin"
+    },
+    {
+      "id": "sentry",
+      "word": "Sentry"
+    },
+    {
+      "id": "datadog",
+      "word": "Datadog"
+    },
+    {
+      "id": "new-relic",
+      "word": "New Relic"
+    },
+    {
+      "id": "visual-studio-code",
+      "word": "Visual Studio Code",
+      "aliases": [
+        "VS Code",
+        "VS-Code"
+      ]
+    },
+    {
+      "id": "visual-studio",
+      "word": "Visual Studio"
+    },
+    {
+      "id": "intellij-idea",
+      "word": "IntelliJ IDEA"
+    },
+    {
+      "id": "pycharm",
+      "word": "PyCharm"
+    },
+    {
+      "id": "webstorm",
+      "word": "WebStorm"
+    },
+    {
+      "id": "clion",
+      "word": "CLion"
+    },
+    {
+      "id": "goland",
+      "word": "GoLand"
+    },
+    {
+      "id": "rider-ide",
+      "word": "Rider IDE"
+    },
+    {
+      "id": "android-studio",
+      "word": "Android Studio"
+    },
+    {
+      "id": "xcode",
+      "word": "Xcode"
+    },
+    {
+      "id": "neovim",
+      "word": "Neovim"
+    },
+    {
+      "id": "emacs",
+      "word": "Emacs"
+    },
+    {
+      "id": "sublime-text",
+      "word": "Sublime Text"
+    },
+    {
+      "id": "notepad",
+      "word": "Notepad++"
+    },
+    {
+      "id": "cursor-ide",
+      "word": "Cursor IDE"
+    },
+    {
+      "id": "windsurf-editor",
+      "word": "Windsurf Editor"
+    },
+    {
+      "id": "zed-editor",
+      "word": "Zed Editor"
+    },
+    {
+      "id": "github-copilot",
+      "word": "GitHub Copilot"
+    },
+    {
+      "id": "amazon-q-developer",
+      "word": "Amazon Q Developer"
+    },
+    {
+      "id": "jetbrains-ai-assistant",
+      "word": "JetBrains AI Assistant"
+    },
+    {
+      "id": "tabnine",
+      "word": "Tabnine"
+    },
+    {
+      "id": "codeium",
+      "word": "Codeium"
+    },
+    {
+      "id": "continue-dev",
+      "word": "Continue.dev"
+    },
+    {
+      "id": "cline",
+      "word": "Cline"
+    },
+    {
+      "id": "aider",
+      "word": "Aider"
+    },
+    {
+      "id": "codex-cli",
+      "word": "Codex CLI"
+    },
+    {
+      "id": "opencode",
+      "word": "OpenCode"
+    },
+    {
+      "id": "model-context-protocol",
+      "word": "Model Context Protocol",
+      "aliases": [
+        "MCP"
+      ]
+    },
+    {
+      "id": "rag",
+      "word": "检索增强生成",
+      "aliases": [
+        "RAG",
+        "Retrieval-Augmented Generation"
+      ]
+    },
+    {
+      "id": "llm",
+      "word": "大语言模型",
+      "aliases": [
+        "LLM",
+        "Large Language Model"
+      ]
+    },
+    {
+      "id": "multimodal-model",
+      "word": "多模态模型",
+      "aliases": [
+        "Multimodal Model"
+      ]
+    },
+    {
+      "id": "mixture-of-experts",
+      "word": "混合专家模型",
+      "aliases": [
+        "Mixture of Experts",
+        "MoE"
+      ]
+    },
+    {
+      "id": "lora",
+      "word": "低秩适配",
+      "aliases": [
+        "LoRA",
+        "Low-Rank Adaptation"
+      ]
+    },
+    {
+      "id": "qlora",
+      "word": "QLoRA"
+    },
+    {
+      "id": "sft",
+      "word": "监督微调",
+      "aliases": [
+        "SFT",
+        "Supervised Fine-Tuning"
+      ]
+    },
+    {
+      "id": "rlhf",
+      "word": "人类反馈强化学习",
+      "aliases": [
+        "RLHF"
+      ]
+    },
+    {
+      "id": "dpo",
+      "word": "直接偏好优化",
+      "aliases": [
+        "DPO",
+        "Direct Preference Optimization"
+      ]
+    },
+    {
+      "id": "ppo",
+      "word": "近端策略优化",
+      "aliases": [
+        "PPO",
+        "Proximal Policy Optimization"
+      ]
+    },
+    {
+      "id": "grpo",
+      "word": "组相对策略优化",
+      "aliases": [
+        "GRPO"
+      ]
+    },
+    {
+      "id": "knowledge-distillation",
+      "word": "知识蒸馏",
+      "aliases": [
+        "Knowledge Distillation"
+      ]
+    },
+    {
+      "id": "qat",
+      "word": "量化感知训练",
+      "aliases": [
+        "QAT"
+      ]
+    },
+    {
+      "id": "ptq",
+      "word": "训练后量化",
+      "aliases": [
+        "PTQ"
+      ]
+    },
+    {
+      "id": "awq",
+      "word": "AWQ"
+    },
+    {
+      "id": "gptq",
+      "word": "GPTQ"
+    },
+    {
+      "id": "gguf",
+      "word": "GGUF"
+    },
+    {
+      "id": "kv-cache",
+      "word": "KV Cache"
+    },
+    {
+      "id": "flashattention",
+      "word": "FlashAttention"
+    },
+    {
+      "id": "pagedattention",
+      "word": "PagedAttention"
+    },
+    {
+      "id": "rope",
+      "word": "RoPE"
+    },
+    {
+      "id": "alibi",
+      "word": "ALiBi"
+    },
+    {
+      "id": "rmsnorm",
+      "word": "RMSNorm"
+    },
+    {
+      "id": "layernorm",
+      "word": "LayerNorm"
+    },
+    {
+      "id": "swiglu",
+      "word": "SwiGLU"
+    },
+    {
+      "id": "gelu",
+      "word": "GELU"
+    },
+    {
+      "id": "relu",
+      "word": "ReLU"
+    },
+    {
+      "id": "adamw",
+      "word": "AdamW"
+    },
+    {
+      "id": "adafactor",
+      "word": "Adafactor"
+    },
+    {
+      "id": "tokenizer",
+      "word": "分词器",
+      "aliases": [
+        "Tokenizer"
+      ]
+    },
+    {
+      "id": "prompt-engineering",
+      "word": "提示词工程",
+      "aliases": [
+        "Prompt Engineering"
+      ]
+    },
+    {
+      "id": "chain-of-thought",
+      "word": "思维链",
+      "aliases": [
+        "Chain of Thought"
+      ]
+    },
+    {
+      "id": "vector-search",
+      "word": "向量检索",
+      "aliases": [
+        "Vector Search"
+      ]
+    },
+    {
+      "id": "semantic-search",
+      "word": "语义检索",
+      "aliases": [
+        "Semantic Search"
+      ]
+    },
+    {
+      "id": "hybrid-search",
+      "word": "混合检索",
+      "aliases": [
+        "Hybrid Search"
+      ]
+    },
+    {
+      "id": "bm25",
+      "word": "BM25"
+    },
+    {
+      "id": "hnsw",
+      "word": "HNSW"
+    },
+    {
+      "id": "inverted-index",
+      "word": "倒排索引",
+      "aliases": [
+        "Inverted Index"
+      ]
+    },
+    {
+      "id": "cosine-similarity",
+      "word": "余弦相似度",
+      "aliases": [
+        "Cosine Similarity"
+      ]
+    },
+    {
+      "id": "contrastive-learning",
+      "word": "对比学习",
+      "aliases": [
+        "Contrastive Learning"
+      ]
+    },
+    {
+      "id": "self-supervised-learning",
+      "word": "自监督学习",
+      "aliases": [
+        "Self-Supervised Learning"
+      ]
+    },
+    {
+      "id": "transfer-learning",
+      "word": "迁移学习",
+      "aliases": [
+        "Transfer Learning"
+      ]
+    },
+    {
+      "id": "federated-learning",
+      "word": "联邦学习",
+      "aliases": [
+        "Federated Learning"
+      ]
+    },
+    {
+      "id": "continual-learning",
+      "word": "持续学习",
+      "aliases": [
+        "Continual Learning"
+      ]
+    },
+    {
+      "id": "active-learning",
+      "word": "主动学习",
+      "aliases": [
+        "Active Learning"
+      ]
+    },
+    {
+      "id": "few-shot-learning",
+      "word": "少样本学习",
+      "aliases": [
+        "Few-Shot Learning"
+      ]
+    },
+    {
+      "id": "zero-shot-learning",
+      "word": "零样本学习",
+      "aliases": [
+        "Zero-Shot Learning"
+      ]
+    },
+    {
+      "id": "in-context-learning",
+      "word": "上下文学习",
+      "aliases": [
+        "In-Context Learning"
+      ]
+    },
+    {
+      "id": "asr",
+      "word": "自动语音识别",
+      "aliases": [
+        "ASR"
+      ]
+    },
+    {
+      "id": "vad",
+      "word": "语音活动检测",
+      "aliases": [
+        "VAD"
+      ]
+    },
+    {
+      "id": "speaker-diarization",
+      "word": "说话人分离",
+      "aliases": [
+        "Speaker Diarization"
+      ]
+    },
+    {
+      "id": "text-to-speech",
+      "word": "文本转语音",
+      "aliases": [
+        "Text-to-Speech",
+        "TTS"
+      ]
+    },
+    {
+      "id": "ocr",
+      "word": "光学字符识别",
+      "aliases": [
+        "OCR"
+      ]
+    },
+    {
+      "id": "ner",
+      "word": "命名实体识别",
+      "aliases": [
+        "NER"
+      ]
+    },
+    {
+      "id": "pos-tagging",
+      "word": "词性标注",
+      "aliases": [
+        "POS Tagging"
+      ]
+    },
+    {
+      "id": "dependency-parsing",
+      "word": "依存句法分析",
+      "aliases": [
+        "Dependency Parsing"
+      ]
+    },
+    {
+      "id": "semantic-segmentation",
+      "word": "语义分割",
+      "aliases": [
+        "Semantic Segmentation"
+      ]
+    },
+    {
+      "id": "instance-segmentation",
+      "word": "实例分割",
+      "aliases": [
+        "Instance Segmentation"
+      ]
+    },
+    {
+      "id": "object-detection",
+      "word": "目标检测",
+      "aliases": [
+        "Object Detection"
+      ]
+    },
+    {
+      "id": "feature-pyramid-network",
+      "word": "特征金字塔",
+      "aliases": [
+        "Feature Pyramid Network"
+      ]
+    },
+    {
+      "id": "non-maximum-suppression",
+      "word": "非极大值抑制",
+      "aliases": [
+        "Non-Maximum Suppression"
+      ]
+    },
+    {
+      "id": "intersection-over-union",
+      "word": "交并比",
+      "aliases": [
+        "Intersection over Union"
+      ]
+    },
+    {
+      "id": "gradient-accumulation",
+      "word": "梯度累积",
+      "aliases": [
+        "Gradient Accumulation"
+      ]
+    },
+    {
+      "id": "gradient-checkpointing",
+      "word": "梯度检查点",
+      "aliases": [
+        "Gradient Checkpointing"
+      ]
+    },
+    {
+      "id": "mixed-precision-training",
+      "word": "混合精度训练",
+      "aliases": [
+        "Mixed Precision Training"
+      ]
+    },
+    {
+      "id": "data-parallelism",
+      "word": "数据并行",
+      "aliases": [
+        "Data Parallelism"
+      ]
+    },
+    {
+      "id": "tensor-parallelism",
+      "word": "张量并行",
+      "aliases": [
+        "Tensor Parallelism"
+      ]
+    },
+    {
+      "id": "pipeline-parallelism",
+      "word": "流水线并行",
+      "aliases": [
+        "Pipeline Parallelism"
+      ]
+    },
+    {
+      "id": "zero",
+      "word": "ZeRO"
+    },
+    {
+      "id": "fsdp",
+      "word": "FSDP"
+    },
+    {
+      "id": "bf16",
+      "word": "BF16"
+    },
+    {
+      "id": "fp16",
+      "word": "FP16"
+    },
+    {
+      "id": "int8",
+      "word": "INT8"
+    },
+    {
+      "id": "int4",
+      "word": "INT4"
+    }
+  ]
+}

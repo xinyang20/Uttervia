@@ -1,0 +1,2255 @@
+{
+  "format": 1,
+  "id": "research",
+  "version": 1,
+  "name": "科研基础",
+  "description": "研究方法、统计术语、学术数据库、工具与组织，不含研究者人名",
+  "source": "人工整理常见术语名称与中英文写法，参考官方目录：https://www.itl.nist.gov/div898/handbook/；https://www.ncbi.nlm.nih.gov/guide/all/；https://www.equator-network.org/reporting-guidelines/；https://docs.scipy.org/doc/scipy/reference/stats.html。整理日期：2026-10-31。仅包含名称，不包含网页正文、图片或商标图形；CC0 仅用于本词表的整理，不代表上游软件或名称的其他权利。",
+  "license": "CC0-1.0",
+  "terms": [
+    {
+      "id": "randomized-controlled-trial",
+      "word": "随机对照试验",
+      "aliases": [
+        "Randomized Controlled Trial",
+        "RCT"
+      ]
+    },
+    {
+      "id": "cohort-study",
+      "word": "队列研究",
+      "aliases": [
+        "Cohort Study"
+      ]
+    },
+    {
+      "id": "case-control-study",
+      "word": "病例对照研究",
+      "aliases": [
+        "Case-Control Study"
+      ]
+    },
+    {
+      "id": "cross-sectional-study",
+      "word": "横断面研究",
+      "aliases": [
+        "Cross-Sectional Study"
+      ]
+    },
+    {
+      "id": "longitudinal-study",
+      "word": "纵向研究",
+      "aliases": [
+        "Longitudinal Study"
+      ]
+    },
+    {
+      "id": "prospective-study",
+      "word": "前瞻性研究",
+      "aliases": [
+        "Prospective Study"
+      ]
+    },
+    {
+      "id": "retrospective-study",
+      "word": "回顾性研究",
+      "aliases": [
+        "Retrospective Study"
+      ]
+    },
+    {
+      "id": "observational-study",
+      "word": "观察性研究",
+      "aliases": [
+        "Observational Study"
+      ]
+    },
+    {
+      "id": "interventional-study",
+      "word": "干预性研究",
+      "aliases": [
+        "Interventional Study"
+      ]
+    },
+    {
+      "id": "ecological-study",
+      "word": "生态学研究",
+      "aliases": [
+        "Ecological Study"
+      ]
+    },
+    {
+      "id": "case-series",
+      "word": "病例系列",
+      "aliases": [
+        "Case Series"
+      ]
+    },
+    {
+      "id": "case-report",
+      "word": "病例报告",
+      "aliases": [
+        "Case Report"
+      ]
+    },
+    {
+      "id": "systematic-review",
+      "word": "系统综述",
+      "aliases": [
+        "Systematic Review"
+      ]
+    },
+    {
+      "id": "meta-analysis",
+      "word": "荟萃分析",
+      "aliases": [
+        "Meta-analysis",
+        "Meta Analysis"
+      ]
+    },
+    {
+      "id": "scoping-review",
+      "word": "范围综述",
+      "aliases": [
+        "Scoping Review"
+      ]
+    },
+    {
+      "id": "narrative-review",
+      "word": "叙述性综述",
+      "aliases": [
+        "Narrative Review"
+      ]
+    },
+    {
+      "id": "umbrella-review",
+      "word": "伞状综述",
+      "aliases": [
+        "Umbrella Review"
+      ]
+    },
+    {
+      "id": "network-meta-analysis",
+      "word": "网络荟萃分析",
+      "aliases": [
+        "Network Meta-analysis"
+      ]
+    },
+    {
+      "id": "qualitative-research",
+      "word": "定性研究",
+      "aliases": [
+        "Qualitative Research"
+      ]
+    },
+    {
+      "id": "quantitative-research",
+      "word": "定量研究",
+      "aliases": [
+        "Quantitative Research"
+      ]
+    },
+    {
+      "id": "mixed-methods-research",
+      "word": "混合方法研究",
+      "aliases": [
+        "Mixed Methods Research"
+      ]
+    },
+    {
+      "id": "grounded-theory",
+      "word": "扎根理论",
+      "aliases": [
+        "Grounded Theory"
+      ]
+    },
+    {
+      "id": "delphi-method",
+      "word": "德尔菲法",
+      "aliases": [
+        "Delphi Method"
+      ]
+    },
+    {
+      "id": "focus-group",
+      "word": "焦点小组",
+      "aliases": [
+        "Focus Group"
+      ]
+    },
+    {
+      "id": "semi-structured-interview",
+      "word": "半结构化访谈",
+      "aliases": [
+        "Semi-structured Interview"
+      ]
+    },
+    {
+      "id": "thematic-analysis",
+      "word": "主题分析",
+      "aliases": [
+        "Thematic Analysis"
+      ]
+    },
+    {
+      "id": "content-analysis",
+      "word": "内容分析",
+      "aliases": [
+        "Content Analysis"
+      ]
+    },
+    {
+      "id": "participant-observation",
+      "word": "参与式观察",
+      "aliases": [
+        "Participant Observation"
+      ]
+    },
+    {
+      "id": "action-research",
+      "word": "行动研究",
+      "aliases": [
+        "Action Research"
+      ]
+    },
+    {
+      "id": "experimental-design",
+      "word": "实验设计",
+      "aliases": [
+        "Experimental Design"
+      ]
+    },
+    {
+      "id": "factorial-design",
+      "word": "析因设计",
+      "aliases": [
+        "Factorial Design"
+      ]
+    },
+    {
+      "id": "crossover-design",
+      "word": "交叉设计",
+      "aliases": [
+        "Crossover Design"
+      ]
+    },
+    {
+      "id": "cluster-randomization",
+      "word": "整群随机",
+      "aliases": [
+        "Cluster Randomization"
+      ]
+    },
+    {
+      "id": "stratified-randomization",
+      "word": "分层随机",
+      "aliases": [
+        "Stratified Randomization"
+      ]
+    },
+    {
+      "id": "block-randomization",
+      "word": "区组随机",
+      "aliases": [
+        "Block Randomization"
+      ]
+    },
+    {
+      "id": "simple-random-sampling",
+      "word": "简单随机抽样",
+      "aliases": [
+        "Simple Random Sampling"
+      ]
+    },
+    {
+      "id": "stratified-sampling",
+      "word": "分层抽样",
+      "aliases": [
+        "Stratified Sampling"
+      ]
+    },
+    {
+      "id": "cluster-sampling",
+      "word": "整群抽样",
+      "aliases": [
+        "Cluster Sampling"
+      ]
+    },
+    {
+      "id": "systematic-sampling",
+      "word": "系统抽样",
+      "aliases": [
+        "Systematic Sampling"
+      ]
+    },
+    {
+      "id": "multistage-sampling",
+      "word": "多阶段抽样",
+      "aliases": [
+        "Multistage Sampling"
+      ]
+    },
+    {
+      "id": "convenience-sampling",
+      "word": "便利抽样",
+      "aliases": [
+        "Convenience Sampling"
+      ]
+    },
+    {
+      "id": "quota-sampling",
+      "word": "配额抽样",
+      "aliases": [
+        "Quota Sampling"
+      ]
+    },
+    {
+      "id": "snowball-sampling",
+      "word": "滚雪球抽样",
+      "aliases": [
+        "Snowball Sampling"
+      ]
+    },
+    {
+      "id": "sample-size-estimation",
+      "word": "样本量估计",
+      "aliases": [
+        "Sample Size Estimation"
+      ]
+    },
+    {
+      "id": "statistical-power",
+      "word": "统计功效",
+      "aliases": [
+        "Statistical Power"
+      ]
+    },
+    {
+      "id": "effect-size",
+      "word": "效应量",
+      "aliases": [
+        "Effect Size"
+      ]
+    },
+    {
+      "id": "confidence-interval",
+      "word": "置信区间",
+      "aliases": [
+        "Confidence Interval"
+      ]
+    },
+    {
+      "id": "credible-interval",
+      "word": "可信区间",
+      "aliases": [
+        "Credible Interval"
+      ]
+    },
+    {
+      "id": "significance-level",
+      "word": "显著性水平",
+      "aliases": [
+        "Significance Level"
+      ]
+    },
+    {
+      "id": "null-hypothesis",
+      "word": "原假设",
+      "aliases": [
+        "Null Hypothesis"
+      ]
+    },
+    {
+      "id": "alternative-hypothesis",
+      "word": "备择假设",
+      "aliases": [
+        "Alternative Hypothesis"
+      ]
+    },
+    {
+      "id": "one-sided-test",
+      "word": "单侧检验",
+      "aliases": [
+        "One-sided Test"
+      ]
+    },
+    {
+      "id": "two-sided-test",
+      "word": "双侧检验",
+      "aliases": [
+        "Two-sided Test"
+      ]
+    },
+    {
+      "id": "multiple-comparisons",
+      "word": "多重比较",
+      "aliases": [
+        "Multiple Comparisons"
+      ]
+    },
+    {
+      "id": "multiple-testing-correction",
+      "word": "多重检验校正",
+      "aliases": [
+        "Multiple Testing Correction"
+      ]
+    },
+    {
+      "id": "false-discovery-rate",
+      "word": "假发现率",
+      "aliases": [
+        "False Discovery Rate",
+        "FDR"
+      ]
+    },
+    {
+      "id": "family-wise-error-rate",
+      "word": "家族错误率",
+      "aliases": [
+        "Family-wise Error Rate"
+      ]
+    },
+    {
+      "id": "descriptive-statistics",
+      "word": "描述性统计",
+      "aliases": [
+        "Descriptive Statistics"
+      ]
+    },
+    {
+      "id": "inferential-statistics",
+      "word": "推断统计",
+      "aliases": [
+        "Inferential Statistics"
+      ]
+    },
+    {
+      "id": "nonparametric-test",
+      "word": "非参数检验",
+      "aliases": [
+        "Nonparametric Test"
+      ]
+    },
+    {
+      "id": "parametric-test",
+      "word": "参数检验",
+      "aliases": [
+        "Parametric Test"
+      ]
+    },
+    {
+      "id": "normal-distribution",
+      "word": "正态分布",
+      "aliases": [
+        "Normal Distribution"
+      ]
+    },
+    {
+      "id": "standard-normal-distribution",
+      "word": "标准正态分布",
+      "aliases": [
+        "Standard Normal Distribution"
+      ]
+    },
+    {
+      "id": "binomial-distribution",
+      "word": "二项分布",
+      "aliases": [
+        "Binomial Distribution"
+      ]
+    },
+    {
+      "id": "poisson-distribution",
+      "word": "泊松分布",
+      "aliases": [
+        "Poisson Distribution"
+      ]
+    },
+    {
+      "id": "exponential-distribution",
+      "word": "指数分布",
+      "aliases": [
+        "Exponential Distribution"
+      ]
+    },
+    {
+      "id": "gamma-distribution",
+      "word": "伽马分布",
+      "aliases": [
+        "Gamma Distribution"
+      ]
+    },
+    {
+      "id": "beta-distribution",
+      "word": "贝塔分布",
+      "aliases": [
+        "Beta Distribution"
+      ]
+    },
+    {
+      "id": "lognormal-distribution",
+      "word": "对数正态分布",
+      "aliases": [
+        "Lognormal Distribution"
+      ]
+    },
+    {
+      "id": "weibull-distribution",
+      "word": "威布尔分布",
+      "aliases": [
+        "Weibull Distribution"
+      ]
+    },
+    {
+      "id": "chi-square-distribution",
+      "word": "卡方分布",
+      "aliases": [
+        "Chi-square Distribution"
+      ]
+    },
+    {
+      "id": "cauchy-distribution",
+      "word": "柯西分布",
+      "aliases": [
+        "Cauchy Distribution"
+      ]
+    },
+    {
+      "id": "dirichlet-distribution",
+      "word": "狄利克雷分布",
+      "aliases": [
+        "Dirichlet Distribution"
+      ]
+    },
+    {
+      "id": "normality-test",
+      "word": "正态性检验",
+      "aliases": [
+        "Normality Test"
+      ]
+    },
+    {
+      "id": "homogeneity-of-variance-test",
+      "word": "方差齐性检验",
+      "aliases": [
+        "Homogeneity of Variance Test"
+      ]
+    },
+    {
+      "id": "paired-sample-test",
+      "word": "配对样本检验",
+      "aliases": [
+        "Paired Sample Test"
+      ]
+    },
+    {
+      "id": "independent-samples-test",
+      "word": "独立样本检验",
+      "aliases": [
+        "Independent Samples Test"
+      ]
+    },
+    {
+      "id": "chi-square-test",
+      "word": "卡方检验",
+      "aliases": [
+        "Chi-square Test"
+      ]
+    },
+    {
+      "id": "fisher-exact-test",
+      "word": "Fisher精确检验",
+      "aliases": [
+        "Fisher Exact Test"
+      ]
+    },
+    {
+      "id": "wilcoxon-signed-rank-test",
+      "word": "Wilcoxon符号秩检验",
+      "aliases": [
+        "Wilcoxon Signed-rank Test"
+      ]
+    },
+    {
+      "id": "mann-whitney-u-test",
+      "word": "Mann-Whitney检验",
+      "aliases": [
+        "Mann-Whitney U Test"
+      ]
+    },
+    {
+      "id": "kruskal-wallis-test",
+      "word": "Kruskal-Wallis检验",
+      "aliases": [
+        "Kruskal-Wallis Test"
+      ]
+    },
+    {
+      "id": "friedman-test",
+      "word": "Friedman检验",
+      "aliases": [
+        "Friedman Test"
+      ]
+    },
+    {
+      "id": "kolmogorov-smirnov-test",
+      "word": "Kolmogorov-Smirnov检验",
+      "aliases": [
+        "Kolmogorov-Smirnov Test"
+      ]
+    },
+    {
+      "id": "shapiro-wilk-test",
+      "word": "Shapiro-Wilk检验",
+      "aliases": [
+        "Shapiro-Wilk Test"
+      ]
+    },
+    {
+      "id": "levene-test",
+      "word": "Levene检验",
+      "aliases": [
+        "Levene Test"
+      ]
+    },
+    {
+      "id": "bartlett-test",
+      "word": "Bartlett检验",
+      "aliases": [
+        "Bartlett Test"
+      ]
+    },
+    {
+      "id": "analysis-of-variance",
+      "word": "方差分析",
+      "aliases": [
+        "Analysis of Variance",
+        "ANOVA"
+      ]
+    },
+    {
+      "id": "analysis-of-covariance",
+      "word": "协方差分析",
+      "aliases": [
+        "Analysis of Covariance",
+        "ANCOVA"
+      ]
+    },
+    {
+      "id": "manova",
+      "word": "多元方差分析",
+      "aliases": [
+        "MANOVA"
+      ]
+    },
+    {
+      "id": "repeated-measures-anova",
+      "word": "重复测量方差分析",
+      "aliases": [
+        "Repeated Measures ANOVA"
+      ]
+    },
+    {
+      "id": "linear-regression",
+      "word": "线性回归",
+      "aliases": [
+        "Linear Regression"
+      ]
+    },
+    {
+      "id": "multiple-linear-regression",
+      "word": "多元线性回归",
+      "aliases": [
+        "Multiple Linear Regression"
+      ]
+    },
+    {
+      "id": "logistic-regression",
+      "word": "逻辑回归",
+      "aliases": [
+        "Logistic Regression"
+      ]
+    },
+    {
+      "id": "poisson-regression",
+      "word": "泊松回归",
+      "aliases": [
+        "Poisson Regression"
+      ]
+    },
+    {
+      "id": "negative-binomial-regression",
+      "word": "负二项回归",
+      "aliases": [
+        "Negative Binomial Regression"
+      ]
+    },
+    {
+      "id": "quantile-regression",
+      "word": "分位数回归",
+      "aliases": [
+        "Quantile Regression"
+      ]
+    },
+    {
+      "id": "ridge-regression",
+      "word": "岭回归",
+      "aliases": [
+        "Ridge Regression"
+      ]
+    },
+    {
+      "id": "elastic-net-regression",
+      "word": "弹性网络回归",
+      "aliases": [
+        "Elastic Net Regression"
+      ]
+    },
+    {
+      "id": "generalized-linear-model",
+      "word": "广义线性模型",
+      "aliases": [
+        "Generalized Linear Model"
+      ]
+    },
+    {
+      "id": "generalized-additive-model",
+      "word": "广义加性模型",
+      "aliases": [
+        "Generalized Additive Model"
+      ]
+    },
+    {
+      "id": "linear-mixed-model",
+      "word": "线性混合模型",
+      "aliases": [
+        "Linear Mixed Model"
+      ]
+    },
+    {
+      "id": "mixed-effects-model",
+      "word": "混合效应模型",
+      "aliases": [
+        "Mixed Effects Model"
+      ]
+    },
+    {
+      "id": "generalized-estimating-equations",
+      "word": "广义估计方程",
+      "aliases": [
+        "Generalized Estimating Equations",
+        "GEE"
+      ]
+    },
+    {
+      "id": "structural-equation-model",
+      "word": "结构方程模型",
+      "aliases": [
+        "Structural Equation Model",
+        "SEM"
+      ]
+    },
+    {
+      "id": "path-analysis",
+      "word": "路径分析",
+      "aliases": [
+        "Path Analysis"
+      ]
+    },
+    {
+      "id": "mediation-analysis",
+      "word": "中介分析",
+      "aliases": [
+        "Mediation Analysis"
+      ]
+    },
+    {
+      "id": "moderation-effect",
+      "word": "调节效应",
+      "aliases": [
+        "Moderation Effect"
+      ]
+    },
+    {
+      "id": "sensitivity-analysis",
+      "word": "敏感性分析",
+      "aliases": [
+        "Sensitivity Analysis"
+      ]
+    },
+    {
+      "id": "subgroup-analysis",
+      "word": "亚组分析",
+      "aliases": [
+        "Subgroup Analysis"
+      ]
+    },
+    {
+      "id": "interaction-analysis",
+      "word": "交互作用分析",
+      "aliases": [
+        "Interaction Analysis"
+      ]
+    },
+    {
+      "id": "propensity-score",
+      "word": "倾向评分",
+      "aliases": [
+        "Propensity Score"
+      ]
+    },
+    {
+      "id": "propensity-score-matching",
+      "word": "倾向评分匹配",
+      "aliases": [
+        "Propensity Score Matching"
+      ]
+    },
+    {
+      "id": "inverse-probability-weighting",
+      "word": "逆概率加权",
+      "aliases": [
+        "Inverse Probability Weighting",
+        "IPW"
+      ]
+    },
+    {
+      "id": "instrumental-variable",
+      "word": "工具变量",
+      "aliases": [
+        "Instrumental Variable"
+      ]
+    },
+    {
+      "id": "difference-in-differences",
+      "word": "双重差分",
+      "aliases": [
+        "Difference-in-Differences"
+      ]
+    },
+    {
+      "id": "regression-discontinuity",
+      "word": "断点回归",
+      "aliases": [
+        "Regression Discontinuity"
+      ]
+    },
+    {
+      "id": "causal-inference",
+      "word": "因果推断",
+      "aliases": [
+        "Causal Inference"
+      ]
+    },
+    {
+      "id": "mendelian-randomization",
+      "word": "孟德尔随机化",
+      "aliases": [
+        "Mendelian Randomization"
+      ]
+    },
+    {
+      "id": "survival-analysis",
+      "word": "生存分析",
+      "aliases": [
+        "Survival Analysis"
+      ]
+    },
+    {
+      "id": "kaplan-meier-estimator",
+      "word": "Kaplan-Meier估计",
+      "aliases": [
+        "Kaplan-Meier Estimator"
+      ]
+    },
+    {
+      "id": "cox-proportional-hazards-model",
+      "word": "Cox比例风险模型",
+      "aliases": [
+        "Cox Proportional Hazards Model"
+      ]
+    },
+    {
+      "id": "log-rank-test",
+      "word": "对数秩检验",
+      "aliases": [
+        "Log-rank Test"
+      ]
+    },
+    {
+      "id": "competing-risks-model",
+      "word": "竞争风险模型",
+      "aliases": [
+        "Competing Risks Model"
+      ]
+    },
+    {
+      "id": "hazard-ratio",
+      "word": "风险比",
+      "aliases": [
+        "Hazard Ratio"
+      ]
+    },
+    {
+      "id": "odds-ratio",
+      "word": "优势比",
+      "aliases": [
+        "Odds Ratio"
+      ]
+    },
+    {
+      "id": "relative-risk",
+      "word": "相对危险度",
+      "aliases": [
+        "Relative Risk"
+      ]
+    },
+    {
+      "id": "absolute-risk-reduction",
+      "word": "绝对风险降低",
+      "aliases": [
+        "Absolute Risk Reduction"
+      ]
+    },
+    {
+      "id": "intention-to-treat-analysis",
+      "word": "意向性分析",
+      "aliases": [
+        "Intention-to-treat Analysis"
+      ]
+    },
+    {
+      "id": "per-protocol-analysis",
+      "word": "符合方案分析",
+      "aliases": [
+        "Per-protocol Analysis"
+      ]
+    },
+    {
+      "id": "selection-bias",
+      "word": "选择偏倚",
+      "aliases": [
+        "Selection Bias"
+      ]
+    },
+    {
+      "id": "information-bias",
+      "word": "信息偏倚",
+      "aliases": [
+        "Information Bias"
+      ]
+    },
+    {
+      "id": "recall-bias",
+      "word": "回忆偏倚",
+      "aliases": [
+        "Recall Bias"
+      ]
+    },
+    {
+      "id": "publication-bias",
+      "word": "发表偏倚",
+      "aliases": [
+        "Publication Bias"
+      ]
+    },
+    {
+      "id": "confounding-bias",
+      "word": "混杂偏倚",
+      "aliases": [
+        "Confounding Bias"
+      ]
+    },
+    {
+      "id": "attrition-bias",
+      "word": "失访偏倚",
+      "aliases": [
+        "Attrition Bias"
+      ]
+    },
+    {
+      "id": "survivorship-bias",
+      "word": "幸存者偏倚",
+      "aliases": [
+        "Survivorship Bias"
+      ]
+    },
+    {
+      "id": "funnel-plot",
+      "word": "漏斗图",
+      "aliases": [
+        "Funnel Plot"
+      ]
+    },
+    {
+      "id": "forest-plot",
+      "word": "森林图",
+      "aliases": [
+        "Forest Plot"
+      ]
+    },
+    {
+      "id": "roc-curve",
+      "word": "受试者工作特征曲线",
+      "aliases": [
+        "ROC Curve"
+      ]
+    },
+    {
+      "id": "area-under-the-curve",
+      "word": "曲线下面积",
+      "aliases": [
+        "Area Under the Curve",
+        "AUC"
+      ]
+    },
+    {
+      "id": "precision-recall-curve",
+      "word": "精确率召回率曲线",
+      "aliases": [
+        "Precision-Recall Curve"
+      ]
+    },
+    {
+      "id": "calibration-curve",
+      "word": "校准曲线",
+      "aliases": [
+        "Calibration Curve"
+      ]
+    },
+    {
+      "id": "decision-curve-analysis",
+      "word": "决策曲线分析",
+      "aliases": [
+        "Decision Curve Analysis"
+      ]
+    },
+    {
+      "id": "confusion-matrix",
+      "word": "混淆矩阵",
+      "aliases": [
+        "Confusion Matrix"
+      ]
+    },
+    {
+      "id": "positive-predictive-value",
+      "word": "阳性预测值",
+      "aliases": [
+        "Positive Predictive Value"
+      ]
+    },
+    {
+      "id": "negative-predictive-value",
+      "word": "阴性预测值",
+      "aliases": [
+        "Negative Predictive Value"
+      ]
+    },
+    {
+      "id": "likelihood-ratio",
+      "word": "似然比",
+      "aliases": [
+        "Likelihood Ratio"
+      ]
+    },
+    {
+      "id": "agreement-analysis",
+      "word": "一致性分析",
+      "aliases": [
+        "Agreement Analysis"
+      ]
+    },
+    {
+      "id": "intraclass-correlation-coefficient",
+      "word": "组内相关系数",
+      "aliases": [
+        "Intraclass Correlation Coefficient",
+        "ICC"
+      ]
+    },
+    {
+      "id": "test-retest-reliability",
+      "word": "重测信度",
+      "aliases": [
+        "Test-Retest Reliability"
+      ]
+    },
+    {
+      "id": "internal-consistency",
+      "word": "内部一致性",
+      "aliases": [
+        "Internal Consistency"
+      ]
+    },
+    {
+      "id": "cronbach-alpha",
+      "word": "Cronbach系数",
+      "aliases": [
+        "Cronbach Alpha"
+      ]
+    },
+    {
+      "id": "cohen-kappa",
+      "word": "Kappa系数",
+      "aliases": [
+        "Cohen Kappa"
+      ]
+    },
+    {
+      "id": "bland-altman-analysis",
+      "word": "Bland-Altman分析",
+      "aliases": [
+        "Bland-Altman Analysis"
+      ]
+    },
+    {
+      "id": "exploratory-factor-analysis",
+      "word": "探索性因子分析",
+      "aliases": [
+        "Exploratory Factor Analysis"
+      ]
+    },
+    {
+      "id": "confirmatory-factor-analysis",
+      "word": "验证性因子分析",
+      "aliases": [
+        "Confirmatory Factor Analysis"
+      ]
+    },
+    {
+      "id": "principal-component-analysis",
+      "word": "主成分分析",
+      "aliases": [
+        "Principal Component Analysis",
+        "PCA"
+      ]
+    },
+    {
+      "id": "independent-component-analysis",
+      "word": "独立成分分析",
+      "aliases": [
+        "Independent Component Analysis",
+        "ICA"
+      ]
+    },
+    {
+      "id": "canonical-correlation-analysis",
+      "word": "典型相关分析",
+      "aliases": [
+        "Canonical Correlation Analysis"
+      ]
+    },
+    {
+      "id": "multidimensional-scaling",
+      "word": "多维尺度分析",
+      "aliases": [
+        "Multidimensional Scaling"
+      ]
+    },
+    {
+      "id": "cluster-analysis",
+      "word": "聚类分析",
+      "aliases": [
+        "Cluster Analysis"
+      ]
+    },
+    {
+      "id": "hierarchical-clustering",
+      "word": "层次聚类",
+      "aliases": [
+        "Hierarchical Clustering"
+      ]
+    },
+    {
+      "id": "spectral-clustering",
+      "word": "谱聚类",
+      "aliases": [
+        "Spectral Clustering"
+      ]
+    },
+    {
+      "id": "gaussian-mixture-model",
+      "word": "高斯混合模型",
+      "aliases": [
+        "Gaussian Mixture Model"
+      ]
+    },
+    {
+      "id": "kernel-density-estimation",
+      "word": "核密度估计",
+      "aliases": [
+        "Kernel Density Estimation"
+      ]
+    },
+    {
+      "id": "maximum-likelihood-estimation",
+      "word": "最大似然估计",
+      "aliases": [
+        "Maximum Likelihood Estimation"
+      ]
+    },
+    {
+      "id": "maximum-a-posteriori-estimation",
+      "word": "最大后验估计",
+      "aliases": [
+        "Maximum a Posteriori Estimation"
+      ]
+    },
+    {
+      "id": "bayesian-inference",
+      "word": "贝叶斯推断",
+      "aliases": [
+        "Bayesian Inference"
+      ]
+    },
+    {
+      "id": "bayesian-network",
+      "word": "贝叶斯网络",
+      "aliases": [
+        "Bayesian Network"
+      ]
+    },
+    {
+      "id": "markov-chain",
+      "word": "马尔可夫链",
+      "aliases": [
+        "Markov Chain"
+      ]
+    },
+    {
+      "id": "monte-carlo-method",
+      "word": "蒙特卡洛方法",
+      "aliases": [
+        "Monte Carlo Method"
+      ]
+    },
+    {
+      "id": "markov-chain-monte-carlo",
+      "word": "马尔可夫链蒙特卡洛",
+      "aliases": [
+        "Markov Chain Monte Carlo",
+        "MCMC"
+      ]
+    },
+    {
+      "id": "gibbs-sampling",
+      "word": "Gibbs采样",
+      "aliases": [
+        "Gibbs Sampling"
+      ]
+    },
+    {
+      "id": "metropolis-hastings-algorithm",
+      "word": "Metropolis-Hastings算法",
+      "aliases": [
+        "Metropolis-Hastings Algorithm"
+      ]
+    },
+    {
+      "id": "variational-inference",
+      "word": "变分推断",
+      "aliases": [
+        "Variational Inference"
+      ]
+    },
+    {
+      "id": "expectation-maximization-algorithm",
+      "word": "期望最大化算法",
+      "aliases": [
+        "Expectation-Maximization Algorithm"
+      ]
+    },
+    {
+      "id": "bootstrap-resampling",
+      "word": "自助法",
+      "aliases": [
+        "Bootstrap Resampling"
+      ]
+    },
+    {
+      "id": "permutation-test",
+      "word": "置换检验",
+      "aliases": [
+        "Permutation Test"
+      ]
+    },
+    {
+      "id": "cross-validation",
+      "word": "交叉验证",
+      "aliases": [
+        "Cross-Validation"
+      ]
+    },
+    {
+      "id": "leave-one-out",
+      "word": "留一法",
+      "aliases": [
+        "Leave-One-Out"
+      ]
+    },
+    {
+      "id": "stratified-cross-validation",
+      "word": "分层交叉验证",
+      "aliases": [
+        "Stratified Cross-Validation"
+      ]
+    },
+    {
+      "id": "nested-cross-validation",
+      "word": "嵌套交叉验证",
+      "aliases": [
+        "Nested Cross-Validation"
+      ]
+    },
+    {
+      "id": "missing-value-imputation",
+      "word": "缺失值插补",
+      "aliases": [
+        "Missing Value Imputation"
+      ]
+    },
+    {
+      "id": "multiple-imputation",
+      "word": "多重插补",
+      "aliases": [
+        "Multiple Imputation"
+      ]
+    },
+    {
+      "id": "multicollinearity",
+      "word": "多重共线性",
+      "aliases": [
+        "Multicollinearity"
+      ]
+    },
+    {
+      "id": "variance-inflation-factor",
+      "word": "方差膨胀因子",
+      "aliases": [
+        "Variance Inflation Factor",
+        "VIF"
+      ]
+    },
+    {
+      "id": "heteroscedasticity",
+      "word": "异方差性",
+      "aliases": [
+        "Heteroscedasticity"
+      ]
+    },
+    {
+      "id": "autocorrelation",
+      "word": "自相关性",
+      "aliases": [
+        "Autocorrelation"
+      ]
+    },
+    {
+      "id": "partial-autocorrelation",
+      "word": "偏自相关",
+      "aliases": [
+        "Partial Autocorrelation"
+      ]
+    },
+    {
+      "id": "time-series-analysis",
+      "word": "时间序列分析",
+      "aliases": [
+        "Time Series Analysis"
+      ]
+    },
+    {
+      "id": "autoregressive-model",
+      "word": "自回归模型",
+      "aliases": [
+        "Autoregressive Model"
+      ]
+    },
+    {
+      "id": "moving-average-model",
+      "word": "移动平均模型",
+      "aliases": [
+        "Moving Average Model"
+      ]
+    },
+    {
+      "id": "arima",
+      "word": "ARIMA模型",
+      "aliases": [
+        "ARIMA"
+      ]
+    },
+    {
+      "id": "garch",
+      "word": "广义自回归条件异方差",
+      "aliases": [
+        "GARCH"
+      ]
+    },
+    {
+      "id": "fourier-transform",
+      "word": "傅里叶变换",
+      "aliases": [
+        "Fourier Transform"
+      ]
+    },
+    {
+      "id": "wavelet-transform",
+      "word": "小波变换",
+      "aliases": [
+        "Wavelet Transform"
+      ]
+    },
+    {
+      "id": "power-spectral-density",
+      "word": "功率谱密度",
+      "aliases": [
+        "Power Spectral Density"
+      ]
+    },
+    {
+      "id": "finite-element-analysis",
+      "word": "有限元分析",
+      "aliases": [
+        "Finite Element Analysis"
+      ]
+    },
+    {
+      "id": "numerical-integration",
+      "word": "数值积分",
+      "aliases": [
+        "Numerical Integration"
+      ]
+    },
+    {
+      "id": "numerical-optimization",
+      "word": "数值优化",
+      "aliases": [
+        "Numerical Optimization"
+      ]
+    },
+    {
+      "id": "singular-value-decomposition",
+      "word": "奇异值分解",
+      "aliases": [
+        "Singular Value Decomposition",
+        "SVD"
+      ]
+    },
+    {
+      "id": "least-squares",
+      "word": "最小二乘法",
+      "aliases": [
+        "Least Squares"
+      ]
+    },
+    {
+      "id": "nonlinear-least-squares",
+      "word": "非线性最小二乘",
+      "aliases": [
+        "Nonlinear Least Squares"
+      ]
+    },
+    {
+      "id": "partial-least-squares",
+      "word": "偏最小二乘",
+      "aliases": [
+        "Partial Least Squares"
+      ]
+    },
+    {
+      "id": "spearman-correlation",
+      "word": "Spearman相关",
+      "aliases": [
+        "Spearman Correlation"
+      ]
+    },
+    {
+      "id": "pearson-correlation",
+      "word": "Pearson相关",
+      "aliases": [
+        "Pearson Correlation"
+      ]
+    },
+    {
+      "id": "kendall-correlation",
+      "word": "Kendall相关",
+      "aliases": [
+        "Kendall Correlation"
+      ]
+    },
+    {
+      "id": "prisma",
+      "word": "PRISMA"
+    },
+    {
+      "id": "consort",
+      "word": "CONSORT"
+    },
+    {
+      "id": "strobe",
+      "word": "STROBE"
+    },
+    {
+      "id": "stard",
+      "word": "STARD"
+    },
+    {
+      "id": "tripod",
+      "word": "TRIPOD"
+    },
+    {
+      "id": "care-guidelines",
+      "word": "CARE Guidelines"
+    },
+    {
+      "id": "arrive-guidelines",
+      "word": "ARRIVE Guidelines"
+    },
+    {
+      "id": "grade-framework",
+      "word": "GRADE framework"
+    },
+    {
+      "id": "prospero",
+      "word": "PROSPERO"
+    },
+    {
+      "id": "clinicaltrials-gov",
+      "word": "ClinicalTrials.gov"
+    },
+    {
+      "id": "pubmed",
+      "word": "PubMed"
+    },
+    {
+      "id": "pubmed-central",
+      "word": "PubMed Central",
+      "aliases": [
+        "PMC"
+      ]
+    },
+    {
+      "id": "medline",
+      "word": "MEDLINE"
+    },
+    {
+      "id": "embase",
+      "word": "Embase"
+    },
+    {
+      "id": "cochrane-library",
+      "word": "Cochrane Library",
+      "aliases": [
+        "考克兰图书馆"
+      ]
+    },
+    {
+      "id": "web-of-science",
+      "word": "Web of Science"
+    },
+    {
+      "id": "scopus",
+      "word": "Scopus"
+    },
+    {
+      "id": "google-scholar",
+      "word": "Google Scholar",
+      "aliases": [
+        "谷歌学术"
+      ]
+    },
+    {
+      "id": "semantic-scholar",
+      "word": "Semantic Scholar"
+    },
+    {
+      "id": "openalex",
+      "word": "OpenAlex"
+    },
+    {
+      "id": "crossref",
+      "word": "Crossref"
+    },
+    {
+      "id": "datacite",
+      "word": "DataCite"
+    },
+    {
+      "id": "orcid",
+      "word": "ORCID"
+    },
+    {
+      "id": "doaj",
+      "word": "DOAJ"
+    },
+    {
+      "id": "arxiv",
+      "word": "arXiv"
+    },
+    {
+      "id": "biorxiv",
+      "word": "bioRxiv"
+    },
+    {
+      "id": "medrxiv",
+      "word": "medRxiv"
+    },
+    {
+      "id": "zenodo",
+      "word": "Zenodo"
+    },
+    {
+      "id": "figshare",
+      "word": "Figshare"
+    },
+    {
+      "id": "dryad",
+      "word": "Dryad"
+    },
+    {
+      "id": "osf",
+      "word": "OSF",
+      "aliases": [
+        "Open Science Framework"
+      ]
+    },
+    {
+      "id": "researchgate",
+      "word": "ResearchGate"
+    },
+    {
+      "id": "europe-pmc",
+      "word": "Europe PMC"
+    },
+    {
+      "id": "ieee-xplore",
+      "word": "IEEE Xplore"
+    },
+    {
+      "id": "acm-digital-library",
+      "word": "ACM Digital Library"
+    },
+    {
+      "id": "sciencedirect",
+      "word": "ScienceDirect"
+    },
+    {
+      "id": "springerlink",
+      "word": "SpringerLink"
+    },
+    {
+      "id": "wiley-online-library",
+      "word": "Wiley Online Library"
+    },
+    {
+      "id": "jstor",
+      "word": "JSTOR"
+    },
+    {
+      "id": "eric",
+      "word": "ERIC"
+    },
+    {
+      "id": "psycinfo",
+      "word": "PsycINFO"
+    },
+    {
+      "id": "cnki",
+      "word": "CNKI",
+      "aliases": [
+        "中国知网"
+      ]
+    },
+    {
+      "id": "wanfang-data",
+      "word": "万方数据",
+      "aliases": [
+        "Wanfang Data"
+      ]
+    },
+    {
+      "id": "cqvip",
+      "word": "维普资讯",
+      "aliases": [
+        "CQVIP"
+      ]
+    },
+    {
+      "id": "sinomed",
+      "word": "SinoMed",
+      "aliases": [
+        "中国生物医学文献服务系统"
+      ]
+    },
+    {
+      "id": "ncbi",
+      "word": "NCBI"
+    },
+    {
+      "id": "genbank",
+      "word": "GenBank"
+    },
+    {
+      "id": "geo-database",
+      "word": "GEO数据库",
+      "aliases": [
+        "Gene Expression Omnibus"
+      ]
+    },
+    {
+      "id": "sequence-read-archive",
+      "word": "Sequence Read Archive",
+      "aliases": [
+        "SRA"
+      ]
+    },
+    {
+      "id": "uniprot",
+      "word": "UniProt"
+    },
+    {
+      "id": "protein-data-bank",
+      "word": "Protein Data Bank",
+      "aliases": [
+        "PDB"
+      ]
+    },
+    {
+      "id": "ensembl",
+      "word": "Ensembl"
+    },
+    {
+      "id": "kegg",
+      "word": "KEGG"
+    },
+    {
+      "id": "reactome",
+      "word": "Reactome"
+    },
+    {
+      "id": "gene-ontology",
+      "word": "Gene Ontology"
+    },
+    {
+      "id": "string-database",
+      "word": "STRING数据库",
+      "aliases": [
+        "STRING Database"
+      ]
+    },
+    {
+      "id": "tcga",
+      "word": "TCGA",
+      "aliases": [
+        "The Cancer Genome Atlas"
+      ]
+    },
+    {
+      "id": "gtex",
+      "word": "GTEx"
+    },
+    {
+      "id": "uk-biobank",
+      "word": "UK Biobank",
+      "aliases": [
+        "英国生物银行"
+      ]
+    },
+    {
+      "id": "physionet",
+      "word": "PhysioNet"
+    },
+    {
+      "id": "openneuro",
+      "word": "OpenNeuro"
+    },
+    {
+      "id": "neurovault",
+      "word": "NeuroVault"
+    },
+    {
+      "id": "fsl",
+      "word": "FSL"
+    },
+    {
+      "id": "freesurfer",
+      "word": "FreeSurfer"
+    },
+    {
+      "id": "spm-software",
+      "word": "SPM软件",
+      "aliases": [
+        "Statistical Parametric Mapping"
+      ]
+    },
+    {
+      "id": "afni",
+      "word": "AFNI"
+    },
+    {
+      "id": "ants",
+      "word": "ANTs",
+      "aliases": [
+        "Advanced Normalization Tools"
+      ]
+    },
+    {
+      "id": "3d-slicer",
+      "word": "3D Slicer"
+    },
+    {
+      "id": "itk-snap",
+      "word": "ITK-SNAP"
+    },
+    {
+      "id": "simpleitk",
+      "word": "SimpleITK"
+    },
+    {
+      "id": "imagej",
+      "word": "ImageJ"
+    },
+    {
+      "id": "fiji-imagej",
+      "word": "Fiji ImageJ"
+    },
+    {
+      "id": "qupath",
+      "word": "QuPath"
+    },
+    {
+      "id": "cellprofiler",
+      "word": "CellProfiler"
+    },
+    {
+      "id": "ilastik",
+      "word": "ilastik"
+    },
+    {
+      "id": "napari",
+      "word": "Napari"
+    },
+    {
+      "id": "bioconductor",
+      "word": "Bioconductor"
+    },
+    {
+      "id": "biopython",
+      "word": "Biopython"
+    },
+    {
+      "id": "scanpy",
+      "word": "Scanpy"
+    },
+    {
+      "id": "anndata",
+      "word": "AnnData"
+    },
+    {
+      "id": "deseq2",
+      "word": "DESeq2"
+    },
+    {
+      "id": "edger",
+      "word": "edgeR"
+    },
+    {
+      "id": "limma",
+      "word": "limma"
+    },
+    {
+      "id": "gsea",
+      "word": "GSEA"
+    },
+    {
+      "id": "qiime-2",
+      "word": "QIIME 2"
+    },
+    {
+      "id": "mothur",
+      "word": "mothur"
+    },
+    {
+      "id": "galaxy-project",
+      "word": "Galaxy Project"
+    },
+    {
+      "id": "nextflow",
+      "word": "Nextflow"
+    },
+    {
+      "id": "snakemake",
+      "word": "Snakemake"
+    },
+    {
+      "id": "cwl",
+      "word": "CWL",
+      "aliases": [
+        "Common Workflow Language"
+      ]
+    },
+    {
+      "id": "zotero",
+      "word": "Zotero"
+    },
+    {
+      "id": "endnote",
+      "word": "EndNote"
+    },
+    {
+      "id": "mendeley",
+      "word": "Mendeley"
+    },
+    {
+      "id": "jabref",
+      "word": "JabRef"
+    },
+    {
+      "id": "bibtex",
+      "word": "BibTeX"
+    },
+    {
+      "id": "biblatex",
+      "word": "BibLaTeX"
+    },
+    {
+      "id": "latex",
+      "word": "LaTeX"
+    },
+    {
+      "id": "overleaf",
+      "word": "Overleaf"
+    },
+    {
+      "id": "quarto",
+      "word": "Quarto"
+    },
+    {
+      "id": "r-markdown",
+      "word": "R Markdown"
+    },
+    {
+      "id": "rstudio",
+      "word": "RStudio"
+    },
+    {
+      "id": "posit",
+      "word": "Posit"
+    },
+    {
+      "id": "spss",
+      "word": "SPSS"
+    },
+    {
+      "id": "stata",
+      "word": "Stata"
+    },
+    {
+      "id": "sas-software",
+      "word": "SAS软件",
+      "aliases": [
+        "SAS Software"
+      ]
+    },
+    {
+      "id": "jasp",
+      "word": "JASP"
+    },
+    {
+      "id": "jamovi",
+      "word": "jamovi"
+    },
+    {
+      "id": "graphpad-prism",
+      "word": "GraphPad Prism"
+    },
+    {
+      "id": "originpro",
+      "word": "OriginPro"
+    },
+    {
+      "id": "matlab",
+      "word": "MATLAB"
+    },
+    {
+      "id": "gnu-octave",
+      "word": "GNU Octave"
+    },
+    {
+      "id": "mathematica",
+      "word": "Mathematica"
+    },
+    {
+      "id": "maple-software",
+      "word": "Maple软件",
+      "aliases": [
+        "Maple Software"
+      ]
+    },
+    {
+      "id": "sympy",
+      "word": "SymPy"
+    },
+    {
+      "id": "statsmodels",
+      "word": "statsmodels"
+    },
+    {
+      "id": "pymc",
+      "word": "PyMC"
+    },
+    {
+      "id": "stan-language",
+      "word": "Stan语言",
+      "aliases": [
+        "Stan Language"
+      ]
+    },
+    {
+      "id": "cmdstan",
+      "word": "CmdStan"
+    },
+    {
+      "id": "brms",
+      "word": "brms"
+    },
+    {
+      "id": "lme4",
+      "word": "lme4"
+    },
+    {
+      "id": "tidyverse",
+      "word": "tidyverse"
+    },
+    {
+      "id": "ggplot2",
+      "word": "ggplot2"
+    },
+    {
+      "id": "dplyr",
+      "word": "dplyr"
+    },
+    {
+      "id": "tidyr",
+      "word": "tidyr"
+    },
+    {
+      "id": "data-table",
+      "word": "data.table"
+    },
+    {
+      "id": "tidymodels",
+      "word": "tidymodels"
+    },
+    {
+      "id": "caret",
+      "word": "caret"
+    },
+    {
+      "id": "r-meta",
+      "word": "meta分析包",
+      "aliases": [
+        "R meta package"
+      ]
+    },
+    {
+      "id": "metafor",
+      "word": "metafor"
+    },
+    {
+      "id": "lavaan",
+      "word": "lavaan"
+    },
+    {
+      "id": "r-survival",
+      "word": "survival包",
+      "aliases": [
+        "R survival package"
+      ]
+    },
+    {
+      "id": "world-health-organization",
+      "word": "世界卫生组织",
+      "aliases": [
+        "World Health Organization",
+        "WHO"
+      ]
+    },
+    {
+      "id": "unesco",
+      "word": "联合国教科文组织",
+      "aliases": [
+        "UNESCO"
+      ]
+    },
+    {
+      "id": "national-institutes-of-health",
+      "word": "美国国立卫生研究院",
+      "aliases": [
+        "National Institutes of Health",
+        "NIH"
+      ]
+    },
+    {
+      "id": "national-science-foundation",
+      "word": "美国国家科学基金会",
+      "aliases": [
+        "National Science Foundation",
+        "NSF"
+      ]
+    },
+    {
+      "id": "european-research-council",
+      "word": "欧洲研究理事会",
+      "aliases": [
+        "European Research Council",
+        "ERC"
+      ]
+    },
+    {
+      "id": "cern",
+      "word": "欧洲核子研究中心",
+      "aliases": [
+        "CERN"
+      ]
+    },
+    {
+      "id": "embl",
+      "word": "欧洲分子生物学实验室",
+      "aliases": [
+        "EMBL"
+      ]
+    },
+    {
+      "id": "embl-ebi",
+      "word": "欧洲生物信息学研究所",
+      "aliases": [
+        "EMBL-EBI"
+      ]
+    },
+    {
+      "id": "chinese-academy-of-sciences",
+      "word": "中国科学院",
+      "aliases": [
+        "Chinese Academy of Sciences"
+      ]
+    },
+    {
+      "id": "chinese-academy-of-engineering",
+      "word": "中国工程院",
+      "aliases": [
+        "Chinese Academy of Engineering"
+      ]
+    },
+    {
+      "id": "national-natural-science-foundation-of-china",
+      "word": "国家自然科学基金委员会",
+      "aliases": [
+        "National Natural Science Foundation of China",
+        "NSFC"
+      ]
+    },
+    {
+      "id": "max-planck-society",
+      "word": "马克斯普朗克学会",
+      "aliases": [
+        "Max Planck Society"
+      ]
+    },
+    {
+      "id": "fraunhofer-society",
+      "word": "弗劳恩霍夫协会",
+      "aliases": [
+        "Fraunhofer Society"
+      ]
+    },
+    {
+      "id": "helmholtz-association",
+      "word": "亥姆霍兹联合会",
+      "aliases": [
+        "Helmholtz Association"
+      ]
+    },
+    {
+      "id": "cnrs",
+      "word": "法国国家科学研究中心",
+      "aliases": [
+        "CNRS"
+      ]
+    },
+    {
+      "id": "riken",
+      "word": "理化学研究所",
+      "aliases": [
+        "RIKEN"
+      ]
+    },
+    {
+      "id": "royal-society",
+      "word": "英国皇家学会",
+      "aliases": [
+        "Royal Society"
+      ]
+    },
+    {
+      "id": "national-academy-of-sciences",
+      "word": "美国国家科学院",
+      "aliases": [
+        "National Academy of Sciences"
+      ]
+    },
+    {
+      "id": "international-organization-for-standardization",
+      "word": "国际标准化组织",
+      "aliases": [
+        "International Organization for Standardization",
+        "ISO"
+      ]
+    },
+    {
+      "id": "ieee",
+      "word": "电气电子工程师学会",
+      "aliases": [
+        "IEEE"
+      ]
+    },
+    {
+      "id": "association-for-computing-machinery",
+      "word": "美国计算机协会",
+      "aliases": [
+        "Association for Computing Machinery",
+        "ACM"
+      ]
+    },
+    {
+      "id": "iupac",
+      "word": "国际纯粹与应用化学联合会",
+      "aliases": [
+        "IUPAC"
+      ]
+    },
+    {
+      "id": "iupap",
+      "word": "国际纯粹与应用物理联合会",
+      "aliases": [
+        "IUPAP"
+      ]
+    },
+    {
+      "id": "icmje",
+      "word": "国际医学期刊编辑委员会",
+      "aliases": [
+        "ICMJE"
+      ]
+    },
+    {
+      "id": "committee-on-publication-ethics",
+      "word": "出版伦理委员会",
+      "aliases": [
+        "Committee on Publication Ethics",
+        "COPE"
+      ]
+    }
+  ]
+}

@@ -754,6 +754,7 @@ pub struct PipelineHandle {
     preloaded_config: Arc<Mutex<Option<storage::AppConfig>>>,
     preloaded_app_ctx: Arc<Mutex<Option<RecordingContext>>>,
     preloaded_dictionary: Arc<Mutex<Option<Vec<String>>>>,
+    preloaded_public_terms: Arc<Mutex<Arc<crate::term_match::PublicTerms>>>,
     preloaded_correction_rules: Arc<Mutex<Option<Vec<llm::CorrectionRule>>>>,
     preloaded_selected_text: Arc<Mutex<Option<String>>>,
     preloaded_voice_mode: Arc<Mutex<Option<crate::voice_intent::VoiceMode>>>,
@@ -769,12 +770,33 @@ pub struct PipelineHandle {
     pipeline_lock: Arc<tokio::sync::Mutex<()>>,
 }
 
+fn dictionary_hints(
+    text: &str,
+    personal: &[storage::DictionaryEntry],
+    public: &crate::term_match::PublicTerms,
+    rules: &[llm::CorrectionRule],
+) -> Vec<llm::TermHint> {
+    let mut hints = crate::term_match::find_term_hints(text, personal, public);
+    // Explicit replacement outputs remain preferred even when they are public aliases.
+    hints.retain(|hint| {
+        let source = hint.source.to_lowercase();
+        !rules.iter().any(|rule| {
+            let replacement = rule.replacement.to_lowercase();
+            rule.enabled
+                && !replacement.is_empty()
+                && (source.contains(&replacement) || replacement.contains(&source))
+        })
+    });
+    hints
+}
+
 struct PolishTextInput<'a> {
     raw_text: &'a str,
     voice_mode: crate::voice_intent::VoiceMode,
     config: &'a storage::AppConfig,
     app_ctx: &'a RecordingContext,
     dictionary_words: Vec<String>,
+    public_terms: Arc<crate::term_match::PublicTerms>,
     correction_rules: Vec<llm::CorrectionRule>,
     selected_text: Option<String>,
     session_token: String,
@@ -1025,6 +1047,7 @@ impl PipelineHandle {
             preloaded_config: Arc::new(Mutex::new(None)),
             preloaded_app_ctx: Arc::new(Mutex::new(None)),
             preloaded_dictionary: Arc::new(Mutex::new(None)),
+            preloaded_public_terms: Arc::default(),
             preloaded_correction_rules: Arc::new(Mutex::new(None)),
             preloaded_selected_text: Arc::new(Mutex::new(None)),
             preloaded_voice_mode: Arc::new(Mutex::new(None)),
@@ -1040,6 +1063,10 @@ impl PipelineHandle {
     fn set_state(&self, new_state: PipelineState) {
         self.state.store(new_state.as_u8(), Ordering::SeqCst);
         if new_state == PipelineState::Idle {
+            *self
+                .preloaded_public_terms
+                .lock()
+                .unwrap_or_else(|e| e.into_inner()) = Arc::default();
             *self
                 .active_translation_operation
                 .lock()
@@ -1252,6 +1279,15 @@ impl PipelineHandle {
             .preloaded_app_ctx
             .lock()
             .unwrap_or_else(|e| e.into_inner()) = Some(recording_context);
+        let public_terms = if voice_mode == crate::voice_intent::VoiceMode::Dictate && !config_data.translate_enabled {
+            self.app_handle.state::<crate::term_packs::TermPacks>().snapshot()
+        } else {
+            Arc::default()
+        };
+        *self
+            .preloaded_public_terms
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) = public_terms.clone();
         let dictionary_store = self.app_handle.state::<storage::DictionaryStore>();
         let dict_words = dictionary_store.words().await;
         let correction_rules = dictionary_store
@@ -1422,6 +1458,7 @@ impl PipelineHandle {
             &config_data.stt_provider,
             custom_whisper_config,
             Some(self.shared_client.clone()),
+            public_terms,
         )
         .await
         {
@@ -2037,6 +2074,12 @@ impl PipelineHandle {
                 self.context_detector
                     .snapshot_for_recording_enabled(config.context_adaptation_enabled)
             });
+        let public_terms = std::mem::take(
+            &mut *self
+                .preloaded_public_terms
+                .lock()
+                .unwrap_or_else(|e| e.into_inner()),
+        );
         let dictionary_words = self
             .preloaded_dictionary
             .lock()
@@ -2196,6 +2239,7 @@ impl PipelineHandle {
                 config: &config,
                 app_ctx: &app_ctx,
                 dictionary_words,
+                public_terms,
                 correction_rules,
                 selected_text,
                 session_token,
@@ -2357,6 +2401,7 @@ impl PipelineHandle {
             config,
             app_ctx,
             mut dictionary_words,
+            public_terms,
             correction_rules,
             selected_text,
             session_token,
@@ -2572,8 +2617,14 @@ impl PipelineHandle {
                 .list()
                 .await
                 .unwrap_or_default();
-            dictionary_words = entries.iter().map(|entry| entry.word.clone()).collect();
-            crate::term_match::find_term_hints(provider_text, &entries)
+            dictionary_words = entries
+                .iter()
+                .chain(public_terms.entries.iter())
+                .map(|entry| entry.word.clone())
+                .collect();
+            dictionary_words.sort();
+            dictionary_words.dedup();
+            dictionary_hints(provider_text, &entries, &public_terms, &correction_rules)
         } else {
             Vec::new()
         };
@@ -3020,6 +3071,7 @@ impl PipelineHandle {
                 config,
                 app_ctx,
                 dictionary_words,
+                public_terms: Arc::default(),
                 correction_rules,
                 selected_text: None,
                 session_token,
@@ -4147,4 +4199,23 @@ mod tests {
             storage::HistoryProviderKind::Local
         );
     }
+    #[test]
+    fn dictionary_candidates_preserve_explicit_replacement_outputs() {
+        let rules = vec![llm::CorrectionRule {
+            id: 1,
+            pattern: "接玛".into(),
+            replacement: "杰玛".into(),
+            enabled: true,
+        }];
+        let public = crate::term_match::PublicTerms::new(vec![storage::DictionaryEntry {
+            id: -1,
+            word: "Gemma".into(),
+            pronunciation: Some("杰玛".into()),
+        }]);
+        let corrected = crate::dictation_text::apply_correction_rules("使用接玛", &rules);
+        assert_eq!(corrected, "使用杰玛");
+        assert!(dictionary_hints(&corrected, &[], &public, &rules).is_empty());
+        assert_eq!(dictionary_hints(&corrected, &[], &public, &[])[0].candidates, ["Gemma"]);
+    }
+
 }

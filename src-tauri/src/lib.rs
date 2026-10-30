@@ -23,6 +23,7 @@ pub mod storage;
 pub mod stt;
 pub mod stt_finalize;
 pub mod term_match;
+pub mod term_packs;
 pub mod tray;
 pub mod voice_intent;
 mod window_state;
@@ -958,6 +959,7 @@ pub fn run() {
             app.manage(model_downloads::ModelDownloads::default());
             app.manage(history_store);
             app.manage(dictionary_store);
+            app.manage(term_packs::TermPacks::new(data_dir.join("term-packs"))?);
             app.manage(personalization_store);
             app.manage(app_mapping_store);
             app.manage(shared_client);
@@ -1249,6 +1251,12 @@ pub fn run() {
             commands::history::get_history,
             commands::history::clear_history,
             commands::backup::restore_backup_data,
+            commands::term_packs::list_term_packs,
+            commands::term_packs::set_term_pack_enabled,
+            commands::term_packs::install_term_pack,
+            commands::term_packs::remove_installed_term_pack,
+            commands::term_packs::search_term_pack,
+            commands::term_packs::set_term_disabled,
             commands::dictionary::get_dictionary,
             commands::dictionary::add_dictionary_entry,
             commands::dictionary::update_dictionary_entry,

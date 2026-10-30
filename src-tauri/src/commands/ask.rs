@@ -1104,6 +1104,7 @@ pub(crate) async fn start_reserved_ask_dictation(
             &config.stt_provider,
             custom_whisper_config,
             Some(client.inner().clone()),
+            Arc::default(),
         ).await
         .map_err(|e| e.to_string())?;
         let (mut handle, mut audio_rx) = AudioCaptureHandle::start(AudioConfig {

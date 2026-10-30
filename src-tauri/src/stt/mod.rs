@@ -124,6 +124,7 @@ pub async fn create_provider_for_app(
     provider: &str,
     custom: Option<WhisperCompatConfig>,
     client: Option<reqwest::Client>,
+    public_terms: std::sync::Arc<crate::term_match::PublicTerms>,
 ) -> Result<Box<dyn SttProvider>, AppError> {
     if provider == "local-model" {
         use tauri::Manager;
@@ -136,7 +137,11 @@ pub async fn create_provider_for_app(
             .list()
             .await
             .unwrap_or_default();
-        Ok(Box::new(local::LocalSttProvider::new(models, entries)))
+        Ok(Box::new(local::LocalSttProvider::new(
+            models,
+            entries,
+            public_terms,
+        )))
     } else {
         create_provider(provider, custom, client)
     }

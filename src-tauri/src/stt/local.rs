@@ -1,27 +1,52 @@
 use super::{SttConfig, SttProvider, TranscriptEvent};
-use crate::{error::AppError, local_models::LocalModels, storage::DictionaryEntry};
+use crate::{
+    error::AppError, local_models::LocalModels, storage::DictionaryEntry, term_match::PublicTerms,
+};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::sync::{mpsc, watch};
 
 const PROMPT_WORD_LIMIT: usize = 40;
 
-fn recognition_prompt(entries: &[DictionaryEntry], preview: Option<&str>) -> String {
-    if entries.len() <= PROMPT_WORD_LIMIT {
+fn recognition_prompt(
+    entries: &[DictionaryEntry],
+    public: &PublicTerms,
+    preview: Option<&str>,
+) -> String {
+    let public_words = preview
+        .map(|text| crate::term_match::relevant_public_words(text, public, 10))
+        .unwrap_or_default();
+    let personal_limit = PROMPT_WORD_LIMIT - public_words.len();
+    let personal_words = if entries.len() <= personal_limit {
         entries
             .iter()
-            .map(|entry| entry.word.as_str())
+            .map(|entry| entry.word.clone())
             .collect::<Vec<_>>()
-            .join(", ")
     } else {
-        crate::term_match::relevant_words(preview.unwrap_or_default(), entries, PROMPT_WORD_LIMIT)
-            .join(", ")
-    }
+        crate::term_match::relevant_words(preview.unwrap_or_default(), entries, personal_limit)
+    };
+    let mut seen = std::collections::HashSet::new();
+    personal_words
+        .into_iter()
+        .chain(public_words)
+        .filter(|word| seen.insert(word.clone()))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+fn needs_final_recognition(
+    processed_bytes: usize,
+    audio_bytes: usize,
+    preview_prompt: &str,
+    final_prompt: &str,
+) -> bool {
+    processed_bytes != audio_bytes || preview_prompt != final_prompt
 }
 
 pub struct LocalSttProvider {
     models: LocalModels,
     entries: Vec<DictionaryEntry>,
+    public: Arc<PublicTerms>,
     audio: Arc<Mutex<Vec<u8>>>,
     stop: Option<watch::Sender<bool>>,
     events: Option<mpsc::UnboundedReceiver<TranscriptEvent>>,
@@ -29,10 +54,15 @@ pub struct LocalSttProvider {
 }
 
 impl LocalSttProvider {
-    pub fn new(models: LocalModels, entries: Vec<DictionaryEntry>) -> Self {
+    pub fn new(
+        models: LocalModels,
+        entries: Vec<DictionaryEntry>,
+        public: Arc<PublicTerms>,
+    ) -> Self {
         Self {
             models,
             entries,
+            public,
             audio: Arc::new(Mutex::new(Vec::new())),
             stop: None,
             events: None,
@@ -63,7 +93,8 @@ impl SttProvider for LocalSttProvider {
         let language = config.language.clone();
         let rate = config.sample_rate;
         let entries = self.entries.clone();
-        let preview_prompt = recognition_prompt(&entries, None);
+        let public = self.public.clone();
+        let preview_prompt = recognition_prompt(&entries, &public, None);
         self.task = Some(tokio::spawn(async move {
             let mut ticker = tokio::time::interval(Duration::from_millis(1200));
             ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
@@ -85,9 +116,20 @@ impl SttProvider for LocalSttProvider {
                     }
                     continue;
                 }
+                let context = if finalizing {
+                    recognition_prompt(&entries, &public, Some(&previous))
+                } else {
+                    preview_prompt.clone()
+                };
                 if pcm.is_empty()
                     || (pcm.len() == processed_bytes
-                        && (!finalizing || entries.len() <= PROMPT_WORD_LIMIT))
+                        && (!finalizing
+                            || !needs_final_recognition(
+                                processed_bytes,
+                                pcm.len(),
+                                &preview_prompt,
+                                &context,
+                            )))
                 {
                     if finalizing {
                         return Ok((!previous.is_empty()).then_some(previous));
@@ -98,11 +140,6 @@ impl SttProvider for LocalSttProvider {
                     continue;
                 }
                 let wav = super::whisper_compat::WhisperCompatProvider::build_wav(&pcm, rate);
-                let context = if finalizing {
-                    recognition_prompt(&entries, Some(&previous))
-                } else {
-                    preview_prompt.clone()
-                };
                 let text = match models
                     .transcribe_with_prompt(wav, language.as_deref(), Some(&context))
                     .await
@@ -126,11 +163,16 @@ impl SttProvider for LocalSttProvider {
                 // A stop signal that arrived during inference must not wait for another change.
                 if *stopping.borrow() {
                     let pcm = audio.lock().unwrap_or_else(|e| e.into_inner()).clone();
-                    if pcm.len() == processed_bytes && entries.len() <= PROMPT_WORD_LIMIT {
+                    let context = recognition_prompt(&entries, &public, Some(&previous));
+                    if !needs_final_recognition(
+                        processed_bytes,
+                        pcm.len(),
+                        &preview_prompt,
+                        &context,
+                    ) {
                         return Ok((!previous.is_empty()).then_some(previous));
                     }
                     let wav = super::whisper_compat::WhisperCompatProvider::build_wav(&pcm, rate);
-                    let context = recognition_prompt(&entries, Some(&previous));
                     let text = models
                         .transcribe_with_prompt(wav, language.as_deref(), Some(&context))
                         .await?;
@@ -190,15 +232,48 @@ mod tests {
                 pronunciation: None,
             })
             .collect();
-        assert_eq!(recognition_prompt(&entries[..2], None), "term1, term2");
-        let preview = recognition_prompt(&entries, None);
+        assert_eq!(
+            recognition_prompt(&entries[..2], &PublicTerms::default(), None),
+            "term1, term2"
+        );
+        let preview = recognition_prompt(&entries, &PublicTerms::default(), None);
         let preview: Vec<_> = preview.split(", ").collect();
         assert_eq!(preview.len(), 40);
         assert_eq!(preview[0], "term41");
         assert!(!preview.contains(&"term1"));
-        let final_prompt = recognition_prompt(&entries, Some("term1"));
+        let final_prompt = recognition_prompt(&entries, &PublicTerms::default(), Some("term1"));
         let final_words: Vec<_> = final_prompt.split(", ").collect();
         assert_eq!(final_words.len(), 40);
         assert_eq!(&final_words[..2], &["term1", "term41"]);
+    }
+    #[test]
+    fn changed_final_prompt_requires_recognition_even_without_new_audio() {
+        let public = PublicTerms::new(vec![DictionaryEntry {
+            id: -1,
+            word: "Gemma".into(),
+            pronunciation: Some("杰玛".into()),
+        }]);
+        let preview = recognition_prompt(&[], &public, None);
+        let final_prompt = recognition_prompt(&[], &public, Some("杰玛"));
+        assert!(preview.is_empty());
+        assert_eq!(final_prompt, "Gemma");
+        assert!(needs_final_recognition(
+            32000,
+            32000,
+            &preview,
+            &final_prompt
+        ));
+        assert!(!needs_final_recognition(32000, 32000, &preview, &preview));
+        let personal: Vec<_> = (1..=40)
+            .map(|id| DictionaryEntry {
+                id,
+                word: format!("term{id}"),
+                pronunciation: None,
+            })
+            .collect();
+        let prompt = recognition_prompt(&personal, &public, Some("term1 杰玛"));
+        assert_eq!(prompt.split(", ").count(), 40);
+        assert!(prompt.starts_with("term1, "));
+        assert!(prompt.ends_with("Gemma"));
     }
 }

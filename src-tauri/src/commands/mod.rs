@@ -10,4 +10,5 @@ pub mod local_models;
 pub mod misc;
 pub mod personalization;
 pub mod stt;
+pub mod term_packs;
 pub mod translation;
