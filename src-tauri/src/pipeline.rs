@@ -2356,7 +2356,7 @@ impl PipelineHandle {
             voice_mode,
             config,
             app_ctx,
-            dictionary_words,
+            mut dictionary_words,
             correction_rules,
             selected_text,
             session_token,
@@ -2372,6 +2372,13 @@ impl PipelineHandle {
         } else {
             selected_text
         };
+        let ordinary_dictation = voice_mode == crate::voice_intent::VoiceMode::Dictate
+            && voice_intent.kind == crate::voice_intent::VoiceIntentKind::DictateInsert
+            && !config.translate_enabled
+            && !selected_text_has_content(selected_text.as_deref());
+        let corrected_text = ordinary_dictation
+            .then(|| crate::dictation_text::apply_correction_rules(raw_text, &correction_rules));
+        let raw_text = corrected_text.as_deref().unwrap_or(raw_text);
         let provider_plan =
             crate::voice_intent::plan_voice_provider_work(voice_mode, raw_text, &voice_intent);
         let Some(provider_text) = provider_plan.provider_input.as_deref() else {
@@ -2558,10 +2565,23 @@ impl PipelineHandle {
         } else {
             String::new()
         };
+        let term_hints = if config.llm_provider == "local-model" && ordinary_dictation {
+            let entries = self
+                .app_handle
+                .state::<storage::DictionaryStore>()
+                .list()
+                .await
+                .unwrap_or_default();
+            dictionary_words = entries.iter().map(|entry| entry.word.clone()).collect();
+            crate::term_match::find_term_hints(provider_text, &entries)
+        } else {
+            Vec::new()
+        };
         let req = PolishRequest {
             raw_text: provider_text.to_string(),
             context: app_ctx.summary(),
             dictionary: dictionary_words,
+            term_hints,
             correction_rules,
             polish_style: config.polish_style.clone(),
             mapped_scene_prompt,

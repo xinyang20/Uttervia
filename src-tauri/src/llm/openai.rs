@@ -358,6 +358,7 @@ mod tests {
             raw_text: raw_text.to_string(),
             context: ContextProfile::general_native().summary(),
             dictionary: vec!["PostgreSQL".to_string()],
+            term_hints: vec![],
             correction_rules: vec![],
             polish_style: "clean".to_string(),
             mapped_scene_prompt: String::new(),

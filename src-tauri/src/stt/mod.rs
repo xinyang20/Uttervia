@@ -131,8 +131,12 @@ pub async fn create_provider_for_app(
             .await
             .map_err(AppError::Config)?;
         models.start_api().await.map_err(AppError::Config)?;
-        let words = app.state::<crate::storage::DictionaryStore>().words().await;
-        Ok(Box::new(local::LocalSttProvider::new(models, words)))
+        let entries = app
+            .state::<crate::storage::DictionaryStore>()
+            .list()
+            .await
+            .unwrap_or_default();
+        Ok(Box::new(local::LocalSttProvider::new(models, entries)))
     } else {
         create_provider(provider, custom, client)
     }
