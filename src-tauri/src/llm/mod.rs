@@ -35,6 +35,12 @@ impl Default for LlmConfig {
     }
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct TermHint {
+    pub source: String,
+    pub candidates: Vec<String>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PolishRequest {
     pub raw_text: String,

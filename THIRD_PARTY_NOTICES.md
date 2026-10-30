@@ -8,6 +8,10 @@ The inherited third-party app-logo bitmaps have been removed. App categories now
 
 The complete installed dependency inventory is licenses/dependency-inventory.json; license texts are in licenses/DEPENDENCIES.txt and supplementary upstream files in licenses/upstream/. It includes development and other-platform dependencies, not just those linked into this macOS build. MPL-2.0 components remain under MPL-2.0; corresponding source versions are available at the repository and crates.io links in the inventory. These third-party sources are not modified by Uttervia.
 
+## Personal dictionary pronunciation matching
+
+- pinyin 0.11.0, released 2026-01-01, MIT: https://docs.rs/crate/pinyin/0.11.0 and https://github.com/mozillazg/rust-pinyin/tree/v0.11.0 . Uttervia enables only `plain` and `with_tone_num_end`, uses the default reading of each character, and does not enumerate polyphonic readings. The upstream license is preserved in `licenses/upstream/pinyin--0.11.0.txt` and `licenses/DEPENDENCIES.txt`.
+
 ## Default downloaded models
 
 - Qwen3-ASR-1.7B: original weights by Qwen, Apache-2.0, https://huggingface.co/Qwen/Qwen3-ASR-1.7B . Q8_0 GGUF conversion and audio projector by ggml-org, https://huggingface.co/ggml-org/Qwen3-ASR-1.7B-GGUF .

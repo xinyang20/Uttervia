@@ -7027,6 +7027,16 @@
   },
   {
     "ecosystem": "Rust resolved (all targets / build / test)",
+    "name": "pinyin",
+    "version": "0.11.0",
+    "license": "MIT",
+    "source": "https://github.com/mozillazg/rust-pinyin",
+    "licenseFiles": [
+      "LICENSE"
+    ]
+  },
+  {
+    "ecosystem": "Rust resolved (all targets / build / test)",
     "name": "piper",
     "version": "0.2.5",
     "license": "MIT OR Apache-2.0",

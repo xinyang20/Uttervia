@@ -22,6 +22,7 @@ pub mod selection;
 pub mod storage;
 pub mod stt;
 pub mod stt_finalize;
+pub mod term_match;
 pub mod tray;
 pub mod voice_intent;
 mod window_state;
