@@ -71,38 +71,6 @@ describe('History correction creation', () => {
     useAppStore.setState(useAppStore.getInitialState())
   })
 
-  it('shows statistics only when opened and supports drilling into a period', () => {
-    useAppStore.setState({
-      history: [
-        {
-          ...entry,
-          created_at: '2026-10-26T09:00:00',
-          metrics: {
-            version: 1,
-            characters: 120,
-            total_ms: 30000,
-            preparation_ms: 1000,
-            recording_ms: 27000,
-            after_stop_ms: 2000,
-            recognition_finalize_ms: 500,
-            polish_ms: 1000,
-          },
-        },
-      ],
-    })
-    render(<History />)
-    expect(screen.queryByText('平均速度')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: '输入统计' }))
-    fireEvent.change(screen.getByLabelText('统计日期'), { target: { value: '2026-10-26' } })
-    expect(screen.getByText('240.0 字符/分钟')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /2026-10-26 09:00/ }))
-    expect(screen.getByRole('button', { name: '查看整个区间' })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: '自定义' }))
-    fireEvent.change(screen.getByLabelText('开始时间'), { target: { value: '2027-01-01T00:00' } })
-    fireEvent.change(screen.getByLabelText('结束时间'), { target: { value: '2026-01-01T00:00' } })
-    expect(screen.getByRole('alert')).toHaveTextContent('请选择有效的起止时间')
-  })
-
   it('only learns the user-confirmed wording without creating a replacement rule', async () => {
     vi.mocked(teachPersonalization).mockResolvedValue({
       enabled: false,

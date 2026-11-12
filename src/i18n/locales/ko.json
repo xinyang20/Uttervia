@@ -3,7 +3,13 @@
     "name": "Uttervia",
     "tagline": "AI 음성 입력"
   },
+  "glass": {
+    "label": "Selector transparency",
+    "system": "Use system setting",
+    "session": "Changes apply immediately in Uttervia for this session."
+  },
   "nav": {
+    "statistics": "입력 통계",
     "home": "홈",
     "ask": "질문",
     "settings": "설정",

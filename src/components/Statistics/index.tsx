@@ -1,56 +1,26 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { HistoryEntry } from '../../stores/appStore'
+import { useAppStore, type HistoryEntry } from '../../stores/appStore'
 import {
   buckets,
   inRange,
   localDateTime,
   periodRange,
   summarize,
-  validMetrics,
   type Period,
 } from '../../lib/dictationStats'
 
+import { DateFilter } from './DateFilter'
+import { TimingDetails, TimingSummary } from '../History/TimingDetails'
+
 const seconds = (ms: number | null | undefined) =>
   ms == null ? '—' : `${(ms / 1000).toFixed(1)} s`
-export function TimingDetails({ entry }: { entry: HistoryEntry }) {
-  const { i18n } = useTranslation()
+export function Statistics() {
+  const entries = useAppStore((s) => s.history)
+  const { t, i18n } = useTranslation()
   const zh = i18n.language.startsWith('zh')
-  if (!validMetrics(entry)) return null
-  const m = entry.metrics
-  return (
-    <details className="mt-2 text-[11px] text-text-secondary">
-      <summary className="cursor-pointer">
-        {zh ? '输入详情' : 'Input details'} · {((m.characters * 60000) / m.total_ms).toFixed(1)}{' '}
-        {zh ? '字符/分钟' : 'chars/min'}
-      </summary>
-      <p className="mt-1">
-        {m.characters} {zh ? '字符' : 'characters'} · {zh ? '总用时' : 'Total'}{' '}
-        {seconds(m.total_ms)} ·{' '}
-        {entry.output_status === 'copied'
-          ? zh
-            ? '仅复制'
-            : 'Copied only'
-          : zh
-            ? '自动输入'
-            : 'Inserted'}
-      </p>
-      <p>
-        {zh ? '准备' : 'Preparation'} {seconds(m.preparation_ms)} · {zh ? '录音' : 'Recording'}{' '}
-        {seconds(m.recording_ms)} · {zh ? '结束后等待' : 'After stop'} {seconds(m.after_stop_ms)}
-      </p>
-      <p>
-        {zh ? '识别收尾' : 'Recognition finalization'} {seconds(m.recognition_finalize_ms)} ·{' '}
-        {zh ? '润色' : 'Polishing'}{' '}
-        {m.polish_ms == null ? (zh ? '未执行' : 'Not run') : seconds(m.polish_ms)}
-      </p>
-    </details>
-  )
-}
-
-export function Statistics({ entries }: { entries: HistoryEntry[] }) {
-  const { i18n } = useTranslation()
-  const zh = i18n.language.startsWith('zh')
+  const [timingEntry, setTimingEntry] = useState<HistoryEntry | null>(null)
+  const [visibleCount, setVisibleCount] = useState(50)
   const [period, setPeriod] = useState<Period>('day')
   const [anchor, setAnchor] = useState(() => localDateTime(new Date()).slice(0, 10))
   const [from, setFrom] = useState(() => localDateTime(periodRange('day', new Date())[0]))
@@ -62,10 +32,13 @@ export function Statistics({ entries }: { entries: HistoryEntry[] }) {
       : periodRange(period, new Date(`${anchor}T12:00:00`))
   const invalid =
     !Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || start >= end
-  const rangeEntries = inRange(entries, start, end)
-  const stats = summarize(rangeEntries)
-  const hourly = end.getTime() - start.getTime() <= 86400000
-  const groups = buckets(rangeEntries, hourly)
+  const startMs = start.getTime()
+  const endMs = end.getTime()
+  const hourly = endMs - startMs <= 86400000
+  const { rangeEntries, stats, groups } = useMemo(() => {
+    const rangeEntries = inRange(entries, new Date(startMs), new Date(endMs))
+    return { rangeEntries, stats: summarize(rangeEntries), groups: buckets(rangeEntries, hourly) }
+  }, [entries, startMs, endMs, hourly])
   const displayed = selected ? (groups.find((g) => g.key === selected)?.items ?? []) : rangeEntries
   const max = Math.max(1, ...groups.map((g) => g.speed ?? 0))
   const options: [Period, string][] = [
@@ -79,71 +52,45 @@ export function Statistics({ entries }: { entries: HistoryEntry[] }) {
       [
         ['preparation_ms', zh ? '启动准备' : 'Preparation'],
         ['recording_ms', zh ? '录音' : 'Recording'],
-        ['after_stop_ms', zh ? '结束后等待' : 'After stop'],
+        ['after_stop_ms', zh ? '停止后等待' : 'After stop'],
         ['recognition_finalize_ms', zh ? '识别收尾' : 'Recognition finalization'],
         ['polish_ms', zh ? '文本润色' : 'Polishing'],
       ] as const,
     [zh],
   )
-  const inputClass = 'rounded-lg border border-border bg-bg-secondary px-2 py-1.5 text-xs min-w-0'
   return (
-    <div className="space-y-4 py-4">
-      <div className="flex flex-wrap gap-2">
+    <section className="space-y-4 px-5 py-4">
+      <h1 className="text-[15px] font-semibold">{t('nav.statistics')}</h1>
+      <div className="glass-control inline-flex max-w-full flex-wrap gap-0.5 rounded-full p-1">
         {options.map(([value, label]) => (
           <button
             key={value}
             onClick={() => {
+              setVisibleCount(50)
               setPeriod(value)
               setSelected(null)
             }}
             aria-pressed={period === value}
-            className={`rounded-lg px-3 py-1.5 text-xs border ${period === value ? 'border-accent text-accent bg-accent/10' : 'border-border text-text-secondary'}`}
+            className={`rounded-full px-3 py-1.5 text-xs ${period === value ? 'bg-[var(--glass-selection)] text-white' : 'text-text-secondary hover:bg-bg-secondary'}`}
           >
             {label}
           </button>
         ))}
       </div>
-      {period === 'custom' ? (
-        <div className="flex flex-wrap gap-2 text-xs items-center">
-          <label>
-            {zh ? '开始' : 'From'}{' '}
-            <input
-              aria-label={zh ? '开始时间' : 'Start time'}
-              type="datetime-local"
-              value={from}
-              onChange={(e) => {
-                setFrom(e.target.value)
-                setSelected(null)
-              }}
-              className={inputClass}
-            />
-          </label>
-          <label>
-            {zh ? '结束' : 'To'}{' '}
-            <input
-              aria-label={zh ? '结束时间' : 'End time'}
-              type="datetime-local"
-              value={to}
-              onChange={(e) => {
-                setTo(e.target.value)
-                setSelected(null)
-              }}
-              className={inputClass}
-            />
-          </label>
-        </div>
-      ) : (
-        <input
-          aria-label={zh ? '统计日期' : 'Statistics date'}
-          type="date"
-          value={anchor}
-          onChange={(e) => {
-            setAnchor(e.target.value)
-            setSelected(null)
-          }}
-          className={inputClass}
-        />
-      )}
+      <DateFilter
+        period={period}
+        key={period}
+        start={period === 'custom' ? from : anchor}
+        end={period === 'custom' ? to : undefined}
+        onSelect={(first, last) => {
+          if (last === undefined) setAnchor(first)
+          else {
+            setFrom(first)
+            setTo(last)
+          }
+          setSelected(null)
+        }}
+      />
       {invalid ? (
         <p role="alert" className="text-xs text-warning">
           {zh ? '请选择有效的起止时间。' : 'Choose a valid time range.'}
@@ -178,23 +125,24 @@ export function Statistics({ entries }: { entries: HistoryEntry[] }) {
             </p>
           ) : (
             <>
-              <details className="text-xs text-text-secondary">
-                <summary className="cursor-pointer">
+              <section className="rounded-xl border border-border p-3">
+                <h2 className="mb-2 text-[13px] font-medium">
                   {zh ? '阶段平均耗时' : 'Average stage durations'}
-                </summary>
-                <div className="grid grid-cols-2 gap-2 mt-2">
+                </h2>
+                <dl className="flex flex-wrap gap-x-6 gap-y-2 text-xs">
                   {stages.map(([key, label]) => (
-                    <p key={key}>
-                      {label}：{seconds(stats.average(key))}
-                    </p>
+                    <div key={key}>
+                      <dt className="text-text-secondary">{label}</dt>
+                      <dd className="mt-0.5 tabular-nums">{seconds(stats.average(key))}</dd>
+                    </div>
                   ))}
-                </div>
-                <p className="mt-2 text-text-tertiary">
+                </dl>
+                <p className="mt-2 text-[11px] text-text-tertiary">
                   {zh
-                    ? '各阶段按实际执行次数平均。识别收尾是停止录音后的等待，不是全部推理时间；它与润色均包含在“结束后等待”中，不重复相加。实时输出与处理可能重叠，暂不单列输出耗时。'
-                    : 'Each average uses runs of that stage. Finalization is post-stop waiting, not total inference. It and polishing are included in after-stop time; do not add them again. Streaming output overlaps processing and is not shown separately.'}
+                    ? '各项按实际执行次数平均。停止后等待包含识别收尾和润色。'
+                    : 'Each average uses runs of that stage. After-stop time includes recognition finalization and polishing.'}
                 </p>
-              </details>
+              </section>
               <div className="rounded-xl border border-border p-3">
                 <p className="text-xs mb-3">
                   {zh
@@ -239,25 +187,47 @@ export function Statistics({ entries }: { entries: HistoryEntry[] }) {
                     </button>
                   )}
                 </div>
-                {displayed.map((entry) => (
+                {displayed.slice(0, visibleCount).map((entry) => (
                   <article key={entry.id} className="border-b border-border py-3">
                     <p className="text-[11px] text-text-tertiary">
                       {entry.created_at.replace('T', ' ')} · {entry.context_label}
                     </p>
                     <p className="text-sm mt-1 break-words">{entry.polished_text}</p>
-                    <TimingDetails entry={entry} />
+                    <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-3">
+                      <TimingSummary entry={entry} />
+                      <button
+                        type="button"
+                        aria-haspopup="dialog"
+                        className="min-h-7 rounded-md px-1.5 text-[11px] text-text-secondary hover:bg-bg-secondary hover:text-text-primary"
+                        onClick={(event) => {
+                          event.currentTarget.focus()
+                          setTimingEntry(entry)
+                        }}
+                      >
+                        {zh ? '耗时明细' : 'Timing details'}
+                      </button>
+                    </div>
                   </article>
                 ))}
+                {displayed.length > visibleCount && (
+                  <button
+                    className="mt-2 text-xs text-accent"
+                    onClick={() => setVisibleCount((count) => count + 50)}
+                  >
+                    {zh ? '显示更多记录' : 'Show more records'}
+                  </button>
+                )}
               </div>
             </>
           )}
         </>
       )}
+      {timingEntry && <TimingDetails entry={timingEntry} onDismiss={() => setTimingEntry(null)} />}
       <p className="text-[11px] text-text-tertiary leading-relaxed">
         {zh
           ? '平均速度＝总字符数÷总输入用时，包含准备、录音及处理等待。仅复制模式截止到复制完成，不含手动粘贴。按本地时间统计，仅使用当前保留的有效历史记录；旧记录不补算，清空或自动清理历史会同步减少统计数据。'
           : 'Speed = total characters / total input time, including preparation, recording and waiting. Copy-only ends at clipboard completion, before manual paste. Uses local time and retained valid history only. Older entries are not estimated; deleting or expiring history removes its statistics.'}
       </p>
-    </div>
+    </section>
   )
 }

@@ -60,6 +60,8 @@ describe('TermPacksSection', () => {
     render(<TermPacksSection />)
     expect(await screen.findByRole('button', { name: builtin.name })).toBeInTheDocument()
     expect(screen.getByText(/Version 1 · 495 terms/)).toBeInTheDocument()
+    expect(screen.queryByText(/CC0-1.0/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: builtin.name }))
     expect(screen.getByText(/CC0-1.0/)).toBeInTheDocument()
     expect(screen.getByText('Changes take effect from the next recording.')).toBeInTheDocument()
     expect(

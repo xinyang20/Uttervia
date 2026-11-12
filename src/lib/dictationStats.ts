@@ -56,7 +56,9 @@ export function buckets(entries: HistoryEntry[], hourly: boolean) {
   const groups = new Map<string, HistoryEntry[]>()
   for (const entry of entries.filter(validMetrics)) {
     const key = localDateTime(new Date(entry.created_at)).slice(0, hourly ? 13 : 10)
-    groups.set(key, [...(groups.get(key) ?? []), entry])
+    const group = groups.get(key)
+    if (group) group.push(entry)
+    else groups.set(key, [entry])
   }
   return [...groups]
     .sort(([a], [b]) => a.localeCompare(b))

@@ -368,7 +368,7 @@ describe('Settings tab 切换', () => {
     expect(screen.queryByText('settings.diagnostics')).toBeNull()
   })
 
-  it('General pane keeps Ask visible and hides low-frequency settings until More is opened', () => {
+  it('General pane exposes common preferences alongside the recording controls', () => {
     renderSettings()
 
     expect(screen.getByText('settings.hotkey')).toBeDefined()
@@ -378,10 +378,7 @@ describe('Settings tab 切换', () => {
     expect(screen.queryByText('settings.restoreClipboardAfterPaste')).toBeNull()
     expect(screen.queryByText('settings.maxRecordingDuration')).toBeNull()
     expect(screen.queryByText('settings.historyPrivacy')).toBeNull()
-    expect(screen.queryByText('settings.launchAtStartup')).toBeNull()
-
-    fireEvent.click(screen.getByText('settings.advancedGeneral'))
-
+    expect(screen.queryByRole('button', { name: 'settings.advancedGeneral' })).toBeNull()
     expect(screen.getAllByText('settings.askHotkey')).toHaveLength(1)
     expect(screen.getByText('settings.saveHistory')).toBeDefined()
     expect(screen.getByText('settings.launchAtStartup')).toBeDefined()
@@ -459,9 +456,8 @@ describe('Settings tab 切换', () => {
     }
   })
 
-  it('More settings keeps only preference toggles visible', () => {
+  it('edits startup and history preferences directly', () => {
     renderSettings()
-    fireEvent.click(screen.getByText('settings.advancedGeneral'))
 
     expect(screen.getAllByText('settings.askHotkey')).toHaveLength(1)
     expect(screen.getByText('settings.launchAtStartup')).toBeDefined()

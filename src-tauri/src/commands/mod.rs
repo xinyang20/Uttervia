@@ -4,6 +4,7 @@ pub mod backup;
 pub mod config;
 pub mod credentials;
 pub mod dictionary;
+pub mod glass;
 pub mod history;
 pub mod llm;
 pub mod local_models;

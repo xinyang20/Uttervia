@@ -1279,6 +1279,7 @@ pub fn run() {
             commands::misc::pause_hotkey,
             commands::misc::resume_hotkey,
             commands::misc::refresh_tray_labels,
+            commands::glass::system_glass_appearance,
             commands::misc::get_platform_capabilities,
             commands::misc::get_hotkey_registration_error,
             commands::misc::get_hotkey_status,

@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ChevronDown, MessageCircle } from 'lucide-react'
+import { MessageCircle } from 'lucide-react'
 import { isMacPlatform, useAppStore } from '../../stores/appStore'
 import type { HotkeyMode, OutputMode, ShortcutBinding } from '../../stores/appStore'
 import {
@@ -14,6 +14,7 @@ import { SegmentedControl } from './shared/SegmentedControl'
 import { Toggle } from './shared/Toggle'
 import { ShortcutBindingList } from './ShortcutBindingList'
 import { CopyOnlyApps } from './CopyOnlyApps'
+import { GlassSetting } from './GlassSetting'
 import { MicrophoneSelect } from './MicrophoneSelect'
 
 const MAC_ACCESSIBILITY_HOTKEY_ERROR = 'Accessibility permission may be denied'
@@ -29,7 +30,6 @@ export function GeneralPane() {
   const { t } = useTranslation()
   const isMac = isMacPlatform()
   const [hotkeyStatus, setHotkeyStatus] = useState<HotkeyStatus | null>(null)
-  const [advancedOpen, setAdvancedOpen] = useState(false)
   const accessibilityRecoveryAttemptedRef = useRef(false)
 
   useEffect(() => {
@@ -140,6 +140,7 @@ export function GeneralPane() {
   return (
     <div className="space-y-6">
       <MicrophoneSelect />
+      <GlassSetting />
 
       <Section title={t('settings.hotkey')}>
         <div className="space-y-3">
@@ -236,45 +237,30 @@ export function GeneralPane() {
 
       <CopyOnlyApps />
 
-      <div>
-        <button
-          type="button"
-          aria-expanded={advancedOpen}
-          onClick={() => setAdvancedOpen((open) => !open)}
-          className="flex w-full items-center justify-between rounded-[10px] border border-border bg-bg-secondary/40 px-3 py-2 text-[13px] font-medium text-text-primary transition-colors hover:border-border-focus"
-        >
-          <span>{t('settings.advancedGeneral')}</span>
-          <ChevronDown
-            size={14}
-            className={`text-text-tertiary transition-transform ${advancedOpen ? 'rotate-180' : ''}`}
+      <Section title={t('settings.other')}>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Toggle
+            checked={config.auto_start}
+            onChange={(checked) => updateConfig({ auto_start: checked })}
+            label={t('settings.launchAtStartup')}
           />
-        </button>
-
-        {advancedOpen && (
-          <div className="mt-4 space-y-3">
-            <Toggle
-              checked={config.auto_start}
-              onChange={(checked) => updateConfig({ auto_start: checked })}
-              label={t('settings.launchAtStartup')}
-            />
-            <Toggle
-              checked={config.start_minimized}
-              onChange={(checked) => updateConfig({ start_minimized: checked })}
-              label={t('settings.startMinimized')}
-            />
-            <Toggle
-              checked={config.history_enabled}
-              onChange={(checked) => updateConfig({ history_enabled: checked })}
-              label={t('settings.saveHistory')}
-            />
-            <Toggle
-              checked={config.capsule_auto_hide}
-              onChange={(checked) => updateConfig({ capsule_auto_hide: checked })}
-              label={t('settings.hideCapsuleWhenIdle')}
-            />
-          </div>
-        )}
-      </div>
+          <Toggle
+            checked={config.start_minimized}
+            onChange={(checked) => updateConfig({ start_minimized: checked })}
+            label={t('settings.startMinimized')}
+          />
+          <Toggle
+            checked={config.history_enabled}
+            onChange={(checked) => updateConfig({ history_enabled: checked })}
+            label={t('settings.saveHistory')}
+          />
+          <Toggle
+            checked={config.capsule_auto_hide}
+            onChange={(checked) => updateConfig({ capsule_auto_hide: checked })}
+            label={t('settings.hideCapsuleWhenIdle')}
+          />
+        </div>
+      </Section>
     </div>
   )
 }

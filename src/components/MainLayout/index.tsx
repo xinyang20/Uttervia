@@ -1,12 +1,14 @@
-import { Home, Settings, History, Sparkles } from 'lucide-react'
+import { Home, Settings, History, ChartNoAxesColumn, Sparkles } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useRoute, type Route } from '../../lib/router'
+import { useGlassStyle } from '../../hooks/glassAppearance'
 import { RequiredPermissions } from './RequiredPermissions'
 import { AccessibilityBanner } from './AccessibilityBanner'
 
 const navItems: { id: Route; labelKey: string; icon: typeof Home }[] = [
   { id: 'home', labelKey: 'nav.home', icon: Home },
   { id: 'history', labelKey: 'nav.history', icon: History },
+  { id: 'statistics', labelKey: 'nav.statistics', icon: ChartNoAxesColumn },
   { id: 'personalization', labelKey: 'nav.personalization', icon: Sparkles },
   { id: 'settings', labelKey: 'nav.settings', icon: Settings },
 ]
@@ -14,9 +16,13 @@ const navItems: { id: Route; labelKey: string; icon: typeof Home }[] = [
 export function MainLayout({ children }: { children: React.ReactNode }) {
   const { route, navigate } = useRoute()
   const { t } = useTranslation()
+  const glassStyle = useGlassStyle()
 
   return (
-    <div className="uttervia-app w-full h-full flex bg-bg-primary text-text-primary">
+    <div
+      style={glassStyle}
+      className="uttervia-app w-full h-full flex bg-bg-primary text-text-primary"
+    >
       <aside className="w-[192px] flex flex-col border-r border-border jelly-surface-flat shrink-0">
         <div className="px-5 pt-5 pb-4" data-tauri-drag-region>
           <h1 className="text-[15px] font-semibold tracking-tight">Uttervia</h1>

@@ -656,7 +656,7 @@ body,
   background: var(--color-text-secondary);
 }
 
-/* Uttervia applies the Open Claude UI geometry and surface hierarchy while retaining its own accent. */
+/* Shared control geometry and surfaces. */
 :root {
   --sm-control-radius: 8px;
   --sm-card-radius: 12px;
@@ -760,6 +760,10 @@ body,
 
 .uttervia-app select {
   height: var(--sm-control-height);
+}
+
+.uttervia-app select,
+.uttervia-onboarding select {
   appearance: none;
   padding-right: 32px;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='m3 4.5 3 3 3-3' fill='none' stroke='%2378858e' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
@@ -831,4 +835,51 @@ body,
   .setting-field-label {
     padding-top: 0;
   }
+}
+
+/* A shared material for pill controls and their floating calendar. */
+.uttervia-app {
+  --glass-selection: #253d40;
+}
+.glass-control,
+.glass-panel {
+  --surface-color: var(--color-bg-elevated);
+  background-color: color-mix(
+    in srgb,
+    var(--surface-color),
+    transparent var(--glass-transparency, 38%)
+  );
+  background-image: linear-gradient(155deg, rgb(255 255 255 / 9%), transparent 55%);
+  -webkit-backdrop-filter: var(--glass-filter, blur(18px) saturate(135%));
+  backdrop-filter: var(--glass-filter, blur(18px) saturate(135%));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 18%),
+    0 0 0 1px var(--color-border);
+}
+.glass-control.glass-selected {
+  --surface-color: var(--glass-selection);
+  background-color: color-mix(
+    in srgb,
+    var(--surface-color),
+    transparent calc(var(--glass-transparency, 38%) * 0.38)
+  );
+  color: white;
+}
+.glass-panel {
+  position: fixed;
+  z-index: 50;
+  width: min(19rem, calc(100vw - 1rem));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-shadow:
+    0 8px 26px rgb(16 34 38 / 18%),
+    inset 0 1px 0 rgb(255 255 255 / 20%);
+}
+.calendar-range-day[aria-pressed='true'] {
+  background: var(--glass-selection);
+  color: white;
+}
+.calendar-range-day:focus-visible {
+  position: relative;
+  z-index: 1;
 }

@@ -3,7 +3,13 @@
     "name": "Uttervia",
     "tagline": "Entrada de Voz com IA"
   },
+  "glass": {
+    "label": "Selector transparency",
+    "system": "Use system setting",
+    "session": "Changes apply immediately in Uttervia for this session."
+  },
   "nav": {
+    "statistics": "Estatísticas de entrada",
     "home": "Início",
     "ask": "Perguntar",
     "settings": "Configurações",

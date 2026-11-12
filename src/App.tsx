@@ -16,6 +16,7 @@ import {
 } from './lib/tauri'
 import { Capsule } from './components/Capsule'
 import { Settings } from './components/Settings'
+import { Statistics } from './components/Statistics'
 import { History } from './components/History'
 import { PersonalizationPage } from './components/Personalization'
 import { Onboarding } from './components/Onboarding'
@@ -183,6 +184,7 @@ function MainApp() {
       {route === 'home' && <HomePage />}
       {route === 'settings' && <Settings />}
       {route === 'history' && <History />}
+      {route === 'statistics' && <Statistics />}
       {route === 'personalization' && <PersonalizationPage />}
       <ToastContainer />
     </MainLayout>

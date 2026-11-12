@@ -3,7 +3,13 @@
     "name": "Uttervia",
     "tagline": "AI 语音输入"
   },
+  "glass": {
+    "label": "选择器透明度",
+    "system": "跟随系统",
+    "session": "调整立即生效，仅用于本次运行的 Uttervia。"
+  },
   "nav": {
+    "statistics": "输入统计",
     "home": "首页",
     "ask": "问答",
     "settings": "设置",

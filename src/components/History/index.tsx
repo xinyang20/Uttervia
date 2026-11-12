@@ -6,7 +6,8 @@ import { spring } from '../../lib/animations'
 import { useAppStore, type HistoryEntry } from '../../stores/appStore'
 import { addCorrectionRule, clearHistory, getCorrectionRules } from '../../lib/tauri'
 import { toast } from '../toast-service'
-import { Statistics, TimingDetails } from './Statistics'
+import { TimingDetails, TimingSummary } from './TimingDetails'
+import { validMetrics } from '../../lib/dictationStats'
 import { AppContextMeta } from './AppContextMeta'
 import { CreateCorrectionDialog } from './CreateCorrectionDialog'
 import { TeachDialog } from './TeachDialog'
@@ -18,11 +19,11 @@ export function History() {
   const setCorrectionRules = useAppStore((s) => s.setCorrectionRules)
   const { t, i18n } = useTranslation()
   const personalCopy = personalizationCopy(i18n.language)
-  const [view, setView] = useState<'history' | 'stats'>('history')
   const [search, setSearch] = useState('')
   const [copiedId, setCopiedId] = useState<number | null>(null)
   const [menuEntryId, setMenuEntryId] = useState<number | null>(null)
   const [correctionEntry, setCorrectionEntry] = useState<HistoryEntry | null>(null)
+  const [timingEntry, setTimingEntry] = useState<HistoryEntry | null>(null)
   const [teachEntry, setTeachEntry] = useState<HistoryEntry | null>(null)
   const [confirmingClear, setConfirmingClear] = useState(false)
   const menuTriggerEntryId = useRef<number | null>(null)
@@ -139,24 +140,11 @@ export function History() {
     <div className="w-full h-full bg-bg-primary text-text-primary flex flex-col">
       {/* Header */}
       <div className="flex items-center justify-between px-5 pt-4 pb-3 border-b border-border">
-        <div className="flex gap-4 text-[15px] font-medium">
-          <button
-            className={view === 'history' ? 'text-accent' : 'text-text-secondary'}
-            onClick={() => setView('history')}
-          >
-            {t('history.title')}
-          </button>
-          <button
-            className={view === 'stats' ? 'text-accent' : 'text-text-secondary'}
-            onClick={() => setView('stats')}
-          >
-            {i18n.language.startsWith('zh') ? '输入统计' : 'Input statistics'}
-          </button>
-        </div>
+        <h1 className="text-[15px] font-semibold">{t('history.title')}</h1>
       </div>
 
       {/* Search — jelly focus */}
-      <div className={`px-5 py-3 ${view === 'stats' ? 'hidden' : ''}`}>
+      <div className="px-5 py-3">
         <div className="relative">
           <Search
             size={14}
@@ -174,9 +162,7 @@ export function History() {
 
       {/* List */}
       <div className="flex-1 overflow-y-auto px-5 pb-4">
-        {view === 'stats' ? (
-          <Statistics entries={history} />
-        ) : filtered.length === 0 ? (
+        {filtered.length === 0 ? (
           <p className="text-center text-text-tertiary text-[13px] py-12">
             {search ? (
               t('history.noResults')
@@ -207,7 +193,7 @@ export function History() {
                         <p className="text-[13px] text-text-primary leading-relaxed">
                           {entry.polished_text}
                         </p>
-                        <TimingDetails entry={entry} />
+                        <TimingSummary entry={entry} />
                         <AppContextMeta
                           iconKey={entry.context_icon_key}
                           family={entry.context_family}
@@ -275,6 +261,20 @@ export function History() {
                                 >
                                   {t('history.createCorrection')}
                                 </button>
+                                {validMetrics(entry) && (
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    aria-haspopup="dialog"
+                                    className="h-8 w-full px-3 text-left text-[12px] text-text-primary hover:bg-bg-secondary"
+                                    onClick={() => {
+                                      setMenuEntryId(null)
+                                      setTimingEntry(entry)
+                                    }}
+                                  >
+                                    {i18n.language.startsWith('zh') ? '耗时明细' : 'Timing details'}
+                                  </button>
+                                )}
                               </div>
                             </>
                           )}
@@ -332,18 +332,21 @@ export function History() {
           </motion.button>
         </div>
       )}
+      {timingEntry && (
+        <TimingDetails
+          entry={timingEntry}
+          onDismiss={() => {
+            setTimingEntry(null)
+            closeEntryMenu()
+          }}
+        />
+      )}
       {correctionEntry && (
         <CreateCorrectionDialog
           entry={correctionEntry}
           onCancel={() => {
             setCorrectionEntry(null)
-            const entryId = menuTriggerEntryId.current
-            window.setTimeout(() => {
-              if (entryId === null) return
-              document
-                .querySelector<HTMLButtonElement>(`[data-history-menu-trigger="${entryId}"]`)
-                ?.focus()
-            }, 0)
+            closeEntryMenu()
           }}
           onSave={handleCreateCorrection}
         />
