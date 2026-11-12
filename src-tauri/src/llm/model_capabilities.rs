@@ -29,8 +29,18 @@ struct CertifiedModel {
 fn fixture() -> &'static CapabilityFixture {
     static FIXTURE: OnceLock<CapabilityFixture> = OnceLock::new();
     FIXTURE.get_or_init(|| {
-        serde_json::from_str(include_str!("../../tests/fixtures/certified_models.json"))
-            .expect("certified model fixture must be valid")
+        #[cfg(test)]
+        {
+            serde_json::from_str(include_str!("../../tests/fixtures/certified_models.json"))
+                .expect("certified model fixture must be valid")
+        }
+        #[cfg(not(test))]
+        {
+            CapabilityFixture {
+                prompt_version: String::new(),
+                models: Vec::new(),
+            }
+        }
     })
 }
 
@@ -89,7 +99,7 @@ mod tests {
     use super::*;
     use crate::llm::prompt::CONTEXT_PROMPT_VERSION;
 
-    const MANAGED_BASE: &str = "https://www.opentypeless.com/api/proxy";
+    const MANAGED_BASE: &str = "https://service.example.test/api/proxy";
 
     #[test]
     fn model_capabilities_requires_exact_certified_tuple() {

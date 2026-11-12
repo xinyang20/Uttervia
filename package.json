@@ -4,7 +4,7 @@
   "version": "0.0.1",
   "packageManager": "pnpm@11.26.0",
   "type": "module",
-  "description": "AI-powered speech-to-text and text polishing desktop app",
+  "description": "Private, efficient Chinese and English voice writing for everyday work.",
   "keywords": [
     "speech-to-text",
     "stt",
@@ -17,12 +17,7 @@
     "type": "git",
     "url": "https://github.com/xinyang20/Uttervia"
   },
-  "homepage": "https://github.com/xinyang20/Uttervia",
-  "bugs": {
-    "url": "https://github.com/xinyang20/Uttervia/issues"
-  },
-  "author": "OpenTypeless Contributors",
-  "license": "MIT",
+  "license": "UNLICENSED",
   "scripts": {
     "desktop:dev": "bash scripts/desktop.sh dev",
     "desktop:build": "bash scripts/package-macos.sh",

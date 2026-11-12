@@ -1,9 +1,5 @@
 import { create } from 'zustand'
-import {
-  authClient,
-  requestOpenTypelessPasswordReset,
-  setOpenTypelessPassword,
-} from '../lib/auth-client'
+import { getAuthClient, requestPasswordReset, setAccountPassword } from '../lib/auth-client'
 import {
   clearSessionTokenFromMemory,
   loadSessionToken,
@@ -248,7 +244,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     try {
       set({ loading: true, error: null })
       const savedToken = await loadSessionToken()
-      const { data: session, error: sessionError } = await authClient.getSession()
+      const { data: session, error: sessionError } = await getAuthClient().getSession()
       if (sessionError) {
         throw new Error(sessionError.message ?? 'Failed to restore cloud session')
       }
@@ -283,7 +279,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   signIn: async (email, password, options) => {
     set({ loading: true, error: null })
     try {
-      const { data, error } = await authClient.signIn.email(
+      const { data, error } = await getAuthClient().signIn.email(
         { email, password },
         {
           onSuccess: async (ctx) => {
@@ -299,7 +295,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         if (error.code === 'EMAIL_NOT_VERIFIED') {
           set({ emailVerificationPending: true, pendingEmail: email })
           if (options?.verificationCallbackURL) {
-            const verification = await authClient.sendVerificationEmail({
+            const verification = await getAuthClient().sendVerificationEmail({
               email,
               callbackURL: options.verificationCallbackURL,
             })
@@ -335,7 +331,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   signUp: async (email, password, name, options) => {
     set({ loading: true, error: null, emailVerificationPending: false })
     try {
-      const { error } = await authClient.signUp.email(
+      const { error } = await getAuthClient().signUp.email(
         {
           email,
           password,
@@ -371,7 +367,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     if (!email) return
     set({ loading: true, error: null })
     try {
-      const { error } = await authClient.sendVerificationEmail({
+      const { error } = await getAuthClient().sendVerificationEmail({
         email,
         ...(options?.verificationCallbackURL
           ? { callbackURL: options.verificationCallbackURL }
@@ -389,7 +385,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   requestPasswordReset: async (email, locale) => {
     set({ loading: true, error: null })
     try {
-      await requestOpenTypelessPasswordReset(email, locale)
+      await requestPasswordReset(email, locale)
     } catch (e) {
       const message = e instanceof Error ? e.message : 'Failed to request password reset'
       set({ error: message })
@@ -400,7 +396,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   refreshCredentialCapability: async () => {
-    const result = await authClient.listAccounts()
+    const result = await getAuthClient().listAccounts()
     if (result.error) {
       set({ credentialCapability: 'unknown' })
       throw new Error(result.error.message ?? 'Failed to load account security')
@@ -427,13 +423,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           throw new Error('Verify your email in the secure browser before setting a password')
         }
 
-        await setOpenTypelessPassword(newPassword)
+        await setAccountPassword(newPassword)
         await get().refreshCredentialCapability()
       } else {
         if (!currentPassword) throw new Error('Current password is required')
 
         let responseToken: string | null = null
-        const result = await authClient.changePassword(
+        const result = await getAuthClient().changePassword(
           {
             currentPassword,
             newPassword,
@@ -483,7 +479,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   signOut: async () => {
     const userId = get().user?.id
     try {
-      await authClient.signOut()
+      await getAuthClient().signOut()
     } finally {
       await persistSessionToken(null).catch((e: unknown) => {
         clearSessionTokenFromMemory()
@@ -594,7 +590,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({ loading: true, error: null })
       await persistSessionToken(token)
       markCloudSessionAuthenticated()
-      const { data: session } = await authClient.getSession({
+      const { data: session } = await getAuthClient().getSession({
         fetchOptions: {
           headers: { Authorization: `Bearer ${token}` },
         },

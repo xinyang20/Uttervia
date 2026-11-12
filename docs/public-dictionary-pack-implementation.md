@@ -22,7 +22,7 @@
 
 首批词表人工整理名称及常用中英文写法，参考官方资料，不复制文章正文、简介、图片、商标图形，也不添加虚构的 Wikidata ID。JSON 文件包含整体来源说明和 `CC0-1.0` 标记；该标记用于本词表整理，不代表上游软件、网页或名称的其他权利。
 
-参考资料包括 [Hugging Face Transformers](https://huggingface.co/docs/transformers/index)、[MDN Glossary](https://developer.mozilla.org/en-US/docs/Glossary)、[scikit-learn User Guide](https://scikit-learn.org/stable/user_guide.html)、[NIST Statistical Handbook](https://www.itl.nist.gov/div898/handbook/)、[NCBI All Resources](https://www.ncbi.nlm.nih.gov/guide/all/)、[EQUATOR Reporting Guidelines](https://www.equator-network.org/reporting-guidelines/) 与 [SciPy Statistical Functions](https://docs.scipy.org/doc/scipy/reference/stats.html)。这些是整理参考，不表示已逐条完成外部审计，也不声称词表完整覆盖所有领域。
+术语名称与拼写核对见 [Hugging Face Transformers](https://huggingface.co/docs/transformers/index)、[MDN Glossary](https://developer.mozilla.org/en-US/docs/Glossary)、[scikit-learn User Guide](https://scikit-learn.org/stable/user_guide.html)、[NIST Statistical Handbook](https://www.itl.nist.gov/div898/handbook/)、[NCBI All Resources](https://www.ncbi.nlm.nih.gov/guide/all/)、[EQUATOR Reporting Guidelines](https://www.equator-network.org/reporting-guidelines/) 与 [SciPy Statistical Functions](https://docs.scipy.org/doc/scipy/reference/stats.html)。词表覆盖范围以各包所列条目为准。
 
 一次性整理脚本和中间材料位于忽略目录 `work/term-packs/`，只提交最终的两个 JSON 文件。首批词表未收录日常用语“拉格”作为 RAG 别名；去除了 GLM 与具体聊天应用的混用，规范了 Elasticsearch、YOLO11 等写法。沿用现有分词器时，C++ 等带末尾符号的名称不能稳定字面召回，因此未纳入首批包，不为此扩展新的分词框架。
 

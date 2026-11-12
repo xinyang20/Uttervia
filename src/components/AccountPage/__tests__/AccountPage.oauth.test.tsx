@@ -60,7 +60,7 @@ describe('AccountPage cancelled OAuth requests', () => {
       let newState = ''
       mocks.claimCallback.mockImplementationOnce(async () => {
         newState = generateOAuthState()
-        return `https://www.opentypeless.com/auth/callback?desktop=${newState}`
+        return `https://service.example.test/auth/callback?desktop=${newState}`
       })
 
       render(<AccountPage />)
@@ -74,7 +74,7 @@ describe('AccountPage cancelled OAuth requests', () => {
 
       await act(async () => {
         if (outcome === 'failure') fail(new TypeError('old request failed'))
-        else finish(`https://www.opentypeless.com/auth/callback?desktop=${oldState}`)
+        else finish(`https://service.example.test/auth/callback?desktop=${oldState}`)
       })
 
       expect(getPendingOAuthVerifier(newState)).toBe(verifier)

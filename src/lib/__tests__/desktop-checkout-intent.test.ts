@@ -36,12 +36,12 @@ describe('desktop checkout intent', () => {
     expect(readPendingDesktopCheckout(storage, now + DESKTOP_CHECKOUT_INTENT_TTL_MS)).toBeNull()
 
     storage.setItem(
-      'opentypeless.desktop-checkout-intent.v1',
+      'uttervia.desktop-checkout-intent.v1',
       JSON.stringify({ product: 'custom_price', createdAt: now, expiresAt: now + 1_000 }),
     )
     expect(readPendingDesktopCheckout(storage, now)).toBeNull()
 
-    storage.setItem('opentypeless.desktop-checkout-intent.v1', '{broken')
+    storage.setItem('uttervia.desktop-checkout-intent.v1', '{broken')
     expect(readPendingDesktopCheckout(storage, now)).toBeNull()
   })
 

@@ -52,7 +52,7 @@ describe('desktop last-known subscription cache', () => {
   it('rejects malformed cache entries and clears valid ones', () => {
     const storage = memoryStorage()
     storage.setItem(
-      'opentypeless.desktop-subscription.v1:user-1',
+      'uttervia.desktop-subscription.v1:user-1',
       JSON.stringify({ version: 1, userId: 'user-1', verifiedAt: 'invalid', snapshot: stripePro }),
     )
     expect(

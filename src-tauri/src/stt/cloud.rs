@@ -133,7 +133,7 @@ struct CloudAudioPayload {
 
 fn stream_serial(operation_id: Option<&str>) -> u32 {
     let mut hash = 0x811c_9dc5u32;
-    for byte in operation_id.unwrap_or("opentypeless-cloud-stt").bytes() {
+    for byte in operation_id.unwrap_or("uttervia-cloud-stt").bytes() {
         hash ^= u32::from(byte);
         hash = hash.wrapping_mul(0x0100_0193);
     }

@@ -39,8 +39,8 @@ use tracing_subscriber::EnvFilter;
 use std::sync::{Arc, Mutex};
 
 /// Default cloud API base URL. Override with the `API_BASE_URL` environment variable.
-pub const DEFAULT_API_BASE_URL: &str = "https://www.opentypeless.com";
-pub const CLIENT_VERSION_HEADER: &str = "X-OpenTypeless-Version";
+pub const DEFAULT_API_BASE_URL: &str = "";
+pub const CLIENT_VERSION_HEADER: &str = "X-Uttervia-Version";
 const HTTP_POOL_IDLE_TIMEOUT_SECS: u64 = 10 * 60;
 const HTTP_TCP_KEEPALIVE_SECS: u64 = 60;
 
@@ -300,7 +300,7 @@ mod tests {
 
     #[test]
     fn desktop_client_version_header_matches_frontend_contract() {
-        assert_eq!(crate::CLIENT_VERSION_HEADER, "X-OpenTypeless-Version");
+        assert_eq!(crate::CLIENT_VERSION_HEADER, "X-Uttervia-Version");
         assert_eq!(crate::desktop_client_version(), env!("CARGO_PKG_VERSION"));
     }
 
@@ -339,8 +339,8 @@ mod tests {
 
     #[test]
     fn cli_action_parser_supports_first_and_later_instance_arguments() {
-        let toggle = vec!["/usr/bin/opentypeless".to_string(), "toggle".to_string()];
-        let ask = vec!["OpenTypeless.exe".to_string(), "ask".to_string()];
+        let toggle = vec!["/usr/bin/uttervia".to_string(), "toggle".to_string()];
+        let ask = vec!["Uttervia.exe".to_string(), "ask".to_string()];
 
         assert_eq!(parse_cli_action(&toggle), Some(CliAction::Toggle));
         assert_eq!(parse_cli_action(&ask), Some(CliAction::Ask));
@@ -349,11 +349,11 @@ mod tests {
     #[test]
     fn cli_action_parser_does_not_hijack_deep_links_or_ambiguous_commands() {
         let deep_link = vec![
-            "opentypeless".to_string(),
-            "opentypeless://auth/callback?mode=toggle".to_string(),
+            "uttervia".to_string(),
+            "uttervia://auth/callback?mode=toggle".to_string(),
         ];
         let ambiguous = vec![
-            "opentypeless".to_string(),
+            "uttervia".to_string(),
             "toggle".to_string(),
             "ask".to_string(),
         ];
@@ -647,10 +647,10 @@ fn apply_linux_workarounds() {
         let env = LinuxLaunchEnv::current();
         let plan = linux_workaround_plan(
             &env,
-            env_flag_enabled("OPENTYPELESS_DISABLE_WEBKIT_DMABUF"),
-            env_flag_enabled("OPENTYPELESS_DISABLE_WEBKIT_COMPOSITING"),
-            env_flag_enabled("OPENTYPELESS_FORCE_GDK_X11"),
-            env_flag_enabled("OPENTYPELESS_FORCE_SOFTWARE_GL"),
+            env_flag_enabled("UTTERVIA_DISABLE_WEBKIT_DMABUF"),
+            env_flag_enabled("UTTERVIA_DISABLE_WEBKIT_COMPOSITING"),
+            env_flag_enabled("UTTERVIA_FORCE_GDK_X11"),
+            env_flag_enabled("UTTERVIA_FORCE_SOFTWARE_GL"),
         );
 
         if plan.disable_dmabuf {
@@ -848,11 +848,8 @@ pub fn run() {
 
     tracing_subscriber::fmt()
         .with_env_filter(
-            EnvFilter::from_default_env().add_directive(
-                "opentypeless=debug"
-                    .parse()
-                    .expect("static directive is valid"),
-            ),
+            EnvFilter::from_default_env()
+                .add_directive("uttervia=debug".parse().expect("static directive is valid")),
         )
         .init();
 

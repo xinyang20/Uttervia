@@ -3,6 +3,7 @@ import { API_BASE_URL, APP_VERSION_HEADER_VALUE, CLIENT_VERSION_HEADER } from '.
 import { loadSessionToken } from './cloud-session'
 
 const fetchWithToken: typeof fetch = async (url, init) => {
+  if (!API_BASE_URL) throw new Error('Uttervia cloud is not configured for this installation.')
   const headers = new Headers(init?.headers)
   if (!headers.has(CLIENT_VERSION_HEADER)) {
     headers.set(CLIENT_VERSION_HEADER, APP_VERSION_HEADER_VALUE)
@@ -17,7 +18,7 @@ const fetchWithToken: typeof fetch = async (url, init) => {
   return fetch(url, { ...init, headers })
 }
 
-async function openTypelessAuthRequest(path: string, body: unknown): Promise<void> {
+async function accountAuthRequest(path: string, body: unknown): Promise<void> {
   const response = await fetchWithToken(`${API_BASE_URL}${path}`, {
     method: 'POST',
     credentials: 'include',
@@ -36,17 +37,23 @@ async function openTypelessAuthRequest(path: string, body: unknown): Promise<voi
   throw new Error(message || 'Authentication request failed')
 }
 
-export function requestOpenTypelessPasswordReset(email: string, locale: string): Promise<void> {
-  return openTypelessAuthRequest('/api/opentypeless/auth/request-password-reset', { email, locale })
+export function requestPasswordReset(email: string, locale: string): Promise<void> {
+  return accountAuthRequest('/api/uttervia/auth/request-password-reset', { email, locale })
 }
 
-export function setOpenTypelessPassword(newPassword: string): Promise<void> {
-  return openTypelessAuthRequest('/api/opentypeless/auth/set-password', { newPassword })
+export function setAccountPassword(newPassword: string): Promise<void> {
+  return accountAuthRequest('/api/uttervia/auth/set-password', { newPassword })
 }
 
-export const authClient = createAuthClient({
-  baseURL: API_BASE_URL,
-  fetchOptions: {
-    customFetchImpl: fetchWithToken,
-  },
-})
+function createConfiguredClient() {
+  if (!API_BASE_URL) throw new Error('Uttervia cloud is not configured for this installation.')
+  return createAuthClient({
+    baseURL: API_BASE_URL,
+    fetchOptions: { customFetchImpl: fetchWithToken },
+  })
+}
+
+let client: ReturnType<typeof createConfiguredClient> | undefined
+export function getAuthClient() {
+  return (client ??= createConfiguredClient())
+}

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { invoke } from '@tauri-apps/api/core'
-import { authClient, requestOpenTypelessPasswordReset } from '../auth-client'
+import { getAuthClient, requestPasswordReset } from '../auth-client'
 import { resetCloudSessionCoordinatorForTests } from '../cloud-session'
 import { API_BASE_URL, APP_VERSION_HEADER_VALUE, CLIENT_VERSION_HEADER } from '../constants'
 
@@ -23,7 +23,7 @@ describe('auth client cloud session transport', () => {
   })
 
   it('adds the system-vault-backed bearer without persisting it in localStorage', async () => {
-    await requestOpenTypelessPasswordReset('person@example.com', 'en')
+    await requestPasswordReset('person@example.com', 'en')
 
     const [, init] = vi.mocked(fetch).mock.calls[0]!
     const headers = new Headers(init?.headers)
@@ -33,8 +33,8 @@ describe('auth client cloud session transport', () => {
   })
 
   it('reuses one restored token without reading the vault on every request', async () => {
-    await requestOpenTypelessPasswordReset('person@example.com', 'en')
-    await requestOpenTypelessPasswordReset('person@example.com', 'en')
+    await requestPasswordReset('person@example.com', 'en')
+    await requestPasswordReset('person@example.com', 'en')
 
     expect(invoke).toHaveBeenCalledTimes(1)
     expect(invoke).toHaveBeenCalledWith('get_session_token')
@@ -52,7 +52,7 @@ describe('auth client cloud session transport', () => {
       ),
     )
 
-    const result = await authClient.getSession()
+    const result = await getAuthClient().getSession()
 
     expect(result.data?.user.id).toBe('user-1')
     expect(invoke).toHaveBeenCalledTimes(1)

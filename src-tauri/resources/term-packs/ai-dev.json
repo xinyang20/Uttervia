@@ -4,7 +4,7 @@
   "version": 1,
   "name": "AI 与软件开发",
   "description": "常见 AI 模型、开发工具、框架与技术术语",
-  "source": "人工整理常见术语名称与中英文写法，参考官方目录：https://huggingface.co/docs/transformers/index；https://developer.mozilla.org/en-US/docs/Glossary；https://scikit-learn.org/stable/user_guide.html。整理日期：2026-10-31。仅包含名称，不包含网页正文、图片或商标图形；CC0 仅用于本词表的整理，不代表上游软件或名称的其他权利。",
+  "source": "人工整理常见术语名称与中英文写法。名称与拼写核对见 https://huggingface.co/docs/transformers/index；https://developer.mozilla.org/en-US/docs/Glossary；https://scikit-learn.org/stable/user_guide.html。整理日期：2026-10-31。仅包含名称，不包含网页正文、图片或商标图形；CC0 仅用于本词表的整理，不代表上游软件或名称的其他权利。",
   "license": "CC0-1.0",
   "terms": [
     {

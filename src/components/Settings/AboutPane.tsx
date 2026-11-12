@@ -4,14 +4,15 @@ import i18n from '../../i18n'
 import notices from '../../../THIRD_PARTY_NOTICES.md?raw'
 import projectLicense from '../../../LICENSE?raw'
 import { useState } from 'react'
-import { ExternalLink } from 'lucide-react'
-import { openUrl } from '@tauri-apps/plugin-opener'
+import { ReadingDialog } from '../ReadingDialog'
 import { useAppStore } from '../../stores/appStore'
-import { APP_NAME, APP_VERSION, APP_REPO_URL, UI_LANGUAGES } from '../../lib/constants'
+import { APP_NAME, APP_VERSION, UI_LANGUAGES } from '../../lib/constants'
 
 export function AboutPane() {
   const { t } = useTranslation()
+  const [showNotices, setShowNotices] = useState(false)
   const [dependencyLicenses, setDependencyLicenses] = useState('')
+  const [licenseLoadFailed, setLicenseLoadFailed] = useState(false)
   const config = useAppStore((s) => s.config)
   const updateConfig = useAppStore((s) => s.updateConfig)
 
@@ -63,32 +64,44 @@ export function AboutPane() {
         </div>
       </SectionCard>
 
-      <details
-        className="rounded-lg border border-border p-3"
-        onToggle={(event) => {
-          if (event.currentTarget.open && !dependencyLicenses)
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        className="min-h-8 rounded-lg px-2 text-text-secondary hover:bg-bg-secondary hover:text-text-primary"
+        onClick={(event) => {
+          event.currentTarget.focus()
+          setShowNotices(true)
+          if (!dependencyLicenses) {
+            setLicenseLoadFailed(false)
             void import('../../../licenses/DEPENDENCIES.txt?raw')
               .then((module) => setDependencyLicenses(module.default))
-              .catch(() =>
-                setDependencyLicenses(
-                  'License texts could not be loaded. See the licenses folder in the app resources.',
-                ),
-              )
+              .catch(() => setLicenseLoadFailed(true))
+          }
         }}
       >
-        <summary className="cursor-pointer">
-          {currentLang.startsWith('zh') ? '第三方来源与许可证' : 'Third-party sources and licenses'}
-        </summary>
-        <pre className="mt-3 max-h-80 overflow-auto whitespace-pre-wrap break-words text-[11px] select-text">
-          {projectLicense + '\n\n' + notices + '\n\n' + dependencyLicenses}
-        </pre>
-      </details>
-      {/* Open Source */}
-      <SectionCard title={t('settings.openSource')}>
-        <InfoRow label={t('settings.license')} value={t('settings.mit')} />
-        <LinkRow label={t('settings.github')} url={APP_REPO_URL} linkText={t('settings.view')} />
-        <InfoRow label={t('settings.framework')} value={t('settings.tauriReact')} />
-      </SectionCard>
+        {t('settings.thirdPartyNotices')}
+      </button>
+      {showNotices && (
+        <ReadingDialog
+          title={t('settings.thirdPartyNotices')}
+          onDismiss={() => setShowNotices(false)}
+        >
+          <pre className="whitespace-pre-wrap break-words text-[11px] select-text" tabIndex={0}>
+            {projectLicense + '\n\n' + notices + '\n\n' + dependencyLicenses}
+          </pre>
+          {!dependencyLicenses && (
+            <p role="status" className="pt-2 text-xs text-text-secondary">
+              {licenseLoadFailed
+                ? currentLang.startsWith('zh')
+                  ? '许可全文加载失败，可以关闭后重试。'
+                  : 'Could not load the full licenses. Close and reopen to retry.'
+                : currentLang.startsWith('zh')
+                  ? '正在加载许可全文…'
+                  : 'Loading full licenses…'}
+            </p>
+          )}
+        </ReadingDialog>
+      )}
     </div>
   )
 }
@@ -101,28 +114,5 @@ function SectionCard({ title, children }: { title: string; children: React.React
       </div>
       {children}
     </div>
-  )
-}
-
-function InfoRow({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex justify-between px-3 py-2.5 border-b border-border last:border-b-0">
-      <span className="text-text-secondary">{label}</span>
-      <span className="text-text-primary">{value}</span>
-    </div>
-  )
-}
-
-function LinkRow({ label, url, linkText }: { label: string; url: string; linkText: string }) {
-  return (
-    <button
-      onClick={() => openUrl(url)}
-      className="flex justify-between items-center w-full px-3 py-2.5 border-b border-border last:border-b-0 bg-transparent border-x-0 border-t-0 cursor-pointer text-[13px]"
-    >
-      <span className="text-text-secondary">{label}</span>
-      <span className="text-accent flex items-center gap-1">
-        {linkText} <ExternalLink size={12} />
-      </span>
-    </button>
   )
 }

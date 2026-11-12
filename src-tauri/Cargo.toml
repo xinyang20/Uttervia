@@ -1,9 +1,8 @@
 [package]
 name = "uttervia"
 version = "0.0.1"
-description = "AI-powered speech-to-text and text polishing desktop app"
-authors = ["OpenTypeless Contributors"]
-license = "MIT"
+description = "Private, efficient Chinese and English voice writing for everyday work"
+publish = false
 edition = "2021"
 rust-version = "1.82"
 

@@ -6,7 +6,7 @@ export interface LastKnownSubscription {
 }
 
 const CACHE_VERSION = 1
-const CACHE_PREFIX = 'opentypeless.desktop-subscription.v1:'
+const CACHE_PREFIX = 'uttervia.desktop-subscription.v1:'
 export const LAST_KNOWN_SUBSCRIPTION_TTL_MS = 24 * 60 * 60 * 1000
 const MAX_CLOCK_SKEW_MS = 5 * 60 * 1000
 

@@ -4,7 +4,7 @@
   "models": [
     {
       "provider": "cloud",
-      "baseUrl": "https://www.opentypeless.com/api/proxy",
+      "baseUrl": "https://service.example.test/api/proxy",
       "model": "default",
       "capability": "certified"
     }

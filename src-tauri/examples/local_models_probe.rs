@@ -99,7 +99,7 @@ async fn run(models: &LocalModels, config: &LocalModelsConfig, audio: &str) -> R
         return Err(format!("Invalid SSE stream: {stream}"));
     }
     let pcm = wav_pcm(&wav)?;
-    let mut provider = uttervia_lib::stt::local::LocalSttProvider::new(models.clone(), Vec::new());
+    let mut provider = uttervia_lib::stt::local::LocalSttProvider::new(models.clone(), Vec::new(), Default::default());
     provider
         .connect(&SttConfig {
             language: Some("zh".into()),

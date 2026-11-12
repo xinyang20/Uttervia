@@ -22,7 +22,7 @@ Uttervia 是个人使用的本地软件，处于初始阶段，可以接受少�
 以下事实已对照代码核实：
 
 - `src-tauri/src/stt/mod.rs` 用 `DictionaryStore::words()` 取全部词名，`LocalSttProvider::new` 把它们用 `", "` 拼成 ASR prompt，每次预览和最终识别都发送。
-- llama-server 收到非空 `prompt` 时会替换 Qwen3-ASR 的默认识别指令（`work/asr-engine-validation/llama-server-chat.cpp` 的 `convert_transcriptions_to_chatcmpl`）。同一段混合录音，无提示时为“script 某人 … B 谷”，有提示时为“Speakmore … GitHub”（`qwen17-context-mixed-response.json`）。说明识别侧提示有效，而且能修正文字反推读音做不到的跨语言错误。
+- llama-server 收到非空 `prompt` 时会替换 Qwen3-ASR 的默认识别指令（`work/asr-engine-validation/llama-server-chat.cpp` 的 `convert_transcriptions_to_chatcmpl`）。同一段混合录音，无提示时为“script 某人 … B 谷”，有提示时识别出了示例中的品牌名及 GitHub（`qwen17-context-mixed-response.json`）。说明识别侧提示有效，而且能修正文字反推读音做不到的跨语言错误。
 - 词典的 `pronunciation` 字段（界面显示为“发音（可选）”，100 字以内自由文本）没有被任何处理使用。
 - `correction_rules` 只作为提示词传给模型，从未被直接执行；关闭润色时不起作用。
 - `src-tauri/src/llm/local.rs` 在上下文分支（翻译、选中文字、非普通听写）中，`build_context_system_prompt` 已加入词典和替换规则，之后又各追加一次，属于重复注入。普通听写分支使用 `runtime/polish_prompt.txt` 加一行全量“术语参考”。
@@ -47,7 +47,7 @@ Uttervia 是个人使用的本地软件，处于初始阶段，可以接受少�
 
 每个词条由 `word` 和可选的 `pronunciation` 生成以下键：
 
-- **字面键**：`word` 转小写并去掉空白。如果 `pronunciation` 只含拉丁字母和空格，也生成一个字面键（例如 "open typeless" 得到 `opentypeless`）。
+- **字面键**：`word` 转小写并去掉空白。如果 `pronunciation` 只含拉丁字母和空格，也生成一个字面键（例如 "utter via" 得到 `uttervia`）。
 - **拼音键**：`word` 或 `pronunciation` 中含汉字时，把汉字逐字转成拼音，得到带调音节序列和无调音节序列。多音字只取默认读音，不枚举。
 
 读音转换使用一个拼音 crate（例如 `pinyin`，MIT）。添加依赖前确认版本发布时间和许可，并在 `THIRD_PARTY_NOTICES.md` 中补充。

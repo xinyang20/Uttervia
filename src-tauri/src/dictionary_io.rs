@@ -8,7 +8,8 @@ use std::fmt;
 
 pub const MAX_IMPORT_BYTES: usize = 1024 * 1024;
 pub const MAX_IMPORT_ROWS: usize = 10_000;
-const CSV_MARKER: &str = "# opentypeless_dictionary";
+const CSV_MARKER: &str = "# uttervia_dictionary";
+const LEGACY_CSV_MARKER: &str = "# opentypeless_dictionary";
 const CSV_HEADER: [&str; 6] = [
     "type",
     "word",
@@ -134,12 +135,15 @@ fn parse_csv(text: &str) -> Result<ParsedDictionaryImport, DictionaryImportError
         .map_err(|_| DictionaryImportError::InvalidStructure)?;
 
     let marked = first.len() == 2
-        && first.get(0).is_some_and(|value| value.trim() == CSV_MARKER)
+        && first
+            .get(0)
+            .is_some_and(|value| matches!(value.trim(), CSV_MARKER | LEGACY_CSV_MARKER))
         && first.get(1).is_some_and(|value| value.trim() == "1");
-    if first
-        .get(0)
-        .is_some_and(|value| value.trim().starts_with(CSV_MARKER))
-        && !marked
+    if first.get(0).is_some_and(|value| {
+        [CSV_MARKER, LEGACY_CSV_MARKER]
+            .iter()
+            .any(|marker| value.trim().starts_with(marker))
+    }) && !marked
     {
         return Err(DictionaryImportError::InvalidStructure);
     }
@@ -208,8 +212,10 @@ fn parse_json(text: &str) -> Result<ParsedDictionaryImport, DictionaryImportErro
         .as_object()
         .ok_or(DictionaryImportError::InvalidStructure)?;
     if let Some(format) = object.get("format") {
-        if format.as_str() != Some("opentypeless_dictionary")
-            || object.get("version").and_then(serde_json::Value::as_u64) != Some(1)
+        if !matches!(
+            format.as_str(),
+            Some("uttervia_dictionary" | "opentypeless_dictionary")
+        ) || object.get("version").and_then(serde_json::Value::as_u64) != Some(1)
         {
             return Err(DictionaryImportError::InvalidStructure);
         }
@@ -590,7 +596,7 @@ pub fn export_dictionary_json(
         })
         .collect::<Vec<_>>();
     serde_json::to_string_pretty(&serde_json::json!({
-        "format": "opentypeless_dictionary",
+        "format": "uttervia_dictionary",
         "version": 1,
         "dictionary": dictionary,
         "correctionRules": corrections,
@@ -665,7 +671,7 @@ mod tests {
             .unwrap()
             .as_nanos();
         let path = std::env::temp_dir().join(format!(
-            "opentypeless-dictionary-io-{name}-{}-{nonce}.sqlite",
+            "uttervia-dictionary-io-{name}-{}-{nonce}.sqlite",
             std::process::id()
         ));
         DictionaryStore::new(path).unwrap()
@@ -773,7 +779,7 @@ mod tests {
         }];
 
         let exported = export_dictionary_csv(&dictionary, &corrections).unwrap();
-        assert!(exported.starts_with("# opentypeless_dictionary,1"));
+        assert!(exported.starts_with("# uttervia_dictionary,1"));
         assert!(exported.contains("'  =HYPERLINK"));
         assert!(exported.contains("'+cmd"));
         assert!(exported.contains("'-danger"));
@@ -813,7 +819,7 @@ dictionary,'=literal,,,,true\n";
         .unwrap();
         let value: serde_json::Value = serde_json::from_str(&exported).unwrap();
 
-        assert_eq!(value["format"], "opentypeless_dictionary");
+        assert_eq!(value["format"], "uttervia_dictionary");
         assert_eq!(value["version"], 1);
         assert!(value.get("dictionary").is_some());
         assert!(value.get("correctionRules").is_some());

@@ -7,8 +7,8 @@ vi.mock('@tauri-apps/api/core', () => ({
   invoke: vi.fn(),
 }))
 
-vi.mock('../../lib/auth-client', () => ({
-  authClient: {
+vi.mock('../../lib/auth-client', () => {
+  const client = {
     getSession: vi.fn(),
     signIn: { email: vi.fn() },
     signUp: { email: vi.fn() },
@@ -16,10 +16,9 @@ vi.mock('../../lib/auth-client', () => ({
     listAccounts: vi.fn(),
     changePassword: vi.fn(),
     signOut: vi.fn(),
-  },
-  requestOpenTypelessPasswordReset: vi.fn(),
-  setOpenTypelessPassword: vi.fn(),
-}))
+  }
+  return { getAuthClient: () => client, requestPasswordReset: vi.fn(), setAccountPassword: vi.fn() }
+})
 
 vi.mock('../../lib/api', () => ({
   getSubscriptionStatus: vi.fn(),
@@ -30,8 +29,9 @@ vi.mock('../../components/toast-service', () => ({
 }))
 
 import { invoke } from '@tauri-apps/api/core'
-import { authClient } from '../../lib/auth-client'
-import { requestOpenTypelessPasswordReset, setOpenTypelessPassword } from '../../lib/auth-client'
+import { getAuthClient } from '../../lib/auth-client'
+const authClient = getAuthClient()
+import { requestPasswordReset, setAccountPassword } from '../../lib/auth-client'
 import { getSubscriptionStatus } from '../../lib/api'
 import {
   loadSessionToken,
@@ -96,8 +96,8 @@ describe('authStore', () => {
     vi.mocked(authClient.listAccounts).mockResolvedValue({ data: [], error: null } as never)
     vi.mocked(authClient.changePassword).mockResolvedValue({ data: null, error: null } as never)
     vi.mocked(authClient.signOut).mockResolvedValue(undefined as never)
-    vi.mocked(requestOpenTypelessPasswordReset).mockResolvedValue(undefined)
-    vi.mocked(setOpenTypelessPassword).mockResolvedValue(undefined)
+    vi.mocked(requestPasswordReset).mockResolvedValue(undefined)
+    vi.mocked(setAccountPassword).mockResolvedValue(undefined)
     vi.mocked(getSubscriptionStatus).mockResolvedValue({
       plan: 'pro',
       source: 'creem',
@@ -138,7 +138,7 @@ describe('authStore', () => {
   describe('email verification callback', () => {
     it('passes a desktop callback URL when signing up', async () => {
       await getState().signUp('test@example.com', 'password123', 'Test', {
-        verificationCallbackURL: 'https://www.opentypeless.com/auth/callback?from=desktop',
+        verificationCallbackURL: 'https://service.example.test/auth/callback?from=desktop',
       })
 
       expect(authClient.signUp.email).toHaveBeenCalledWith(
@@ -146,7 +146,7 @@ describe('authStore', () => {
           email: 'test@example.com',
           password: 'password123',
           name: 'Test',
-          callbackURL: 'https://www.opentypeless.com/auth/callback?from=desktop',
+          callbackURL: 'https://service.example.test/auth/callback?from=desktop',
         },
         expect.any(Object),
       )
@@ -161,12 +161,12 @@ describe('authStore', () => {
       } as never)
 
       await getState().signIn('test@example.com', 'password123', {
-        verificationCallbackURL: 'https://www.opentypeless.com/auth/callback?from=desktop',
+        verificationCallbackURL: 'https://service.example.test/auth/callback?from=desktop',
       })
 
       expect(authClient.sendVerificationEmail).toHaveBeenCalledWith({
         email: 'test@example.com',
-        callbackURL: 'https://www.opentypeless.com/auth/callback?from=desktop',
+        callbackURL: 'https://service.example.test/auth/callback?from=desktop',
       })
       expect(getState().emailVerificationPending).toBe(true)
     })
@@ -175,12 +175,12 @@ describe('authStore', () => {
       useAuthStore.setState({ pendingEmail: 'test@example.com' })
 
       await getState().resendVerification({
-        verificationCallbackURL: 'https://www.opentypeless.com/auth/callback?from=desktop',
+        verificationCallbackURL: 'https://service.example.test/auth/callback?from=desktop',
       })
 
       expect(authClient.sendVerificationEmail).toHaveBeenCalledWith({
         email: 'test@example.com',
-        callbackURL: 'https://www.opentypeless.com/auth/callback?from=desktop',
+        callbackURL: 'https://service.example.test/auth/callback?from=desktop',
       })
     })
   })
@@ -501,7 +501,7 @@ describe('authStore', () => {
     it('requests a reset through the canonical wrapper', async () => {
       await getState().requestPasswordReset('person@example.com', 'zh')
 
-      expect(requestOpenTypelessPasswordReset).toHaveBeenCalledWith('person@example.com', 'zh')
+      expect(requestPasswordReset).toHaveBeenCalledWith('person@example.com', 'zh')
     })
 
     it('maps OAuth-only accounts to no credential capability', async () => {
@@ -567,7 +567,7 @@ describe('authStore', () => {
 
       await getState().changePassword(null, 'new-password')
 
-      expect(setOpenTypelessPassword).toHaveBeenCalledWith('new-password')
+      expect(setAccountPassword).toHaveBeenCalledWith('new-password')
       expect(authClient.changePassword).not.toHaveBeenCalled()
       expect(await loadSessionToken()).toBe('existing-token')
       expect(localStorage.getItem('session_token')).toBeNull()
@@ -590,7 +590,7 @@ describe('authStore', () => {
       )
 
       expect(authClient.sendVerificationEmail).not.toHaveBeenCalled()
-      expect(setOpenTypelessPassword).not.toHaveBeenCalled()
+      expect(setAccountPassword).not.toHaveBeenCalled()
       expect(getState().emailVerificationPending).toBe(true)
     })
   })

@@ -14,13 +14,10 @@ export const UI_LANGUAGES = [
 
 export const APP_NAME = 'Uttervia'
 export const APP_VERSION = '0.0.1'
-export const CLIENT_VERSION_HEADER = 'X-OpenTypeless-Version'
+export const CLIENT_VERSION_HEADER = 'X-Uttervia-Version'
 export const APP_VERSION_HEADER_VALUE = APP_VERSION.replace(/^v/i, '')
-export const APP_REPO_URL = 'https://github.com/xinyang20/Uttervia'
-export const APP_LICENSE_URL = 'https://github.com/xinyang20/Uttervia/blob/main/LICENSE'
-// Cloud API base URL — defaults to www.opentypeless.com but can be overridden via VITE_API_BASE_URL env var.
-// All core features (BYOK mode) work without any cloud connection.
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'https://www.opentypeless.com'
+// A managed service is available only in a build configured by its operator.
+export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '')
 
 export const FREE_PLAN = {
   sttMinutes: 15,

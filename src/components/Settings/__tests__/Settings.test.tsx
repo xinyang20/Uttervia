@@ -723,7 +723,7 @@ describe('Settings tab 切换', () => {
   it('点击 About 后显示版本信息区域', () => {
     renderSettings()
     clickSidebarItem('settings.about')
-    expect(screen.getByText('settings.openSource')).toBeDefined()
+    expect(screen.getByText('settings.thirdPartyNotices')).toBeDefined()
   })
 
   it('可以在多个 tab 之间来回切换', () => {

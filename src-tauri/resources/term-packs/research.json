@@ -4,7 +4,7 @@
   "version": 1,
   "name": "科研基础",
   "description": "研究方法、统计术语、学术数据库、工具与组织，不含研究者人名",
-  "source": "人工整理常见术语名称与中英文写法，参考官方目录：https://www.itl.nist.gov/div898/handbook/；https://www.ncbi.nlm.nih.gov/guide/all/；https://www.equator-network.org/reporting-guidelines/；https://docs.scipy.org/doc/scipy/reference/stats.html。整理日期：2026-10-31。仅包含名称，不包含网页正文、图片或商标图形；CC0 仅用于本词表的整理，不代表上游软件或名称的其他权利。",
+  "source": "人工整理常见术语名称与中英文写法。名称与拼写核对见 https://www.itl.nist.gov/div898/handbook/；https://www.ncbi.nlm.nih.gov/guide/all/；https://www.equator-network.org/reporting-guidelines/；https://docs.scipy.org/doc/scipy/reference/stats.html。整理日期：2026-10-31。仅包含名称，不包含网页正文、图片或商标图形；CC0 仅用于本词表的整理，不代表上游软件或名称的其他权利。",
   "license": "CC0-1.0",
   "terms": [
     {
