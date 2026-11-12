@@ -3,6 +3,13 @@
     "name": "Uttervia",
     "tagline": "AI-Spracheingabe"
   },
+  "writingSetup": {
+    "hint": "Wenn Sie erstmals die lokale Textüberarbeitung aktivieren oder eine lokale Frage stellen, lädt Uttervia die fehlenden Komponenten (ca. 150 MB) und das Textmodell (4,37 GB) herunter. Anschließend funktionieren beide Funktionen offline.",
+    "preparing": "Lokale Textüberarbeitung und Fragen werden vorbereitet…",
+    "ready": "Textüberarbeitung und Fragen sind offline verfügbar.",
+    "failed": "Die lokale Textverarbeitung konnte nicht eingerichtet werden.",
+    "retry": "Erneut versuchen"
+  },
   "glass": {
     "label": "Selector transparency",
     "system": "Use system setting",

@@ -14,6 +14,7 @@ import {
 import { FormField } from './shared/FormField'
 import { OptionsSection } from '../OptionsSection'
 import { ModelDownload } from '../ModelDownload'
+import { WritingRuntimeNotice } from '../WritingRuntimeNotice'
 
 const controlClass =
   'w-full px-3 py-2.5 border border-border rounded-[8px] bg-bg-elevated text-[13px] text-text-primary outline-none'
@@ -37,12 +38,9 @@ export function LocalModelsPane() {
   const savedConfig = useAppStore((state) => state.savedConfig)
   const updateConfig = useAppStore((state) => state.updateConfig)
   const models = config.local_models ?? DEFAULT_LOCAL_MODELS
-  const [downloadKind, setDownloadKind] = useState<'speech' | 'writing' | null>(null)
+  const [downloadKind, setDownloadKind] = useState<'speech' | 'writing'>('speech')
   const [downloading, setDownloading] = useState(false)
-  const writing =
-    downloadKind === null
-      ? Boolean(models.asr_model_path) && !models.polish_model_dir
-      : downloadKind === 'writing'
+  const writing = downloadKind === 'writing'
   const [entries, setEntries] = useState<LocalModelEntry[]>([])
   const [scanned, setScanned] = useState(false)
   const [status, setStatus] = useState<LocalModelsStatus>({ asr: emptyStatus, polish: emptyStatus })
@@ -114,7 +112,7 @@ export function LocalModelsPane() {
     setPending('load')
     setError(null)
     try {
-      setStatus(await loadLocalModels())
+      setStatus(await loadLocalModels(downloadKind))
     } catch (reason) {
       showError(reason)
       await refreshStatus().catch(() => {})
@@ -168,6 +166,7 @@ export function LocalModelsPane() {
         </label>
       </fieldset>
       <ModelDownload writing={writing} onBusy={setDownloading} />
+      {writing && <WritingRuntimeNotice watch={pending === 'load'} showReady />}
       <div className="space-y-3">
         <div className="flex flex-wrap gap-2">
           <button
@@ -175,11 +174,7 @@ export function LocalModelsPane() {
             onClick={() => {
               void load()
             }}
-            disabled={
-              pending !== null ||
-              modelDraftDirty ||
-              (!models.asr_model_path && !models.polish_model_dir)
-            }
+            disabled={pending !== null || modelDraftDirty || (!writing && !models.asr_model_path)}
             className={`${buttonClass} flex items-center gap-2`}
           >
             {pending === 'load' && <Loader2 size={14} className="animate-spin" />}

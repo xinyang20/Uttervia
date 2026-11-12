@@ -3,6 +3,13 @@
     "name": "Uttervia",
     "tagline": "Entrada de voz con IA"
   },
+  "writingSetup": {
+    "hint": "La primera vez que actives la edición local o hagas una pregunta local, Uttervia descargará los componentes que falten (unos 150 MB) y el modelo de texto (4,37 GB). Después podrás usar ambas funciones sin conexión.",
+    "preparing": "Preparando la edición local y las preguntas…",
+    "ready": "La edición y las preguntas ya están disponibles sin conexión.",
+    "failed": "No se pudo completar la preparación.",
+    "retry": "Reintentar"
+  },
   "glass": {
     "label": "Selector transparency",
     "system": "Use system setting",

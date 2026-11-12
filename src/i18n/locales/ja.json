@@ -3,6 +3,13 @@
     "name": "Uttervia",
     "tagline": "AI音声入力"
   },
+  "writingSetup": {
+    "hint": "ローカルでの文章整理を初めて有効にするか、初めてローカルで質問すると、Uttervia が不足している実行コンポーネント（約 150 MB）と文章モデル（4.37 GB）をダウンロードします。準備後はどちらもオフラインで使用できます。",
+    "preparing": "ローカルの文章整理と質問を準備中…",
+    "ready": "文章整理と質問をオフラインで使用できます。",
+    "failed": "文章整理と質問の準備を完了できませんでした。",
+    "retry": "再試行"
+  },
   "glass": {
     "label": "Selector transparency",
     "system": "Use system setting",

@@ -208,6 +208,7 @@ export interface TranslationConfig {
 
 export interface LocalModelsConfig {
   download_source?: 'hugging-face' | 'hf-mirror' | 'modelscope'
+  download_dir?: string
   last_download_id?: string
   root_dir: string
   asr_model_path: string

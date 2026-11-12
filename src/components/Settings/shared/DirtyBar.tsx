@@ -10,6 +10,7 @@ import {
   setAutoStart,
 } from '../../../lib/tauri'
 import { toast } from '../../toast-service'
+import { prepareWritingRuntime } from '../../../lib/writingRuntime'
 
 type SaveResult = 'idle' | 'success' | 'error'
 
@@ -46,6 +47,12 @@ export function DirtyBar() {
         autoStartApplied = true
       }
       await updateConfig(config)
+      if (
+        config.llm_provider === 'local-model' &&
+        config.polish_enabled &&
+        (savedConfig?.llm_provider !== 'local-model' || !savedConfig.polish_enabled)
+      )
+        void prepareWritingRuntime()
       await refreshHotkeyRegistrationError()
       setSavedConfig(config)
       setSaveResult('success')

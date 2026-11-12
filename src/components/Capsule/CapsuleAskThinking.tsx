@@ -1,9 +1,11 @@
 import { useTranslation } from 'react-i18next'
 import { MessageCircle } from 'lucide-react'
 import { CapsuleWorkIndicator } from './CapsuleWorkIndicator'
+import { useWritingRuntimeStatus } from '../../hooks/useWritingRuntimeStatus'
 
 export function CapsuleAskThinking() {
   const { t } = useTranslation()
+  const runtime = useWritingRuntimeStatus(true)
 
   return (
     <div className="relative z-10 flex h-9 items-center gap-2 px-3">
@@ -11,7 +13,8 @@ export function CapsuleAskThinking() {
       <span className="whitespace-nowrap text-[11px] font-medium text-white">{t('ask.title')}</span>
       <CapsuleWorkIndicator tone="thinking" />
       <p className="min-w-0 flex-1 truncate text-[11px] leading-snug text-white/90">
-        {t('ask.thinking')}
+        {runtime.state === 'preparing' ? t('writingSetup.preparing') : t('ask.thinking')}
+        {runtime.percent !== undefined && ` · ${runtime.percent}%`}
       </p>
     </div>
   )

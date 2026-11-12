@@ -3,6 +3,13 @@
     "name": "Uttervia",
     "tagline": "Input vocale AI"
   },
+  "writingSetup": {
+    "hint": "Al primo utilizzo della revisione locale o delle domande locali, Uttervia scarica i componenti mancanti (circa 150 MB) e il modello di testo (4,37 GB). Poi puoi usare entrambe le funzioni offline.",
+    "preparing": "Preparazione della revisione locale e delle domande…",
+    "ready": "Revisione e domande disponibili offline.",
+    "failed": "Impossibile completare la preparazione.",
+    "retry": "Riprova"
+  },
   "glass": {
     "label": "Selector transparency",
     "system": "Use system setting",

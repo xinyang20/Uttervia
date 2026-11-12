@@ -48,7 +48,11 @@ export function ModelDownload({
       .then(([nextInfo, nextStatus]) => {
         if (!active) return
         setInfo(nextInfo)
-        setDirectory(nextStatus.directory || nextInfo.directory)
+        setDirectory(
+          useAppStore.getState().config.local_models?.download_dir ||
+            nextStatus.directory ||
+            nextInfo.directory,
+        )
         setStatus(nextStatus)
         if (nextStatus.source) setSource(nextStatus.source)
       })
@@ -87,6 +91,7 @@ export function ModelDownload({
   useEffect(() => {
     if (
       status?.state !== 'complete' ||
+      status.automatic ||
       (!status.model && !status.polishDirectory) ||
       applied.current === status.id
     )
@@ -98,6 +103,7 @@ export function ModelDownload({
       local_models: {
         ...(store.config.local_models ?? DEFAULT_LOCAL_MODELS),
         last_download_id: status.id,
+        download_dir: status.directory,
         root_dir: status.directory,
         ...(status.model
           ? {
@@ -144,8 +150,8 @@ export function ModelDownload({
       <p className="text-[12px] text-text-secondary leading-relaxed">
         {writing
           ? text(
-              '本机文字整理和提问需要下载约 4.37 GB。',
-              'Download about 4.37 GB for on-device writing and questions.',
+              '首次使用时会自动准备约 150 MB 的运行组件和约 4.37 GB 的文字模型。也可在这里提前下载模型。',
+              'First use automatically prepares about 150 MB of components and a 4.37 GB writing model. You can download the model here ahead of time.',
             )
           : text(
               '本机中英文听写需要下载约 2.52 GB。下载完成后即可离线使用。',
@@ -221,7 +227,7 @@ export function ModelDownload({
           {error}
         </p>
       )}
-      {info && !info.engineReady && (
+      {!writing && info && !info.engineReady && (
         <p className="text-[12px] text-error">
           {text(
             '当前安装缺少本地识别引擎；下载权重后仍需准备运行时。可以先使用 Apple Speech。',
@@ -265,7 +271,14 @@ export function ModelDownload({
           <input
             value={directory}
             disabled={busy}
-            onChange={(e) => setDirectory(e.target.value)}
+            onChange={(e) => {
+              const value = e.target.value
+              setDirectory(value)
+              const store = useAppStore.getState()
+              store.updateConfig({
+                local_models: { ...store.config.local_models, download_dir: value },
+              })
+            }}
             className={control}
             placeholder={text('正在读取默认目录…', 'Reading default directory…')}
           />

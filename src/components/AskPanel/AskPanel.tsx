@@ -9,6 +9,8 @@ import {
   takePendingAskMessage,
 } from '../../lib/tauri'
 import type { AskDictationResult, AskDictationStartResult } from '../../lib/tauri'
+import { WritingRuntimeNotice } from '../WritingRuntimeNotice'
+import { useAppStore } from '../../stores/appStore'
 
 interface AskPanelProps {
   embedded?: boolean
@@ -36,6 +38,7 @@ function safeUnlisten(unlisten: () => void) {
 
 export function AskPanel({ embedded = false, showHeader = true, title = 'Ask' }: AskPanelProps) {
   const { t } = useTranslation()
+  const local = useAppStore((s) => (s.savedConfig ?? s.config).llm_provider === 'local-model')
   const [result, setResult] = useState<AskResultPayload | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -416,6 +419,7 @@ export function AskPanel({ embedded = false, showHeader = true, title = 'Ask' }:
           className="flex max-h-[calc(100vh-24px)] w-full flex-col overflow-hidden rounded-[18px] border border-border/80 bg-bg-primary/95 shadow-[0_4px_14px_rgba(15,23,42,0.08)] backdrop-blur"
         >
           <div className="flex min-h-0 flex-col gap-2.5 p-3">
+            {local && (loading || error) && <WritingRuntimeNotice watch={loading} />}
             {!resultText && (
               <div className="flex items-center justify-between gap-2 px-1">
                 <div className="flex min-w-0 items-center gap-2">
@@ -484,6 +488,7 @@ export function AskPanel({ embedded = false, showHeader = true, title = 'Ask' }:
 
       <div className={`${embedded ? 'p-3' : 'flex-1 min-h-0 p-3'} flex flex-col gap-3`}>
         {voiceButton}
+        {local && <WritingRuntimeNotice watch={loading} showHint={!loading && !resultText} />}
 
         <p className="text-[11px] text-text-tertiary -mt-1">
           {recordingContextLabel ?? t('ask.voiceQuestionDesc')}

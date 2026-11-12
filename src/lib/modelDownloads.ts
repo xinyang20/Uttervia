@@ -16,6 +16,8 @@ export interface DownloadStatus {
   directory: string
   source?: DownloadSource
   message?: string
+  writing?: boolean
+  automatic?: boolean
   polishDirectory?: string
   model?: LocalModelEntry
 }

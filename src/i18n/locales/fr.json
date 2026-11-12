@@ -3,6 +3,13 @@
     "name": "Uttervia",
     "tagline": "Saisie vocale IA"
   },
+  "writingSetup": {
+    "hint": "Lors de la première activation de la révision locale ou de votre première question en local, Uttervia télécharge les composants manquants (environ 150 Mo) et le modèle de texte (4,37 Go). Les deux fonctions sont ensuite disponibles hors ligne.",
+    "preparing": "Préparation de la révision locale et des questions…",
+    "ready": "La révision et les questions sont disponibles hors ligne.",
+    "failed": "La préparation des fonctions de texte a échoué.",
+    "retry": "Réessayer"
+  },
   "glass": {
     "label": "Selector transparency",
     "system": "Use system setting",

@@ -3,6 +3,13 @@
     "name": "Uttervia",
     "tagline": "AI Voice Input"
   },
+  "writingSetup": {
+    "hint": "When you enable local cleanup or ask your first local question, Uttervia downloads any missing components (about 150 MB) and the writing model (4.37 GB). After setup, both features work offline.",
+    "preparing": "Preparing local writing and questions…",
+    "ready": "Ready for offline writing and questions.",
+    "failed": "Couldn’t finish setting up local writing and questions.",
+    "retry": "Retry setup"
+  },
   "glass": {
     "label": "Selector transparency",
     "system": "Use system setting",

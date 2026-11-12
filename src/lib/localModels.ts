@@ -26,8 +26,12 @@ export function getLocalModelStatus(): Promise<LocalModelsStatus> {
   return invoke('get_local_model_status')
 }
 
-export function loadLocalModels(speechOnly = false): Promise<LocalModelsStatus> {
-  return speechOnly ? invoke('load_local_models', { speechOnly }) : invoke('load_local_models')
+export function loadLocalModels(
+  kind: 'all' | 'speech' | 'writing' = 'all',
+): Promise<LocalModelsStatus> {
+  if (kind === 'speech') return invoke('load_local_models', { speechOnly: true })
+  if (kind === 'writing') return invoke('load_local_models', { writingOnly: true })
+  return invoke('load_local_models')
 }
 
 export function unloadLocalModels(): Promise<void> {

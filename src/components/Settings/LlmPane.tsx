@@ -27,6 +27,7 @@ import { ContextAdaptationApps } from './ContextAdaptationApps'
 import { TranslationTargets } from './TranslationTargets'
 import { AppStyleMappingDialog } from './AppStyleMappingDialog'
 import { ManageAppMappingsDialog } from './ManageAppMappingsDialog'
+import { WritingRuntimeNotice } from '../WritingRuntimeNotice'
 
 export function LlmPane() {
   const config = useAppStore((s) => s.config)
@@ -282,7 +283,8 @@ export function LlmPane() {
 
       {isLocalModel && (
         <div className="space-y-2 text-[13px] text-text-secondary">
-          <p>{t('settings.localModelProviderHint')}</p>
+          <p>{t('writingSetup.hint')}</p>
+          <WritingRuntimeNotice showReady />
           <button
             type="button"
             onClick={() => {

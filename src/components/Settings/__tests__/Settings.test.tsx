@@ -82,6 +82,12 @@ vi.mock('react-i18next', async (importOriginal) => {
   }
 })
 
+import { prepareWritingRuntime } from '../../../lib/writingRuntime'
+vi.mock('../../../lib/writingRuntime', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../lib/writingRuntime')>()),
+  prepareWritingRuntime: vi.fn(),
+}))
+
 // ─── Mock Tauri plugins / lib/tauri ──────────────────────────────────────────
 vi.mock('../../../lib/tauri', () => ({
   getConfig: vi.fn().mockResolvedValue(null),
@@ -1289,6 +1295,7 @@ describe('LlmPane models 缓存：已有缓存时跳过 fetch', () => {
 // ─────────────────────────────────────────────────────────────────────────────
 describe('DirtyBar 行为', () => {
   beforeEach(() => {
+    vi.mocked(prepareWritingRuntime).mockClear()
     resetStore()
     seedSavedConfig()
     vi.mocked(updateConfig).mockReset()
@@ -1305,6 +1312,25 @@ describe('DirtyBar 行为', () => {
   it('初始状态下 DirtyBar 不显示', () => {
     renderSettings()
     expect(screen.queryByText('Unsaved changes')).toBeNull()
+  })
+
+  it.each([
+    ['local-model', true, 1],
+    ['local-model', false, 0],
+    ['openai', true, 0],
+  ] as const)('only prepares saved local cleanup (%s, %s)', async (provider, enabled, calls) => {
+    renderSettings()
+    act(() =>
+      useAppStore.getState().updateConfig({
+        theme: 'dark',
+        llm_provider: provider,
+        polish_enabled: enabled,
+      }),
+    )
+    expect(prepareWritingRuntime).not.toHaveBeenCalled()
+    fireEvent.click(await screen.findByText('Save'))
+    await waitFor(() => expect(screen.queryByText('Unsaved changes')).toBeNull())
+    expect(prepareWritingRuntime).toHaveBeenCalledTimes(calls)
   })
 
   it('修改 config 后 DirtyBar 出现', async () => {

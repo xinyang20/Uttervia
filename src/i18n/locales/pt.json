@@ -3,6 +3,13 @@
     "name": "Uttervia",
     "tagline": "Entrada de Voz com IA"
   },
+  "writingSetup": {
+    "hint": "Ao ativar a revisão local ou fazer a primeira pergunta local, o Uttervia baixa os componentes necessários (cerca de 150 MB) e o modelo de texto (4,37 GB). Depois, os dois recursos funcionam offline.",
+    "preparing": "Preparando a revisão local e as perguntas…",
+    "ready": "A revisão e as perguntas estão disponíveis offline.",
+    "failed": "Não foi possível concluir a preparação.",
+    "retry": "Tentar novamente"
+  },
   "glass": {
     "label": "Selector transparency",
     "system": "Use system setting",

@@ -3,6 +3,13 @@
     "name": "Uttervia",
     "tagline": "AI 음성 입력"
   },
+  "writingSetup": {
+    "hint": "로컬 글 다듬기를 처음 켜거나 처음으로 로컬 질문을 하면 Uttervia가 필요한 구성 요소(약 150 MB)와 텍스트 모델(4.37 GB)을 다운로드합니다. 준비가 끝나면 두 기능 모두 오프라인으로 사용할 수 있습니다.",
+    "preparing": "로컬 글 다듬기 및 질문 기능을 준비하는 중…",
+    "ready": "글 다듬기와 질문을 오프라인으로 사용할 수 있습니다.",
+    "failed": "글 다듬기 및 질문 기능을 준비하지 못했습니다.",
+    "retry": "다시 시도"
+  },
   "glass": {
     "label": "Selector transparency",
     "system": "Use system setting",

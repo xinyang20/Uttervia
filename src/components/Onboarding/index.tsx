@@ -51,7 +51,7 @@ export function Onboarding() {
       setConfig(saved)
       setSavedConfig(saved)
       if (saved.stt_provider === 'local-model') {
-        const status = await loadLocalModels(true)
+        const status = await loadLocalModels('speech')
         if (status.asr.state !== 'ready')
           throw new Error(
             status.asr.message || text('识别模型尚未就绪', 'Speech model is not ready'),

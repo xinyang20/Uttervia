@@ -16,6 +16,7 @@ vi.mock('../../ModelDownload', () => ({
     <span>{writing ? 'writing download' : 'speech download'}</span>
   ),
 }))
+vi.mock('../../WritingRuntimeNotice', () => ({ WritingRuntimeNotice: () => null }))
 
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ i18n: { language: 'en' } }) }))
 vi.mock('../../../lib/tauri', () => ({ getConfig: vi.fn() }))
@@ -106,9 +107,18 @@ describe('LocalModelsPane', () => {
     })
     render(<LocalModelsPane />)
     fireEvent.click(screen.getByRole('button', { name: 'Load models' }))
-    await waitFor(() => expect(loadLocalModels).toHaveBeenCalled())
+    await waitFor(() => expect(loadLocalModels).toHaveBeenCalledWith('speech'))
     expect(screen.queryByLabelText('API key')).not.toBeInTheDocument()
     expect(screen.queryByText('Use from other apps')).not.toBeInTheDocument()
+  })
+
+  it('allows writing preparation with no downloaded models and keeps speech separate', async () => {
+    vi.mocked(loadLocalModels).mockResolvedValue(unloaded)
+    render(<LocalModelsPane />)
+    expect(screen.getByRole('button', { name: 'Load models' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('radio', { name: 'Writing and questions' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Load models' }))
+    await waitFor(() => expect(loadLocalModels).toHaveBeenCalledWith('writing'))
   })
 
   it('does not report an unloaded runtime as ready when the command rejects', async () => {

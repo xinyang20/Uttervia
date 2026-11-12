@@ -150,7 +150,7 @@ describe('Uttervia onboarding', () => {
     render(<Onboarding />)
     fireEvent.click(screen.getByRole('button', { name: 'Next' }))
     await waitFor(() => expect(mockStore.setOnboardingCompleted).toHaveBeenCalledWith(true))
-    expect(loadLocalModels).toHaveBeenCalled()
+    expect(loadLocalModels).toHaveBeenCalledWith('speech')
     expect(saveOnboardingCompleted).toHaveBeenCalled()
   })
 })
