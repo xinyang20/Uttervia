@@ -3556,7 +3556,7 @@ impl PipelineHandle {
             }
         };
 
-        let llm_endpoint = if config.polish_enabled {
+        let llm_endpoint = if config.polish_enabled && config.llm_provider != "local-model" {
             if config.llm_provider == "cloud" {
                 let base = crate::api_base_url();
                 Some((format!("{}/api/proxy/llm", base), true))

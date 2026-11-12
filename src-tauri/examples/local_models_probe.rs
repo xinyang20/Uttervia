@@ -9,20 +9,26 @@ use uttervia_lib::{
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<String> = std::env::args().collect();
-    if !(args.len() == 4 || (args.len() == 5 && args[4] == "--replay")) {
+    if !(args.len() == 4
+        || (args.len() == 5 && matches!(args[4].as_str(), "--replay" | "--prepare-writing")))
+    {
         return Err(
-            "Usage: local_models_probe CONFIG.json AUDIO.wav APP_OR_PROJECT_DIR [--replay]".into(),
+            "Usage: local_models_probe CONFIG.json AUDIO.wav APP_OR_PROJECT_DIR [--replay|--prepare-writing]".into(),
         );
     }
     let config: LocalModelsConfig = serde_json::from_slice(&std::fs::read(&args[1])?)?;
     let root = PathBuf::from(&args[3]);
     let resources = root.join("Contents/Resources");
     let scratch = tempfile::tempdir()?;
-    let models = if resources.join("runtime/bin/uv").is_file() {
+    // Use the same isolated app-data folder for a cold install and an offline restart.
+    let app_data = std::env::var_os("UTTERVIA_PROBE_DATA")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| scratch.path().to_owned());
+    let models = if resources.join("runtime/worker.py").is_file() {
         LocalModels::new(
             resources.join("runtime"),
             resources.join("engines"),
-            scratch.path().to_owned(),
+            app_data,
         )
     } else {
         LocalModels::new(
@@ -32,7 +38,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         )
     };
     models.configure(config.clone());
-    let result = if args.len() == 5 {
+    let result = if args.get(4).is_some_and(|v| v == "--prepare-writing") {
+        models
+            .prepare_writing_runtime()
+            .await
+            .map(|_| println!("{}", json!(models.writing_status())))
+    } else if args.len() == 5 {
         let wav = std::fs::read(&args[2])?;
         replay(&models, &wav_pcm(&wav)?)
             .await
@@ -83,7 +94,7 @@ async fn run(models: &LocalModels, config: &LocalModelsConfig, audio: &str) -> R
     }
     println!(
         "{}",
-        json!({"asr_engine":config.asr_engine,"asr_ms":asr_ms,"polish_ms":polish_ms,"streaming":stream})
+        json!({"asr_engine":config.asr_engine,"asr_ms":asr_ms,"polish_ms":polish_ms,"polished":polished,"streamed_answer":chat["text"],"streaming":stream})
     );
     Ok(())
 }

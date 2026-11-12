@@ -1,8 +1,10 @@
 //! App-owned inference processes. Model files are opened in place and never copied.
+mod writing_runtime;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::sync::{Arc, Mutex, Weak};
 use std::time::Duration;
+pub use writing_runtime::WritingRuntimeStatus;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -13,6 +15,7 @@ use tokio::process::{Child, ChildStdin, ChildStdout, Command};
 #[serde(default)]
 pub struct LocalModelsConfig {
     pub download_source: String,
+    pub download_dir: String,
     pub last_download_id: String,
     pub root_dir: String,
     pub asr_model_path: String,
@@ -26,6 +29,7 @@ impl Default for LocalModelsConfig {
     fn default() -> Self {
         Self {
             download_source: "hugging-face".into(),
+            download_dir: String::new(),
             last_download_id: String::new(),
             root_dir: String::new(),
             asr_model_path: String::new(),
@@ -91,6 +95,8 @@ struct PolishProcess {
 }
 
 struct Inner {
+    downloads: crate::model_downloads::ModelDownloads,
+    writing: writing_runtime::WritingRuntime,
     config: Mutex<LocalModelsConfig>,
     status: Mutex<LocalModelStatus>,
     asr: tokio::sync::Mutex<Option<AsrProcess>>,
@@ -107,6 +113,8 @@ pub struct LocalModels(Arc<Inner>);
 impl LocalModels {
     pub fn new(runtime_dir: PathBuf, engine_dir: PathBuf, log_dir: PathBuf) -> Self {
         Self(Arc::new(Inner {
+            downloads: Default::default(),
+            writing: writing_runtime::WritingRuntime::new(&runtime_dir, &log_dir),
             config: Mutex::new(LocalModelsConfig::default()),
             status: Mutex::new(LocalModelStatus::default()),
             asr: tokio::sync::Mutex::new(None),
@@ -125,7 +133,10 @@ impl LocalModels {
         let project = executable
             .ancestors()
             .find(|p| p.join("runtime/worker.py").is_file());
-        let (runtime, engines) = if resource.join("runtime/bin/uv").is_file() {
+        let packaged = executable
+            .parent()
+            .is_some_and(|p| p.ends_with("Contents/MacOS"));
+        let (runtime, engines) = if packaged || resource.join("runtime/worker.py").is_file() {
             (resource.join("runtime"), resource.join("engines"))
         } else {
             match project {
@@ -135,6 +146,10 @@ impl LocalModels {
         };
         let logs = app.path().app_data_dir().map_err(|e| e.to_string())?;
         Ok(Self::new(runtime, engines, logs))
+    }
+
+    pub fn downloads(&self) -> crate::model_downloads::ModelDownloads {
+        self.0.downloads.clone()
     }
 
     pub fn configure(&self, config: LocalModelsConfig) {
@@ -458,7 +473,12 @@ impl LocalModels {
     }
 
     pub async fn ensure_polish(&self) -> Result<(), String> {
-        let config = self.config();
+        let mut config = self.config();
+        config.polish_model_dir = self
+            .prepare_writing(&config)
+            .await?
+            .to_string_lossy()
+            .into();
         let mut process = self.0.polish.lock().await;
         if let Some(current) = process.as_mut() {
             if current.model_path == config.polish_model_dir
@@ -496,37 +516,6 @@ impl LocalModels {
         }
     }
 
-    pub(crate) fn python_command(&self, script: &str) -> Result<Command, String> {
-        let root = &self.0.runtime_dir;
-        let bundled = root.join("bin/uv");
-        let mut command = if bundled.is_file() {
-            let interpreter = root.join("python/bin/python3.12");
-            let mut command = Command::new(bundled);
-            command
-                .args(["run", "--locked", "--offline", "--no-sync", "--project"])
-                .arg(root)
-                .arg("--python")
-                .arg(&interpreter)
-                .arg(interpreter)
-                .env("UV_PROJECT_ENVIRONMENT", root.join("python"))
-                .env("UV_PYTHON_DOWNLOADS", "never");
-            command
-        } else {
-            let mut command =
-                Command::new(find_uv().ok_or("找不到本机运行组件，请重新安装 Uttervia")?);
-            command
-                .args(["run", "--locked", "--offline", "--project"])
-                .arg(root)
-                .arg("python");
-            command
-        };
-        command
-            .arg(root.join(script))
-            .env("PYTHONDONTWRITEBYTECODE", "1")
-            .env("UV_CACHE_DIR", self.0.log_dir.join("uv-cache"));
-        Ok(command)
-    }
-
     async fn spawn_polish(&self, config: &LocalModelsConfig) -> Result<PolishProcess, String> {
         if !Path::new(&config.polish_model_dir)
             .join("config.json")
@@ -534,11 +523,11 @@ impl LocalModels {
         {
             return Err("请在“设置 → 本地模型”下载文字模型，或选择已有的 Gemma 模型目录".into());
         }
-        let mut command = self.python_command("worker.py")?;
+        let mut command = self.0.writing.offline_command()?;
         command
+            .arg(self.0.runtime_dir.join("worker.py"))
             .env("HF_HUB_OFFLINE", "1")
             .env("TRANSFORMERS_OFFLINE", "1")
-            .env("UV_CACHE_DIR", self.0.log_dir.join("uv-cache"))
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(self.log_file("local-polish.log")?)

@@ -1,5 +1,5 @@
-//! Explicit, app-owned Qwen downloads. Existing model directories remain read-only.
-use crate::local_models::{LocalModelEntry, LocalModels};
+//! App-managed speech and writing model downloads. Existing model directories remain read-only.
+use crate::local_models::{LocalModelEntry, LocalModels, LocalModelsConfig};
 use futures_util::StreamExt;
 use serde::{Deserialize, Serialize};
 use std::{
@@ -73,6 +73,8 @@ pub struct DownloadStatus {
     pub file: String,
     pub directory: String,
     pub source: Option<DownloadSource>,
+    pub writing: bool,
+    pub automatic: bool,
     pub message: Option<String>,
     pub model: Option<LocalModelEntry>,
     pub polish_directory: Option<String>,
@@ -80,7 +82,7 @@ pub struct DownloadStatus {
 #[derive(Default)]
 struct Inner {
     status: Mutex<DownloadStatus>,
-    running: AtomicBool,
+    job: Arc<tokio::sync::Mutex<()>>,
     cancel: AtomicBool,
 }
 #[derive(Clone, Default)]
@@ -213,20 +215,37 @@ pub async fn start_model_download(
     writing: Option<bool>,
     downloads: tauri::State<'_, ModelDownloads>,
 ) -> Result<DownloadStatus, String> {
-    let writing = writing.unwrap_or(false);
+    let config_dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    let root = owned_directory(Path::new(&directory), &config_dir)?;
+    let guard = downloads
+        .0
+        .job
+        .clone()
+        .try_lock_owned()
+        .map_err(|_| "已有模型正在下载")?;
+    let (initial, _) = start_download(
+        &downloads,
+        root,
+        source,
+        writing.unwrap_or(false),
+        false,
+        guard,
+    );
+    Ok(initial)
+}
+
+fn start_download(
+    downloads: &ModelDownloads,
+    root: PathBuf,
+    source: DownloadSource,
+    writing: bool,
+    automatic: bool,
+    guard: tokio::sync::OwnedMutexGuard<()>,
+) -> (
+    DownloadStatus,
+    tokio::task::JoinHandle<Result<PathBuf, String>>,
+) {
     let files = if writing { &FILES[2..] } else { &FILES[..2] };
-    if downloads.0.running.swap(true, Ordering::SeqCst) {
-        return Err("已有模型正在下载".into());
-    }
-    let config_dir = app.path().app_data_dir().map_err(|e| e.to_string());
-    let root = config_dir.and_then(|config| owned_directory(Path::new(&directory), &config));
-    let root = match root {
-        Ok(root) => root,
-        Err(error) => {
-            downloads.0.running.store(false, Ordering::SeqCst);
-            return Err(error);
-        }
-    };
     downloads.0.cancel.store(false, Ordering::SeqCst);
     downloads.update(|status| {
         *status = DownloadStatus {
@@ -235,12 +254,15 @@ pub async fn start_model_download(
             total: files.iter().map(|(_, size)| size).sum(),
             directory: root.to_string_lossy().into(),
             source: Some(source),
+            writing,
+            automatic,
             ..Default::default()
         }
     });
     let initial = downloads.status();
-    let manager = downloads.inner().clone();
-    tauri::async_runtime::spawn(async move {
+    let manager = downloads.clone();
+    let job = tokio::spawn(async move {
+        let _guard = guard;
         let existing = root.join(FOLDER);
         let result = if files
             .iter()
@@ -257,7 +279,7 @@ pub async fn start_model_download(
             )
             .await
         };
-        manager.update(|status| match result {
+        manager.update(|status| match &result {
             Ok(directory) => {
                 status.state = "complete".into();
                 status.downloaded = status.total;
@@ -265,7 +287,7 @@ pub async fn start_model_download(
                     status.polish_directory =
                         Some(directory.join(GEMMA_FOLDER).to_string_lossy().into());
                 } else {
-                    status.model = Some(model_entry(&directory));
+                    status.model = Some(model_entry(directory));
                 }
             }
             Err(error) => {
@@ -275,12 +297,128 @@ pub async fn start_model_download(
                     "error"
                 }
                 .into();
-                status.message = Some(error);
+                status.message = Some(error.clone());
             }
         });
-        manager.0.running.store(false, Ordering::SeqCst);
+        result
     });
-    Ok(initial)
+    (initial, job)
+}
+
+fn has_writing_model(directory: &Path) -> bool {
+    fn usable_weight(path: &Path) -> bool {
+        let Ok(mut file) = std::fs::File::open(path) else {
+            return false;
+        };
+        let mut bytes = [0; 8];
+        if file.read_exact(&mut bytes).is_err() {
+            return false;
+        }
+        let header_len = u64::from_le_bytes(bytes);
+        (1..=16 * 1024 * 1024).contains(&header_len)
+            && file
+                .metadata()
+                .is_ok_and(|m| m.is_file() && m.len() > header_len + 8)
+    }
+    if !directory.is_absolute()
+        || !directory.join("config.json").is_file()
+        || !(directory.join("tokenizer.json").is_file()
+            || directory.join("tokenizer.model").is_file())
+    {
+        return false;
+    }
+    if usable_weight(&directory.join("model.safetensors")) {
+        return true;
+    }
+    // User-selected MLX models can split parameters across several files.
+    let index = std::fs::File::open(directory.join("model.safetensors.index.json"))
+        .ok()
+        .and_then(|file| serde_json::from_reader::<_, serde_json::Value>(file).ok());
+    index
+        .as_ref()
+        .and_then(|v| v["weight_map"].as_object())
+        .is_some_and(|map| {
+            let shards: std::collections::HashSet<_> =
+                map.values().filter_map(|v| v.as_str()).collect();
+            !shards.is_empty()
+                && shards.iter().all(|name| {
+                    Path::new(name).file_name().and_then(|n| n.to_str()) == Some(*name)
+                        && usable_weight(&directory.join(name))
+                })
+        })
+}
+
+pub(crate) fn available_writing_model(
+    config: &LocalModelsConfig,
+    app_data: &Path,
+) -> Option<PathBuf> {
+    let selected = PathBuf::from(&config.polish_model_dir);
+    if has_writing_model(&selected) {
+        return Some(selected);
+    }
+    [
+        PathBuf::from(&config.download_dir),
+        PathBuf::from(&config.root_dir),
+        app_data.join("models"),
+    ]
+    .into_iter()
+    .filter(|root| root.is_absolute())
+    .flat_map(|root| {
+        [
+            root.join("writing").join(GEMMA_FOLDER),
+            root.join(FOLDER).join(GEMMA_FOLDER),
+            root.join(GEMMA_FOLDER),
+        ]
+    })
+    .find(|directory| has_writing_model(directory))
+}
+
+impl ModelDownloads {
+    pub(crate) async fn ensure_writing_model(
+        &self,
+        config: &LocalModelsConfig,
+        app_data: &Path,
+    ) -> Result<PathBuf, String> {
+        if let Some(path) = available_writing_model(config, app_data) {
+            return Ok(path);
+        }
+
+        // A download started in Settings may be ahead of us, including speech-only downloads.
+        let pending = self.status();
+        let guard = self.0.job.clone().lock_owned().await;
+        if let Some(path) = available_writing_model(config, app_data) {
+            return Ok(path);
+        }
+        let finished = self.status();
+        if pending.state == "downloading" && pending.writing && pending.id == finished.id {
+            if let Some(path) = finished
+                .polish_directory
+                .map(PathBuf::from)
+                .filter(|p| has_writing_model(p))
+            {
+                return Ok(path);
+            }
+            if let Some(error) = finished.message {
+                return Err(error);
+            }
+        }
+
+        let source = match config.download_source.as_str() {
+            "hf-mirror" => DownloadSource::HfMirror,
+            "modelscope" => DownloadSource::Modelscope,
+            _ => DownloadSource::HuggingFace,
+        };
+        let target = if config.download_dir.trim().is_empty() {
+            app_data.join("models")
+        } else {
+            PathBuf::from(config.download_dir.trim())
+        };
+        let root = owned_directory(&target, app_data)?;
+        let (_, job) = start_download(self, root, source, true, true, guard);
+        job.await
+            .map_err(|e| e.to_string())?
+            .map(|directory| directory.join(GEMMA_FOLDER))
+    }
 }
 
 async fn download(
@@ -532,6 +670,62 @@ async fn download_into(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn create_writing_model(dir: &Path) {
+        std::fs::create_dir_all(dir).unwrap();
+        std::fs::write(dir.join("config.json"), "{}").unwrap();
+        std::fs::write(dir.join("tokenizer.json"), "{}").unwrap();
+        let mut weights = 2_u64.to_le_bytes().to_vec();
+        weights.extend_from_slice(b"{}x");
+        std::fs::write(dir.join("model.safetensors"), weights).unwrap();
+    }
+
+    #[tokio::test]
+    async fn selected_writing_model_is_used_offline_without_managing_its_directory() {
+        let data = tempfile::tempdir().unwrap();
+        let user_models = tempfile::tempdir().unwrap();
+        create_writing_model(user_models.path());
+        let config = LocalModelsConfig {
+            polish_model_dir: user_models.path().to_string_lossy().into(),
+            ..Default::default()
+        };
+        let manager = ModelDownloads::default();
+        assert_eq!(
+            manager
+                .ensure_writing_model(&config, data.path())
+                .await
+                .unwrap(),
+            user_models.path()
+        );
+        assert!(manager.status().id.is_empty());
+        assert!(!data.path().join("models").exists());
+        std::fs::write(user_models.path().join("model.safetensors"), b"").unwrap();
+        assert!(available_writing_model(&config, data.path()).is_none());
+    }
+
+    #[tokio::test]
+    async fn first_use_waits_for_active_job_and_rechecks_model_destination() {
+        let data = tempfile::tempdir().unwrap();
+        let downloads = tempfile::tempdir().unwrap();
+        let manager = ModelDownloads::default();
+        let guard = manager.0.job.clone().lock_owned().await;
+        let config = LocalModelsConfig {
+            download_dir: downloads.path().to_string_lossy().into(),
+            ..Default::default()
+        };
+        let pending = manager.ensure_writing_model(&config, data.path());
+        tokio::pin!(pending);
+        assert!(
+            tokio::time::timeout(Duration::from_millis(10), &mut pending)
+                .await
+                .is_err()
+        );
+        let model = downloads.path().join("writing").join(GEMMA_FOLDER);
+        create_writing_model(&model);
+        drop(guard);
+        assert_eq!(pending.await.unwrap(), model);
+        assert!(manager.status().id.is_empty());
+    }
     #[test]
     fn source_urls_use_the_verified_repository_and_separate_hosts() {
         assert!(DownloadSource::HuggingFace

@@ -301,6 +301,9 @@ pub async fn update_config(
     };
 
     let patch = config_patch_between(&previous, &config);
+    if let Some(models) = app.try_state::<crate::local_models::LocalModels>() {
+        models.configure(config.local_models.clone());
+    }
     update_runtime_caches(&cache, &ask_cache, &role_cache, &close_tray_cache, &config);
     emit_config_patch(&app, &patch);
     if patch.get("ui_language").is_some() || patch.get("capsule_auto_hide").is_some() {

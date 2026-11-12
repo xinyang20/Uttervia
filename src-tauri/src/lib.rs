@@ -4,6 +4,7 @@ pub mod audio;
 pub mod cloud_request;
 pub mod commands;
 pub mod credentials;
+mod data_import;
 pub mod dictation_text;
 pub mod dictionary_io;
 pub mod error;
@@ -920,7 +921,7 @@ pub fn run() {
 
             let local_models =
                 local_models::LocalModels::discover(&app_handle).map_err(anyhow::Error::msg)?;
-            commands::local_models::finish_data_import(&data_dir, &local_models);
+            commands::local_models::finish_data_import(&data_dir);
             // Initialize stores
             let config_manager = storage::ConfigManager::new(app_handle.clone());
             let history_store = storage::HistoryStore::new(db_path.clone())
@@ -954,8 +955,9 @@ pub fn run() {
             // Load initial config to get hotkey
             sync_auto_start_preference(&app_handle, &config_manager, &mut initial_config);
             app.manage(config_manager);
+            local_models.configure(initial_config.local_models.clone());
+            app.manage(local_models.downloads());
             app.manage(local_models);
-            app.manage(model_downloads::ModelDownloads::default());
             app.manage(history_store);
             app.manage(dictionary_store);
             app.manage(term_packs::TermPacks::new(data_dir.join("term-packs"))?);
@@ -1201,6 +1203,8 @@ pub fn run() {
             model_downloads::cancel_model_download,
             commands::local_models::scan_local_models,
             commands::local_models::get_local_model_status,
+            commands::local_models::get_writing_runtime_status,
+            commands::local_models::prepare_writing_runtime,
             commands::local_models::load_local_models,
             commands::local_models::unload_local_models,
             start_recording,

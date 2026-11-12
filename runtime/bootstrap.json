@@ -1,0 +1,7 @@
+{
+  "uvVersion": "0.13.7",
+  "url": "https://files.pythonhosted.org/packages/40/a5/8756c38ace102fa13fd4e653e8bc40e1f65924f1c0a0d23350339dac97e5/uv-0.13.7-py3-none-macosx_11_0_arm64.whl",
+  "sha256": "f91a229093163eefca89ea1b220a221d64c3beade05d03519a6584d1797a5a5f",
+  "executablePath": "uv-0.13.7.data/scripts/uv",
+  "pythonVersion": "3.12.13"
+}
