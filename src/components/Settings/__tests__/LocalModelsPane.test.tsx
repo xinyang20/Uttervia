@@ -11,7 +11,11 @@ import {
   type LocalModelsStatus,
 } from '../../../lib/localModels'
 
-vi.mock('../../ModelDownload', () => ({ ModelDownload: () => null }))
+vi.mock('../../ModelDownload', () => ({
+  ModelDownload: ({ writing }: { writing: boolean }) => (
+    <span>{writing ? 'writing download' : 'speech download'}</span>
+  ),
+}))
 
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ i18n: { language: 'en' } }) }))
 vi.mock('../../../lib/tauri', () => ({ getConfig: vi.fn() }))
@@ -41,6 +45,15 @@ beforeEach(() => {
 afterEach(() => cleanup())
 
 describe('LocalModelsPane', () => {
+  it('allows an Apple Speech user to prepare only the writing model', () => {
+    useAppStore
+      .getState()
+      .updateConfig({ stt_provider: 'apple-speech', local_models: { ...DEFAULT_LOCAL_MODELS } })
+    render(<LocalModelsPane />)
+    expect(screen.getByText('speech download')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('radio', { name: 'Writing and questions' }))
+    expect(screen.getByText('writing download')).toBeInTheDocument()
+  })
   it('scans the configured directory, prefers Qwen 1.7B, and requires saving before loading', async () => {
     vi.mocked(scanLocalModels).mockResolvedValue([
       {
@@ -59,6 +72,9 @@ describe('LocalModelsPane', () => {
       { name: 'Gemma4 E2B', kind: 'gemma', path: '/models/gemma' },
     ])
     render(<LocalModelsPane />)
+    expect(screen.queryByRole('button', { name: 'Scan directory' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Existing models and paths' }))
+    expect(screen.getByLabelText('Custom speech engine (optional)')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Scan directory' }))
     await waitFor(() => expect(scanLocalModels).toHaveBeenCalledWith('/models'))
     await waitFor(() =>
@@ -78,43 +94,21 @@ describe('LocalModelsPane', () => {
     expect(useAppStore.getState().config.local_models.asr_projector_path).toBe('')
   })
 
-  it('shows actual load failures and refreshes the generated key without saving other drafts', async () => {
+  it('loads the models without exposing a service address or keys', async () => {
     const config = {
       ...useAppStore.getState().config,
-      local_models: {
-        ...DEFAULT_LOCAL_MODELS,
-        asr_model_path: '/models/fun.gguf',
-        asr_engine: 'fun-asr-nano' as const,
-        polish_model_dir: '/other/gemma',
-      },
+      local_models: { ...DEFAULT_LOCAL_MODELS, asr_model_path: '/speech' },
     }
-    useAppStore.setState({ config: { ...config, auto_start: true }, savedConfig: config })
+    useAppStore.setState({ config, savedConfig: config })
     vi.mocked(loadLocalModels).mockResolvedValue({
-      asr: {
-        state: 'error',
-        modelPath: '/models/fun.gguf',
-        message: 'Fun-ASR-Nano is not supported by this runtime',
-      },
-      polish: { state: 'ready', modelPath: '/other/gemma' },
-      api: { url: 'http://127.0.0.1:8765/v1', running: true },
-    })
-    vi.mocked(getConfig).mockResolvedValue({
-      ...config,
-      local_models: { ...config.local_models, api_key: 'generated-test-key' },
+      asr: { state: 'ready', modelPath: '/speech' },
+      polish: { state: 'unloaded', modelPath: '' },
     })
     render(<LocalModelsPane />)
     fireEvent.click(screen.getByRole('button', { name: 'Load models' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Fun-ASR-Nano is not supported by this runtime',
-    )
-    await waitFor(() => expect(screen.getByLabelText('API key')).toHaveValue('generated-test-key'))
-    expect(useAppStore.getState().config.auto_start).toBe(true)
-    expect(useAppStore.getState().savedConfig?.auto_start).toBe(false)
-    expect(useAppStore.getState().savedConfig?.local_models.api_key).toBe('generated-test-key')
-    expect(screen.getByText('http://127.0.0.1:8765/v1')).toBeInTheDocument()
-    expect(screen.getByLabelText('API key')).toHaveAttribute('type', 'password')
-    fireEvent.click(screen.getByRole('button', { name: 'Show' }))
-    expect(screen.getByLabelText('API key')).toHaveAttribute('type', 'text')
+    await waitFor(() => expect(loadLocalModels).toHaveBeenCalled())
+    expect(screen.queryByLabelText('API key')).not.toBeInTheDocument()
+    expect(screen.queryByText('Use from other apps')).not.toBeInTheDocument()
   })
 
   it('does not report an unloaded runtime as ready when the command rejects', async () => {

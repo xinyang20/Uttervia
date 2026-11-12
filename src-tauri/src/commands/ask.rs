@@ -761,6 +761,7 @@ fn append_final_transcript(transcript: &Arc<Mutex<String>>, text: &str) -> Strin
 }
 
 async fn answer_question(
+    app: &tauri::AppHandle,
     config: &storage::AppConfig,
     client: &reqwest::Client,
     token_store: &SessionTokenStore,
@@ -769,6 +770,25 @@ async fn answer_question(
     operation_id: Option<&str>,
     voice_intent: &VoiceIntent,
 ) -> Result<String, AppError> {
+    if config.llm_provider == "local-model" {
+        let question = validate_ask_question(question).map_err(AppError::Config)?;
+        let selection = selected_text.and_then(sanitize_selected_text_for_ask);
+        let messages = ask_messages_from_sanitized(&question, selection.as_ref());
+        let models = app
+            .state::<crate::local_models::LocalModels>()
+            .inner()
+            .clone();
+        models.configure(config.local_models.clone());
+        let response = models
+            .chat(json!(messages), ASK_OUTPUT_TOKEN_LIMIT as u32, 0.2, None)
+            .await
+            .map_err(AppError::Config)?;
+        if response["finish_reason"] == "length" {
+            return Err(AppError::Config("本机回答达到长度上限，请缩短问题".into()));
+        }
+        return validate_ask_answer(response["text"].as_str().unwrap_or_default())
+            .map_err(AppError::Config);
+    }
     let llm_api_key = if config.llm_provider == "cloud" {
         String::new()
     } else {
@@ -991,6 +1011,7 @@ pub async fn ask_anything(
     );
 
     match answer_question(
+        &app,
         &config,
         &client,
         &token_store,
@@ -1509,6 +1530,7 @@ pub async fn stop_ask_dictation(
         }
 
         let answer = answer_question(
+            &app,
             &config,
             &client,
             &token_store,

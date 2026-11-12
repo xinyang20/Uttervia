@@ -131,7 +131,6 @@ pub async fn create_provider_for_app(
         let models = crate::commands::local_models::configure_models(app)
             .await
             .map_err(AppError::Config)?;
-        models.start_api().await.map_err(AppError::Config)?;
         let entries = app
             .state::<crate::storage::DictionaryStore>()
             .list()

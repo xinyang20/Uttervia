@@ -210,8 +210,11 @@ pub async fn start_model_download(
     app: tauri::AppHandle,
     directory: String,
     source: DownloadSource,
+    writing: Option<bool>,
     downloads: tauri::State<'_, ModelDownloads>,
 ) -> Result<DownloadStatus, String> {
+    let writing = writing.unwrap_or(false);
+    let files = if writing { &FILES[2..] } else { &FILES[..2] };
     if downloads.0.running.swap(true, Ordering::SeqCst) {
         return Err("已有模型正在下载".into());
     }
@@ -229,7 +232,7 @@ pub async fn start_model_download(
         *status = DownloadStatus {
             id: uuid::Uuid::new_v4().to_string(),
             state: "downloading".into(),
-            total: FILES.iter().map(|(_, size)| size).sum(),
+            total: files.iter().map(|(_, size)| size).sum(),
             directory: root.to_string_lossy().into(),
             source: Some(source),
             ..Default::default()
@@ -238,18 +241,32 @@ pub async fn start_model_download(
     let initial = downloads.status();
     let manager = downloads.inner().clone();
     tauri::async_runtime::spawn(async move {
-        let result = download(&manager, &root, source).await;
+        let existing = root.join(FOLDER);
+        let result = if files
+            .iter()
+            .all(|(name, size)| valid_model_file(&existing.join(name), *size))
+        {
+            Ok(existing)
+        } else {
+            download(
+                &manager,
+                &root,
+                source,
+                files,
+                if writing { "writing" } else { FOLDER },
+            )
+            .await
+        };
         manager.update(|status| match result {
-            Ok(model) => {
+            Ok(directory) => {
                 status.state = "complete".into();
                 status.downloaded = status.total;
-                status.polish_directory = Some(
-                    root.join(FOLDER)
-                        .join(GEMMA_FOLDER)
-                        .to_string_lossy()
-                        .into(),
-                );
-                status.model = Some(model);
+                if writing {
+                    status.polish_directory =
+                        Some(directory.join(GEMMA_FOLDER).to_string_lossy().into());
+                } else {
+                    status.model = Some(model_entry(&directory));
+                }
             }
             Err(error) => {
                 status.state = if manager.0.cancel.load(Ordering::SeqCst) {
@@ -270,16 +287,19 @@ async fn download(
     manager: &ModelDownloads,
     root: &Path,
     source: DownloadSource,
-) -> Result<LocalModelEntry, String> {
+    files: &[(&str, u64)],
+    folder: &str,
+) -> Result<PathBuf, String> {
     let client = reqwest::Client::builder()
         .https_only(true)
         .connect_timeout(Duration::from_secs(20))
         .build()
         .map_err(|e| e.to_string())?;
-    let urls: Vec<String> = FILES.iter().map(|(name, _)| source.url(name)).collect();
-    download_files(manager, root, source, &client, FILES, &urls).await
+    let urls: Vec<String> = files.iter().map(|(name, _)| source.url(name)).collect();
+    download_into(manager, root, source, &client, files, &urls, folder).await
 }
 
+#[cfg(test)]
 async fn download_files(
     manager: &ModelDownloads,
     root: &Path,
@@ -288,7 +308,21 @@ async fn download_files(
     files: &[(&str, u64)],
     urls: &[String],
 ) -> Result<LocalModelEntry, String> {
-    let final_dir = root.join(FOLDER);
+    download_into(manager, root, source, client, files, urls, FOLDER)
+        .await
+        .map(|dir| model_entry(&dir))
+}
+
+async fn download_into(
+    manager: &ModelDownloads,
+    root: &Path,
+    source: DownloadSource,
+    client: &reqwest::Client,
+    files: &[(&str, u64)],
+    urls: &[String],
+    folder: &str,
+) -> Result<PathBuf, String> {
+    let final_dir = root.join(folder);
     if final_dir.exists() {
         if std::fs::symlink_metadata(&final_dir)
             .map_err(|e| e.to_string())?
@@ -301,14 +335,14 @@ async fn download_files(
             .iter()
             .all(|(file, size)| valid_model_file(&final_dir.join(file), *size))
         {
-            return Ok(model_entry(&final_dir));
+            return Ok(final_dir);
         }
         return Err(
             "目标目录已存在但模型不完整，请选择新的保存目录或手动检查已有文件；不会覆盖它们".into(),
         );
     }
     // A hidden staging directory is never returned by the model scanner.
-    let staging = root.join(format!(".{FOLDER}.download"));
+    let staging = root.join(format!(".{folder}.download"));
     if let Ok(meta) = std::fs::symlink_metadata(&staging) {
         if !meta.is_dir() {
             return Err("下载临时目录被其他文件或符号链接占用".into());
@@ -337,41 +371,96 @@ async fn download_files(
             return Err(format!("临时目录中 {name} 不完整，请移除该文件后重试"));
         }
         let partial = staging.join(format!("{name}.part"));
-        // Delete only our fixed-name unfinished file; never follow a symlink.
-        if tokio::fs::symlink_metadata(&partial).await.is_ok() {
-            tokio::fs::remove_file(&partial)
+        let tag_file = partial.with_extension("etag");
+        let offset = match tokio::fs::symlink_metadata(&partial).await {
+            Ok(meta) if !meta.is_file() => return Err("下载临时文件不是普通文件".into()),
+            Ok(meta) => meta.len(),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => 0,
+            Err(e) => return Err(e.to_string()),
+        };
+        if offset == expected && valid_model_file(&partial, expected) {
+            tokio::fs::rename(&partial, &target)
+                .await
+                .map_err(|e| e.to_string())?;
+            completed += expected;
+            continue;
+        }
+        if std::fs::symlink_metadata(&tag_file).is_ok_and(|meta| !meta.is_file()) {
+            return Err("下载版本信息不是普通文件".into());
+        }
+        let tag = tokio::fs::read_to_string(&tag_file)
+            .await
+            .unwrap_or_default();
+        let resume = offset > 0 && offset < expected && tag.starts_with('"') && tag.ends_with('"');
+        let mut request = client.get(&urls[index]);
+        if resume {
+            request = request
+                .header("Range", format!("bytes={offset}-"))
+                .header("If-Range", &tag);
+        }
+        let response = tokio::time::timeout(Duration::from_secs(30), request.send())
+            .await
+            .map_err(|_| "连接下载源超时，请重试或换源")?
+            .map_err(|e| format!("连接下载源失败：{e}"))?;
+        if !response.status().is_success() {
+            return Err(format!("下载源返回 HTTP {}", response.status()));
+        }
+        let mut received = 0;
+        if response.status() == reqwest::StatusCode::PARTIAL_CONTENT {
+            let expected_range = format!(
+                "bytes {}-{}/{}",
+                if resume { offset } else { 0 },
+                expected - 1,
+                expected
+            );
+            if response
+                .headers()
+                .get("Content-Range")
+                .and_then(|v| v.to_str().ok())
+                != Some(expected_range.as_str())
+                || (resume
+                    && response
+                        .headers()
+                        .get("ETag")
+                        .and_then(|v| v.to_str().ok())
+                        .is_some_and(|v| v != tag))
+            {
+                return Err("下载源返回的续传范围或文件版本不一致".into());
+            }
+            if resume {
+                received = offset;
+            }
+        }
+        if response
+            .content_length()
+            .is_some_and(|size| size != expected - received)
+        {
+            return Err("下载源文件大小与已核验版本不一致".into());
+        }
+        let mut options = tokio::fs::OpenOptions::new();
+        options.write(true).create(true);
+        #[cfg(unix)]
+        options.custom_flags(libc::O_NOFOLLOW);
+        if received == 0 {
+            options.truncate(true);
+        } else {
+            options.append(true);
+        }
+        let mut output = options.open(&partial).await.map_err(|e| e.to_string())?;
+        if let Some(etag) = response.headers().get("ETag").and_then(|v| v.to_str().ok()) {
+            tokio::fs::write(&tag_file, etag)
+                .await
+                .map_err(|e| e.to_string())?;
+        } else if received == 0 && tag_file.is_file() {
+            tokio::fs::remove_file(&tag_file)
                 .await
                 .map_err(|e| e.to_string())?;
         }
         manager.update(|s| {
             s.file = name.into();
-            s.downloaded = completed;
+            s.downloaded = completed + received;
         });
-        let response =
-            tokio::time::timeout(Duration::from_secs(30), client.get(&urls[index]).send())
-                .await
-                .map_err(|_| "连接下载源超时，请重试或换源")?
-                .map_err(|e| format!("连接下载源失败：{e}"))?;
-        if !response.status().is_success() {
-            return Err(format!(
-                "下载源返回 HTTP {}，请重试或选择其他来源",
-                response.status()
-            ));
-        }
-        if response
-            .content_length()
-            .is_some_and(|size| size != expected)
-        {
-            return Err("下载源文件大小与已核验版本不一致，已停止下载".into());
-        }
-        let mut output = tokio::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&partial)
-            .await
-            .map_err(|e| format!("无法写入模型目录：{e}"))?;
         let mut stream = response.bytes_stream();
-        let mut received = 0;
         let mut progress = Instant::now();
         loop {
             manager.cancelled()?;
@@ -410,6 +499,11 @@ async fn download_files(
         tokio::fs::rename(&partial, &target)
             .await
             .map_err(|e| e.to_string())?;
+        if tag_file.exists() {
+            tokio::fs::remove_file(tag_file)
+                .await
+                .map_err(|e| e.to_string())?;
+        }
         completed += expected;
     }
     manager.cancelled()?;
@@ -432,7 +526,7 @@ async fn download_files(
     tokio::fs::rename(&staging, &final_dir)
         .await
         .map_err(|e| format!("无法完成模型保存：{e}"))?;
-    Ok(model_entry(&final_dir))
+    Ok(final_dir)
 }
 
 #[cfg(test)]
@@ -478,7 +572,9 @@ mod tests {
         assert!(download(
             &ModelDownloads::default(),
             &root,
-            DownloadSource::HuggingFace
+            DownloadSource::HuggingFace,
+            FILES,
+            FOLDER
         )
         .await
         .unwrap_err()
@@ -585,6 +681,59 @@ mod tests {
         assert_eq!(calls.load(Ordering::SeqCst), 1);
         server.abort();
         std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[tokio::test]
+    async fn resumes_only_at_validated_offsets_and_restarts_on_full_response() {
+        use axum::{
+            http::{HeaderMap, StatusCode},
+            routing::get,
+            Router,
+        };
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let router = Router::new().route("/{mode}", get(|axum::extract::Path(mode): axum::extract::Path<String>, headers: HeaderMap| async move {
+            assert_eq!(headers["range"], "bytes=4-");
+            assert_eq!(headers["if-range"], "\"v1\"");
+            match mode.as_str() {
+                "resume" => (StatusCode::PARTIAL_CONTENT, [("content-range", "bytes 4-7/8"), ("etag", "\"v1\"")], "DATA"),
+                "wrong" => (StatusCode::PARTIAL_CONTENT, [("content-range", "bytes 5-7/8"), ("etag", "\"v1\"")], "BAD"),
+                _ => (StatusCode::OK, [("accept-ranges", "bytes"), ("etag", "\"v2\"")], "GGUFNEXT"),
+            }
+        }));
+        let server = tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
+        for mode in ["resume", "wrong", "replace"] {
+            let root = tempfile::tempdir().unwrap();
+            let staging = root.path().join(".recommended.download");
+            std::fs::create_dir(&staging).unwrap();
+            std::fs::write(staging.join("sample.gguf.part"), b"GGUF").unwrap();
+            std::fs::write(staging.join("sample.gguf.etag"), b"\"v1\"").unwrap();
+            let result = download_into(
+                &ModelDownloads::default(),
+                root.path(),
+                DownloadSource::HuggingFace,
+                &reqwest::Client::new(),
+                &[("sample.gguf", 8)],
+                &[format!("http://{address}/{mode}")],
+                "recommended",
+            )
+            .await;
+            if mode == "wrong" {
+                assert!(result.is_err());
+                assert!(!root.path().join("recommended").exists());
+            } else {
+                let contents = std::fs::read(result.unwrap().join("sample.gguf")).unwrap();
+                assert_eq!(
+                    contents,
+                    if mode == "resume" {
+                        b"GGUFDATA"
+                    } else {
+                        b"GGUFNEXT"
+                    }
+                );
+            }
+        }
+        server.abort();
     }
 
     #[tokio::test]

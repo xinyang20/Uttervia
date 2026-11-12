@@ -4,8 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::storage::AppConfig;
 
-// Keep the legacy vault namespace so existing provider keys remain available after rebranding.
-const SERVICE_NAME: &str = "Speakmore";
+const SERVICE_NAME: &str = "Uttervia";
 const API_KEY_ACCOUNT_SUFFIX: &str = "api_key";
 const STORED_CREDENTIAL_VERSION: u8 = 1;
 const CLOUD_SESSION_NAMESPACE: &str = "session";
@@ -304,6 +303,12 @@ pub fn resolve_stt_config_secret<V: CredentialSecretReader>(
     vault: &V,
 ) -> Result<String> {
     let provider = stt_credential_provider(config);
+    if matches!(
+        provider,
+        "local-model" | crate::stt::config::APPLE_SPEECH_PROVIDER
+    ) {
+        return Ok(String::new());
+    }
     let legacy_secret = if provider == crate::stt::config::CUSTOM_WHISPER_PROVIDER {
         &config.stt_custom_api_key
     } else {
@@ -317,6 +322,9 @@ pub fn resolve_llm_config_secret<V: CredentialSecretReader>(
     config: &AppConfig,
     vault: &V,
 ) -> Result<String> {
+    if config.llm_provider == "local-model" {
+        return Ok(String::new());
+    }
     resolve_config_secret(&config.llm_api_key, "llm", &config.llm_provider, vault)
 }
 
@@ -578,6 +586,23 @@ mod tests {
 
         assert_eq!(decoded.value, "legacy-secret");
         assert_eq!(decoded.updated_at, None);
+    }
+
+    #[test]
+    fn local_providers_do_not_read_the_keychain() {
+        struct NoAccess;
+        impl CredentialSecretReader for NoAccess {
+            fn get_secret(&self, _: &str, _: &str) -> Result<Option<String>> {
+                panic!("local dictation must not access credentials")
+            }
+        }
+        let config = AppConfig {
+            stt_provider: "local-model".into(),
+            llm_provider: "local-model".into(),
+            ..Default::default()
+        };
+        assert_eq!(resolve_stt_config_secret(&config, &NoAccess).unwrap(), "");
+        assert_eq!(resolve_llm_config_secret(&config, &NoAccess).unwrap(), "");
     }
 
     #[test]

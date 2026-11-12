@@ -2,7 +2,7 @@
 
 ## Uttervia integration and assets
 
-Uttervia is derived from OpenTypeless, Copyright (c) 2025 OpenTypeless Contributors, under the MIT license preserved in LICENSE. Uttervia modifies the interface, local inference, onboarding, downloads, delivery behavior and statistics. The original authors do not endorse these modifications.
+OpenTypeless components — Copyright (c) 2025 OpenTypeless Contributors. The original MIT copyright and permission notice is reproduced in LICENSE.
 
 The inherited third-party app-logo bitmaps have been removed. App categories now use lucide-react icons; its ISC license and the MIT notice for inherited Feather icons are included in licenses/DEPENDENCIES.txt. Uttervia uses its own geometric waveform SVG and system fonts, without bundling third-party brand artwork or font files.
 
@@ -23,15 +23,15 @@ The distinct mlx-community/gemma-4-e2b-it-4bit repository currently declares a d
 
 ## Optional local inference engines
 
-Uttervia starts these engines from the project runtime directory. Their original license files remain beside the downloaded executables. Model weights are not copied, converted, or included in the application; their own licenses remain separate from these engine licenses.
+The Apple Silicon application includes these engines in `Contents/Resources/engines/`. Their original licenses accompany the executables. The bundled uv binary includes its MIT and Apache-2.0 licenses in `Contents/Resources/runtime/bin/`. The managed CPython distribution and installed Python packages retain their licenses under `Contents/Resources/runtime/python/`. Model weights are downloaded separately.
 
-- llama.cpp b11887, copyright 2023–2026 The ggml authors, MIT: https://github.com/ggml-org/llama.cpp/releases/tag/b11887 . Runtime license: `work/runtime/llama/LICENSE`.
-- audio.cpp v0.9.2-drama3-base-small, copyright 2026 ShugoAI LLC, Apache-2.0: https://github.com/0xShug0/audio.cpp/releases/tag/v0.9.2-drama3-base-small . Runtime license: `work/runtime/audio/LICENSE`.
-- MLX LM 0.32.2, copyright Apple Inc., MIT: https://github.com/ml-explore/mlx-lm . Installed by uv with its license in the project virtual environment.
+- llama.cpp b11887, copyright 2023–2026 The ggml authors, MIT: https://github.com/ggml-org/llama.cpp/releases/tag/b11887 . Runtime license: `Contents/Resources/engines/llama/LICENSE`.
+- audio.cpp v0.9.2-drama3-base-small, copyright 2026 ShugoAI LLC, Apache-2.0: https://github.com/0xShug0/audio.cpp/releases/tag/v0.9.2-drama3-base-small . Runtime license: `Contents/Resources/engines/audio/LICENSE`.
+- MLX LM 0.32.2, copyright Apple Inc., MIT: https://github.com/ml-explore/mlx-lm . The distribution license accompanies the bundled Python package.
 
 The downloaded Fun-ASR-Nano single-file GGUF uses the FunASR Model Open Source License Agreement v1.1, independently of audio.cpp's Apache-2.0 license. Qwen3-ASR and Gemma model files remain in the directory selected by the user.
 
-OpenTypeless includes the following components for managed-cloud Ogg/Opus audio. The Opus codec is built statically into the desktop application; end users do not need to install a system codec. Building the desktop application requires Rust 1.82 or newer and CMake 3.16 or newer.
+Uttervia includes the following components for managed-cloud Ogg/Opus audio. The Opus codec is built statically into the desktop application; end users do not need to install a system codec. Building the desktop application requires Rust 1.82 or newer and CMake 3.16 or newer.
 
 ## opusic-c 1.6.1
 

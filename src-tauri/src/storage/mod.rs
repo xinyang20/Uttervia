@@ -1373,31 +1373,7 @@ impl HistoryStore {
     pub fn new(db_path: PathBuf) -> Result<Self> {
         let conn = Connection::open(&db_path)?;
         conn.execute_batch("PRAGMA journal_mode=WAL;")?;
-        conn.execute_batch(
-            "CREATE TABLE IF NOT EXISTS history (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                created_at TEXT NOT NULL,
-                app_name TEXT NOT NULL DEFAULT '',
-                app_type TEXT NOT NULL DEFAULT '',
-                context_profile_id TEXT NOT NULL DEFAULT 'general.native',
-                context_label TEXT NOT NULL DEFAULT 'General',
-                context_icon_key TEXT NOT NULL DEFAULT 'general',
-                context_family TEXT NOT NULL DEFAULT 'general',
-                browser_access_status TEXT,
-                provider_kind TEXT NOT NULL DEFAULT 'local',
-                raw_text TEXT NOT NULL DEFAULT '',
-                polished_text TEXT NOT NULL DEFAULT '',
-                language TEXT,
-                duration_ms INTEGER,
-                active_scene_id TEXT,
-                active_scene_source TEXT,
-                active_scene_name TEXT,
-                active_scene_prompt_chars INTEGER,
-                active_scene_prompt_truncated INTEGER NOT NULL DEFAULT 0,
-                output_status TEXT,
-                output_error TEXT
-            );",
-        )?;
+        conn.execute_batch(include_str!("../../../runtime/schema/history.sql"))?;
         ensure_history_optional_columns(&conn)?;
         migrate_legacy_history_context(&conn)?;
         Ok(Self {
@@ -1927,20 +1903,7 @@ impl DictionaryStore {
     pub fn new(db_path: PathBuf) -> Result<Self> {
         let conn = Connection::open(&db_path)?;
         conn.execute_batch("PRAGMA journal_mode=WAL;")?;
-        conn.execute_batch(
-            "CREATE TABLE IF NOT EXISTS dictionary (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                word TEXT NOT NULL,
-                pronunciation TEXT
-            );
-            CREATE TABLE IF NOT EXISTS correction_rules (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                pattern TEXT NOT NULL,
-                replacement TEXT NOT NULL,
-                enabled INTEGER NOT NULL DEFAULT 1,
-                created_at TEXT NOT NULL DEFAULT (datetime('now'))
-            );",
-        )?;
+        conn.execute_batch(include_str!("../../../runtime/schema/dictionary.sql"))?;
         Ok(Self {
             conn: Mutex::new(conn),
         })
@@ -3322,7 +3285,7 @@ mod tests {
 
     fn temp_history_store(name: &str) -> HistoryStore {
         let path = std::env::temp_dir().join(format!(
-            "opentypeless-history-test-{}-{}.sqlite",
+            "uttervia-history-test-{}-{}.sqlite",
             name,
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
@@ -3365,7 +3328,7 @@ mod tests {
 
     fn temp_dictionary_store(name: &str) -> DictionaryStore {
         let path = std::env::temp_dir().join(format!(
-            "opentypeless-dictionary-test-{}-{}.sqlite",
+            "uttervia-dictionary-test-{}-{}.sqlite",
             name,
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
@@ -3377,7 +3340,7 @@ mod tests {
 
     fn temp_backup_stores(name: &str) -> (HistoryStore, DictionaryStore) {
         let path = std::env::temp_dir().join(format!(
-            "opentypeless-backup-test-{}-{}.sqlite",
+            "uttervia-backup-test-{}-{}.sqlite",
             name,
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
@@ -3621,7 +3584,7 @@ mod tests {
     #[tokio::test]
     async fn history_store_migrates_legacy_history_table_scene_columns() {
         let path = std::env::temp_dir().join(format!(
-            "opentypeless-history-test-legacy-scene-{}.sqlite",
+            "uttervia-history-test-legacy-scene-{}.sqlite",
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .unwrap()
@@ -3664,7 +3627,7 @@ mod tests {
     #[tokio::test]
     async fn history_context_migration_clears_raw_app_identity_and_uses_safe_profiles() {
         let path = std::env::temp_dir().join(format!(
-            "opentypeless-history-test-legacy-context-{}.sqlite",
+            "uttervia-history-test-legacy-context-{}.sqlite",
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .unwrap()

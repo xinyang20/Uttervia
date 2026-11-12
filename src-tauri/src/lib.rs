@@ -916,9 +916,11 @@ pub fn run() {
             // Initialize data directory and database
             let data_dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&data_dir)?;
-            // Keep the existing filename to preserve history and dictionary data after rebranding.
-            let db_path = data_dir.join("speakmore.db");
+            let db_path = data_dir.join("uttervia.db");
 
+            let local_models =
+                local_models::LocalModels::discover(&app_handle).map_err(anyhow::Error::msg)?;
+            commands::local_models::finish_data_import(&data_dir, &local_models);
             // Initialize stores
             let config_manager = storage::ConfigManager::new(app_handle.clone());
             let history_store = storage::HistoryStore::new(db_path.clone())
@@ -930,8 +932,6 @@ pub fn run() {
             )?;
 
             let shared_client = build_shared_http_client();
-            let local_models =
-                local_models::LocalModels::discover(&app_handle).map_err(anyhow::Error::msg)?;
 
             let app_registry = app_detector::registry::AppRegistry::builtin()
                 .map_err(|error| anyhow::anyhow!("Failed to init app registry: {error}"))?;
@@ -974,15 +974,13 @@ pub fn run() {
                     .unwrap_or_default(),
             ))));
             app.manage(native_hotkey::NativeHotkeyRuntime::default());
-            if (initial_config.stt_provider == "local-model"
-                || initial_config.llm_provider == "local-model")
+            if initial_config.stt_provider == "local-model"
                 && !initial_config.local_models.asr_model_path.is_empty()
-                && !initial_config.local_models.polish_model_dir.is_empty()
             {
                 let app = app_handle.clone();
                 tauri::async_runtime::spawn(async move {
                     let result = match commands::local_models::configure_models(&app).await {
-                        Ok(models) => models.load_all().await.map(|_| ()),
+                        Ok(models) => models.ensure_asr().await,
                         Err(error) => Err(error),
                     };
                     if let Err(error) = result {
@@ -1248,6 +1246,8 @@ pub fn run() {
             commands::history::get_history,
             commands::history::clear_history,
             commands::backup::restore_backup_data,
+            commands::local_models::import_previous_data,
+            commands::local_models::get_data_import_result,
             commands::term_packs::list_term_packs,
             commands::term_packs::set_term_pack_enabled,
             commands::term_packs::install_term_pack,
@@ -1290,7 +1290,10 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
         .run(|_app, _event| {
-            if matches!(_event, tauri::RunEvent::ExitRequested { .. }) {
+            if matches!(
+                _event,
+                tauri::RunEvent::ExitRequested { .. } | tauri::RunEvent::Exit
+            ) {
                 window_state::save_main_window_state(_app);
                 tauri::async_runtime::block_on(
                     _app.state::<local_models::LocalModels>().shutdown(),
@@ -1309,6 +1312,5 @@ pub fn run() {
             }
         });
 }
-pub mod local_api;
 pub mod local_models;
 pub mod model_downloads;

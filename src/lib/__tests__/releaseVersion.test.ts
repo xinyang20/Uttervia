@@ -14,12 +14,12 @@ describe('Uttervia development release', () => {
     expect(tauriConfig.productName).toBe(APP_NAME)
   })
 
-  it('uses pnpm and does not subscribe this fork to upstream updates', () => {
+  it('uses pnpm and keeps the development package private and disables updater artifacts', () => {
     expect(packageJson.packageManager).toMatch(/^pnpm@/)
     expect(tauriConfig.build.beforeDevCommand).toBe('pnpm run dev')
     expect(tauriConfig.build.beforeBuildCommand).toBe('pnpm run build')
     expect(tauriConfig.plugins).not.toHaveProperty('updater')
     expect(tauriConfig.bundle.createUpdaterArtifacts).toBe(false)
-    expect(tauriConfig.identifier).toBe('com.speakmore.desktop')
+    expect(tauriConfig.identifier).toBe('com.uttervia.desktop')
   })
 })

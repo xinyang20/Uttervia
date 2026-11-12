@@ -63,13 +63,17 @@ export function ModelSetupStep({
             update({
               stt_provider: e.target.value as typeof config.stt_provider,
               ...(e.target.value === 'local-model'
-                ? { llm_provider: 'local-model' as const, llm_model: 'gemma4-e2b' }
+                ? {
+                    llm_provider: 'local-model' as const,
+                    llm_model: 'gemma4-e2b',
+                    llm_base_url: '',
+                  }
                 : {}),
             })
           }
         >
           <option value="local-model">
-            {text('本地 Qwen3-ASR + Gemma（默认）', 'Local Qwen3-ASR + Gemma (default)')}
+            {text('本机听写（推荐）', 'On-device dictation (recommended)')}
           </option>
           {isMacPlatform() && (
             <option value="apple-speech">

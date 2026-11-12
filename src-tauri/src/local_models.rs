@@ -20,9 +20,6 @@ pub struct LocalModelsConfig {
     pub asr_engine: String,
     pub polish_model_dir: String,
     pub llama_server_path: String,
-    pub api_enabled: bool,
-    pub api_port: u16,
-    pub api_key: String,
 }
 
 impl Default for LocalModelsConfig {
@@ -36,9 +33,6 @@ impl Default for LocalModelsConfig {
             asr_engine: "qwen3-asr".into(),
             polish_model_dir: String::new(),
             llama_server_path: String::new(),
-            api_enabled: true,
-            api_port: 8765,
-            api_key: String::new(),
         }
     }
 }
@@ -75,13 +69,6 @@ impl Default for ModelStatus {
 pub struct LocalModelStatus {
     pub asr: ModelStatus,
     pub polish: ModelStatus,
-    pub api: Option<ApiStatus>,
-}
-
-#[derive(Debug, Clone, Serialize)]
-pub struct ApiStatus {
-    pub url: String,
-    pub running: bool,
 }
 
 struct AsrProcess {
@@ -90,6 +77,10 @@ struct AsrProcess {
     projector_path: String,
     engine: String,
     url: String,
+    client: reqwest::Client,
+    key: String,
+    // Keep the private Unix socket directory alive for the lifetime of the engine.
+    _socket_dir: Option<tempfile::TempDir>,
 }
 
 struct PolishProcess {
@@ -104,12 +95,10 @@ struct Inner {
     status: Mutex<LocalModelStatus>,
     asr: tokio::sync::Mutex<Option<AsrProcess>>,
     polish: tokio::sync::Mutex<Option<PolishProcess>>,
-    api_task: Mutex<Option<tokio::task::JoinHandle<()>>>,
     children: Mutex<Vec<Weak<Mutex<Child>>>>,
     pub runtime_dir: PathBuf,
     pub engine_dir: PathBuf,
     log_dir: PathBuf,
-    client: reqwest::Client,
 }
 
 #[derive(Clone)]
@@ -122,15 +111,10 @@ impl LocalModels {
             status: Mutex::new(LocalModelStatus::default()),
             asr: tokio::sync::Mutex::new(None),
             polish: tokio::sync::Mutex::new(None),
-            api_task: Mutex::new(None),
             children: Mutex::new(Vec::new()),
             runtime_dir,
             engine_dir,
             log_dir,
-            client: reqwest::Client::builder()
-                .no_proxy()
-                .build()
-                .expect("local HTTP client"),
         }))
     }
 
@@ -141,9 +125,13 @@ impl LocalModels {
         let project = executable
             .ancestors()
             .find(|p| p.join("runtime/worker.py").is_file());
-        let (runtime, engines) = match project {
-            Some(root) => (root.join("runtime"), root.join("work/runtime")),
-            None => (resource.join("runtime"), resource.join("engines")),
+        let (runtime, engines) = if resource.join("runtime/bin/uv").is_file() {
+            (resource.join("runtime"), resource.join("engines"))
+        } else {
+            match project {
+                Some(root) => (root.join("runtime"), root.join("work/runtime")),
+                None => (resource.join("runtime"), resource.join("engines")),
+            }
         };
         let logs = app.path().app_data_dir().map_err(|e| e.to_string())?;
         Ok(Self::new(runtime, engines, logs))
@@ -209,48 +197,6 @@ impl LocalModels {
         std::fs::File::create(self.0.log_dir.join(name)).map_err(|e| e.to_string())
     }
 
-    pub async fn start_api(&self) -> Result<(), String> {
-        let config = self.config();
-        let url = format!("http://127.0.0.1:{}/v1", config.api_port);
-        let mut task = self.0.api_task.lock().unwrap_or_else(|e| e.into_inner());
-        if self
-            .status()
-            .api
-            .as_ref()
-            .is_some_and(|s| s.running && s.url == url)
-            && config.api_enabled
-        {
-            return Ok(());
-        }
-        if let Some(task) = task.take() {
-            task.abort();
-        }
-        self.0.status.lock().unwrap_or_else(|e| e.into_inner()).api = Some(ApiStatus {
-            url: url.clone(),
-            running: false,
-        });
-        if !config.api_enabled {
-            return Ok(());
-        }
-        if config.api_key.is_empty() {
-            return Err("请先生成本机 API 密钥".into());
-        }
-        let listener =
-            std::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, config.api_port))
-                .map_err(|e| format!("本机 API 端口 {} 无法监听：{e}", config.api_port))?;
-        listener.set_nonblocking(true).map_err(|e| e.to_string())?;
-        let listener = tokio::net::TcpListener::from_std(listener).map_err(|e| e.to_string())?;
-        let router = crate::local_api::router(self.clone());
-        *task = Some(tokio::spawn(async move {
-            if let Err(error) = axum::serve(listener, router).await {
-                tracing::error!("Local model API stopped: {error}");
-            }
-        }));
-        self.0.status.lock().unwrap_or_else(|e| e.into_inner()).api =
-            Some(ApiStatus { url, running: true });
-        Ok(())
-    }
-
     pub fn asr_engine_available(&self) -> bool {
         let custom = self.config().llama_server_path;
         if custom.is_empty() {
@@ -261,7 +207,6 @@ impl LocalModels {
     }
 
     pub async fn load_all(&self) -> Result<LocalModelStatus, String> {
-        self.start_api().await?;
         let config = self.config();
         let (asr, polish) = tokio::join!(
             async {
@@ -287,6 +232,18 @@ impl LocalModels {
     pub async fn ensure_asr(&self) -> Result<(), String> {
         let config = self.config();
         let mut process = self.0.asr.lock().await;
+        if config.asr_engine == "fun-asr-nano" {
+            if let Some(previous) = process.take() {
+                stop_child(&previous.child);
+            }
+            if !Path::new(&config.asr_model_path).is_file()
+                || !self.0.engine_dir.join("audio/audiocpp_cli").is_file()
+            {
+                return Err("未找到所选语音模型或其运行组件".into());
+            }
+            self.set_status(true, "ready", &config.asr_model_path, None);
+            return Ok(());
+        }
         if let Some(current) = process.as_mut() {
             if current.model_path == config.asr_model_path
                 && current.projector_path == config.asr_projector_path
@@ -323,21 +280,9 @@ impl LocalModels {
         if !Path::new(&config.asr_model_path).is_file() {
             return Err("请选择已有的语音识别 GGUF 文件".into());
         }
-        let port = free_port()?;
-        let url = format!("http://127.0.0.1:{port}");
-        let mut command = if config.asr_engine == "fun-asr-nano" {
-            let binary = self.0.engine_dir.join("audio/audiocpp_server");
-            let config_path = self.0.log_dir.join("local-asr-server.json");
-            std::fs::create_dir_all(&self.0.log_dir).map_err(|e| e.to_string())?;
-            std::fs::write(&config_path, serde_json::to_vec_pretty(&json!({
-                "host": "127.0.0.1", "port": port, "backend": "metal", "threads": 6,
-                "lazy_load": false,
-                "models": [{"id": "local-asr", "family": "fun_asr_nano", "path": config.asr_model_path, "task": "asr", "mode": "offline"}]
-            })).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
-            let mut command = Command::new(binary);
-            command.arg("--config").arg(config_path);
-            command
-        } else {
+        let (host, port, url, client, socket_dir) = private_asr_transport()?;
+        let key = uuid::Uuid::new_v4().simple().to_string();
+        let mut command = {
             if !Path::new(&config.asr_projector_path).is_file() {
                 return Err("Qwen3-ASR 需要同版本的 mmproj GGUF 文件".into());
             }
@@ -346,14 +291,15 @@ impl LocalModels {
             } else {
                 PathBuf::from(&config.llama_server_path)
             };
-            let mut command = Command::new(binary);
+            let mut command =
+                supervised_asr_command(&binary, socket_dir.as_ref().map(|dir| dir.path()));
             command.args([
                 "--model",
                 &config.asr_model_path,
                 "--mmproj",
                 &config.asr_projector_path,
                 "--host",
-                "127.0.0.1",
+                &host,
                 "--port",
                 &port.to_string(),
                 "--alias",
@@ -365,15 +311,14 @@ impl LocalModels {
                 "--n-gpu-layers",
                 "99",
                 "--no-webui",
+                "--n-predict",
+                "512",
             ]);
             command
         };
+        command.env("LLAMA_API_KEY", &key);
         let log = self.log_file("local-asr.log")?;
-        command
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(log)
-            .kill_on_drop(true);
+        command.stdout(Stdio::null()).stderr(log).kill_on_drop(true);
         #[cfg(unix)]
         command.process_group(0);
         let child = self.track_child(
@@ -393,10 +338,9 @@ impl LocalModels {
                     self.0.log_dir.join("local-asr.log").display()
                 ));
             }
-            if self
-                .0
-                .client
+            if client
                 .get(format!("{url}/health"))
+                .bearer_auth(&key)
                 .timeout(Duration::from_secs(1))
                 .send()
                 .await
@@ -408,6 +352,9 @@ impl LocalModels {
                     projector_path: config.asr_projector_path.clone(),
                     engine: config.asr_engine.clone(),
                     url,
+                    client,
+                    key,
+                    _socket_dir: socket_dir,
                 });
             }
             tokio::time::sleep(Duration::from_millis(100)).await;
@@ -426,6 +373,50 @@ impl LocalModels {
         prompt: Option<&str>,
     ) -> Result<String, String> {
         self.ensure_asr().await?;
+        let config = self.config();
+        if config.asr_engine == "fun-asr-nano" {
+            let dir = private_tempdir()?;
+            let input = dir.path().join("input.wav");
+            let output = dir.path().join("text.txt");
+            tokio::fs::write(&input, wav)
+                .await
+                .map_err(|e| e.to_string())?;
+            let mut cmd = Command::new(self.0.engine_dir.join("audio/audiocpp_cli"));
+            cmd.args([
+                "--task",
+                "asr",
+                "--family",
+                "fun_asr_nano",
+                "--mode",
+                "offline",
+                "--backend",
+                "metal",
+                "--model",
+            ])
+            .arg(&config.asr_model_path)
+            .arg("--audio")
+            .arg(input)
+            .arg("--text-out")
+            .arg(&output)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .kill_on_drop(true);
+            if let Some(lang) = language.filter(|s| !s.is_empty() && *s != "multi") {
+                cmd.arg("--language").arg(lang);
+            }
+            let status = tokio::time::timeout(Duration::from_secs(120), cmd.status())
+                .await
+                .map_err(|_| "本机识别超时".to_string())?
+                .map_err(|e| e.to_string())?;
+            if !status.success() {
+                return Err(format!("本机识别失败（{status}）"));
+            }
+            return tokio::fs::read_to_string(output)
+                .await
+                .map(|s| clean_asr_text(&s))
+                .map_err(|e| e.to_string());
+        }
         let process = self.0.asr.lock().await;
         let process = process.as_ref().ok_or("识别模型未加载")?;
         let part = reqwest::multipart::Part::bytes(wav)
@@ -442,10 +433,10 @@ impl LocalModels {
         if let Some(prompt) = prompt.filter(|p| !p.trim().is_empty()) {
             form = form.text("prompt", prompt.to_string());
         }
-        let response = self
-            .0
+        let response = process
             .client
             .post(format!("{}/v1/audio/transcriptions", process.url))
+            .bearer_auth(&process.key)
             .multipart(form)
             .timeout(Duration::from_secs(120))
             .send()
@@ -505,20 +496,46 @@ impl LocalModels {
         }
     }
 
+    pub(crate) fn python_command(&self, script: &str) -> Result<Command, String> {
+        let root = &self.0.runtime_dir;
+        let bundled = root.join("bin/uv");
+        let mut command = if bundled.is_file() {
+            let interpreter = root.join("python/bin/python3.12");
+            let mut command = Command::new(bundled);
+            command
+                .args(["run", "--locked", "--offline", "--no-sync", "--project"])
+                .arg(root)
+                .arg("--python")
+                .arg(&interpreter)
+                .arg(interpreter)
+                .env("UV_PROJECT_ENVIRONMENT", root.join("python"))
+                .env("UV_PYTHON_DOWNLOADS", "never");
+            command
+        } else {
+            let mut command =
+                Command::new(find_uv().ok_or("找不到本机运行组件，请重新安装 Uttervia")?);
+            command
+                .args(["run", "--locked", "--offline", "--project"])
+                .arg(root)
+                .arg("python");
+            command
+        };
+        command
+            .arg(root.join(script))
+            .env("PYTHONDONTWRITEBYTECODE", "1")
+            .env("UV_CACHE_DIR", self.0.log_dir.join("uv-cache"));
+        Ok(command)
+    }
+
     async fn spawn_polish(&self, config: &LocalModelsConfig) -> Result<PolishProcess, String> {
         if !Path::new(&config.polish_model_dir)
             .join("config.json")
             .is_file()
         {
-            return Err("请选择已有的 Gemma MLX 模型目录".into());
+            return Err("请在“设置 → 本地模型”下载文字模型，或选择已有的 Gemma 模型目录".into());
         }
-        let uv = find_uv().ok_or("没有找到 uv，请先准备本项目的 Python 推理环境")?;
-        let mut command = Command::new(uv);
+        let mut command = self.python_command("worker.py")?;
         command
-            .args(["run", "--locked", "--offline", "--project"])
-            .arg(&self.0.runtime_dir)
-            .arg("python")
-            .arg(self.0.runtime_dir.join("worker.py"))
             .env("HF_HUB_OFFLINE", "1")
             .env("TRANSFORMERS_OFFLINE", "1")
             .env("UV_CACHE_DIR", self.0.log_dir.join("uv-cache"))
@@ -603,16 +620,29 @@ impl LocalModels {
     }
 
     pub async fn shutdown(&self) {
-        if let Some(task) = self
-            .0
-            .api_task
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .take()
-        {
-            task.abort();
-        }
         self.unload().await;
+    }
+}
+
+fn supervised_asr_command(binary: &Path, socket_dir: Option<&Path>) -> Command {
+    #[cfg(unix)]
+    {
+        let mut command = Command::new("/bin/sh");
+        command
+            .arg("-c")
+            .arg(include_str!("../../runtime/supervise-asr.sh"))
+            .arg("uttervia-engine")
+            .arg(socket_dir.unwrap_or_else(|| Path::new("")))
+            .arg(binary)
+            .stdin(Stdio::piped());
+        command
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = socket_dir;
+        let mut command = Command::new(binary);
+        command.stdin(Stdio::null());
+        command
     }
 }
 
@@ -660,6 +690,55 @@ fn worker_error(event: &Value) -> String {
         .to_string()
 }
 
+fn private_tempdir() -> Result<tempfile::TempDir, String> {
+    let mut builder = tempfile::Builder::new();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        builder.permissions(std::fs::Permissions::from_mode(0o700));
+    }
+    builder.prefix("uvia-").tempdir().map_err(|e| e.to_string())
+}
+
+type AsrTransport = (
+    String,
+    u16,
+    String,
+    reqwest::Client,
+    Option<tempfile::TempDir>,
+);
+fn private_asr_transport() -> Result<AsrTransport, String> {
+    let client = reqwest::Client::builder().no_proxy();
+    #[cfg(unix)]
+    {
+        let dir = private_tempdir()?;
+        let socket = dir.path().join("asr.sock");
+        let client = client
+            .unix_socket(socket.clone())
+            .build()
+            .map_err(|e| e.to_string())?;
+        Ok((
+            socket.to_string_lossy().into_owned(),
+            0,
+            "http://localhost".into(),
+            client,
+            Some(dir),
+        ))
+    }
+    #[cfg(not(unix))]
+    {
+        let port = free_port()?;
+        Ok((
+            "127.0.0.1".into(),
+            port,
+            format!("http://127.0.0.1:{port}"),
+            client.build().map_err(|e| e.to_string())?,
+            None,
+        ))
+    }
+}
+
+#[cfg(not(unix))]
 fn free_port() -> Result<u16, String> {
     let listener = std::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, 0))
         .map_err(|e| e.to_string())?;
@@ -807,6 +886,21 @@ mod tests {
             "Keep PostgreSQL API unchanged."
         );
     }
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn engine_terminates_when_its_parent_pipe_closes() {
+        let mut child = supervised_asr_command(Path::new("/bin/sleep"), None)
+            .arg("30")
+            .spawn()
+            .unwrap();
+        drop(child.stdin.take());
+        let result = tokio::time::timeout(Duration::from_secs(5), child.wait())
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(!result.success());
+    }
+
     #[test]
     fn model_locations_are_user_configuration() {
         let config = LocalModelsConfig::default();

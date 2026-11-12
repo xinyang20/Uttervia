@@ -21,6 +21,6 @@ export interface DownloadStatus {
 }
 export const getModelDownloadInfo = () => invoke<DownloadInfo>('get_model_download_info')
 export const getModelDownloadStatus = () => invoke<DownloadStatus>('get_model_download_status')
-export const startModelDownload = (directory: string, source: DownloadSource) =>
-  invoke<DownloadStatus>('start_model_download', { directory, source })
+export const startModelDownload = (directory: string, source: DownloadSource, writing = false) =>
+  invoke<DownloadStatus>('start_model_download', { directory, source, writing })
 export const cancelModelDownload = (id: string) => invoke<void>('cancel_model_download', { id })

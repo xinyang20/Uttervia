@@ -41,14 +41,15 @@ beforeEach(() => {
 })
 afterEach(() => cleanup())
 describe('recommended model setup', () => {
-  it('defaults to the ASR and Gemma pair and shows all three sources without starting a download implicitly', async () => {
+  it('defaults to speech recognition and offers three sources on request without starting a download', async () => {
     render(<ModelSetupStep busy={false} onBusy={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: '下载设置' }))
     await screen.findByDisplayValue('/data/Uttervia/models')
     expect(screen.getByRole('radio', { name: '下载模型' })).toBeChecked()
     expect(screen.getByRole('combobox', { name: '下载来源' })).toHaveValue('hugging-face')
     expect(screen.getByRole('option', { name: 'Hugging Face · 默认方式' })).toBeInTheDocument()
     expect(screen.getByRole('option', { name: 'ModelScope · 国内推荐' })).toBeInTheDocument()
-    expect(screen.getByText('Qwen3-ASR-1.7B · Q8_0 / Gemma 4 E2B · MLX 4bit')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Qwen3-ASR-1.7B/ })).toBeInTheDocument()
     expect(startModelDownload).not.toHaveBeenCalled()
   })
   it('downloads from the selected source and directory, locks navigation, and supports cancellation', async () => {
@@ -59,13 +60,22 @@ describe('recommended model setup', () => {
     // Start idle; subsequent polling can return the active download.
     vi.mocked(getModelDownloadStatus).mockResolvedValueOnce(idle)
     render(<ModelDownload onBusy={busy} />)
+    fireEvent.click(screen.getByRole('button', { name: '下载设置' }))
     await screen.findByDisplayValue('/data/Uttervia/models')
     fireEvent.change(screen.getByRole('combobox', { name: '下载来源' }), {
       target: { value: 'modelscope' },
     })
     fireEvent.change(screen.getByLabelText('模型保存目录'), { target: { value: '/models' } })
-    fireEvent.click(screen.getByRole('button', { name: '下载这两个模型' }))
-    await waitFor(() => expect(startModelDownload).toHaveBeenCalledWith('/models', 'modelscope'))
+    const options = screen.getByRole('button', { name: '下载设置' })
+    fireEvent.click(options)
+    expect(screen.queryByLabelText('下载来源')).toBeNull()
+    fireEvent.click(options)
+    expect(screen.getByLabelText('模型保存目录')).toHaveValue('/models')
+    expect(screen.getByRole('combobox', { name: '下载来源' })).toHaveValue('modelscope')
+    fireEvent.click(screen.getByRole('button', { name: '下载语音模型' }))
+    await waitFor(() =>
+      expect(startModelDownload).toHaveBeenCalledWith('/models', 'modelscope', false),
+    )
     expect(busy).toHaveBeenCalledWith(true)
     expect(screen.getByRole('combobox', { name: '下载来源' })).toBeDisabled()
     await act(async () => {
@@ -92,14 +102,15 @@ describe('recommended model setup', () => {
     )
     expect(useAppStore.getState().config.local_models.asr_model_path).toBe('/models/qwen.gguf')
     expect(useAppStore.getState().config.auto_start).toBe(true)
-    expect(screen.getByRole('status')).toHaveTextContent('两个模型下载完成')
+    expect(screen.getByRole('status')).toHaveTextContent('模型已准备好')
     expect(startModelDownload).not.toHaveBeenCalled()
   })
   it('surfaces download errors and keeps incomplete weights out of configuration', async () => {
     vi.mocked(startModelDownload).mockRejectedValue(new Error('HTTP 403'))
     render(<ModelDownload />)
-    await screen.findByDisplayValue('/data/Uttervia/models')
-    fireEvent.click(screen.getByRole('button', { name: '下载这两个模型' }))
+    expect(screen.queryByLabelText('下载来源')).toBeNull()
+    await waitFor(() => expect(screen.getByRole('button', { name: '下载语音模型' })).toBeEnabled())
+    fireEvent.click(screen.getByRole('button', { name: '下载语音模型' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('HTTP 403')
     expect(useAppStore.getState().config.local_models.asr_model_path).toBe('')
   })
@@ -119,7 +130,7 @@ describe('recommended model setup', () => {
       polishDirectory: '/download/gemma',
     })
     render(<ModelDownload />)
-    await screen.findByText(/两个模型下载完成/)
+    await screen.findByText(/模型已准备好/)
     expect(useAppStore.getState().config.local_models.asr_model_path).toBe('/user/custom.gguf')
     expect(useAppStore.getState().config.local_models.polish_model_dir).toBe('/user/gemma')
   })

@@ -51,12 +51,10 @@ export function Onboarding() {
       setConfig(saved)
       setSavedConfig(saved)
       if (saved.stt_provider === 'local-model') {
-        const status = await loadLocalModels()
-        if (status.asr.state !== 'ready' || status.polish.state !== 'ready')
+        const status = await loadLocalModels(true)
+        if (status.asr.state !== 'ready')
           throw new Error(
-            status.asr.message ||
-              status.polish.message ||
-              text('识别模型尚未就绪', 'Speech model is not ready'),
+            status.asr.message || text('识别模型尚未就绪', 'Speech model is not ready'),
           )
       }
       await saveOnboardingCompleted()
@@ -80,11 +78,7 @@ export function Onboarding() {
         (step !== 1 || permissionsReady) &&
         (step !== 2 ||
           config.stt_provider !== 'local-model' ||
-          Boolean(
-            config.local_models?.asr_model_path &&
-            config.local_models?.asr_projector_path &&
-            config.local_models?.polish_model_dir,
-          ))
+          Boolean(config.local_models?.asr_model_path && config.local_models?.asr_projector_path))
       }
       canBack={step > 0 && !saving && !modelBusy}
       nextLabel={

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Loader2, RefreshCw } from 'lucide-react'
 import { DEFAULT_LOCAL_MODELS, useAppStore, type LocalModelsConfig } from '../../stores/appStore'
-import { getConfig } from '../../lib/tauri'
 import {
   getLocalModelStatus,
   loadLocalModels,
@@ -13,8 +12,8 @@ import {
   type LocalModelsStatus,
 } from '../../lib/localModels'
 import { FormField } from './shared/FormField'
+import { OptionsSection } from '../OptionsSection'
 import { ModelDownload } from '../ModelDownload'
-import { Toggle } from './shared/Toggle'
 
 const controlClass =
   'w-full px-3 py-2.5 border border-border rounded-[8px] bg-bg-elevated text-[13px] text-text-primary outline-none'
@@ -38,13 +37,17 @@ export function LocalModelsPane() {
   const savedConfig = useAppStore((state) => state.savedConfig)
   const updateConfig = useAppStore((state) => state.updateConfig)
   const models = config.local_models ?? DEFAULT_LOCAL_MODELS
+  const [downloadKind, setDownloadKind] = useState<'speech' | 'writing' | null>(null)
+  const [downloading, setDownloading] = useState(false)
+  const writing =
+    downloadKind === null
+      ? Boolean(models.asr_model_path) && !models.polish_model_dir
+      : downloadKind === 'writing'
   const [entries, setEntries] = useState<LocalModelEntry[]>([])
   const [scanned, setScanned] = useState(false)
   const [status, setStatus] = useState<LocalModelsStatus>({ asr: emptyStatus, polish: emptyStatus })
   const [pending, setPending] = useState<'scan' | 'load' | 'unload' | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [showKey, setShowKey] = useState(false)
-  const [copied, setCopied] = useState(false)
   const modelDraftDirty =
     savedConfig !== null &&
     JSON.stringify(models) !== JSON.stringify(savedConfig.local_models ?? DEFAULT_LOCAL_MODELS)
@@ -112,15 +115,6 @@ export function LocalModelsPane() {
     setError(null)
     try {
       setStatus(await loadLocalModels())
-      // A first load may generate the local API key. Preserve unrelated unsaved preferences.
-      const backend = await getConfig()
-      const current = useAppStore.getState()
-      current.updateConfig({ local_models: backend.local_models })
-      current.setSavedConfig(
-        current.savedConfig
-          ? { ...current.savedConfig, local_models: backend.local_models }
-          : backend,
-      )
     } catch (reason) {
       showError(reason)
       await refreshStatus().catch(() => {})
@@ -142,15 +136,6 @@ export function LocalModelsPane() {
     }
   }
 
-  const copyKey = async () => {
-    try {
-      await navigator.clipboard.writeText(models.api_key)
-      setCopied(true)
-    } catch (reason) {
-      showError(reason)
-    }
-  }
-
   const stateLabel = (state: LocalModelRuntimeStatus['state']) =>
     ({
       unloaded: text('未加载', 'Unloaded'),
@@ -158,116 +143,31 @@ export function LocalModelsPane() {
       ready: text('已就绪', 'Ready'),
       error: text('加载失败', 'Error'),
     })[state]
-  const configuredUrl = `http://127.0.0.1:${models.api_port || 8765}/v1`
 
   return (
     <div className="space-y-5">
-      <ModelDownload />
-      <p className="text-[13px] leading-relaxed text-text-secondary">
-        {text(
-          'Uttervia 直接读取你选择的模型权重，并管理本地运行时。原目录只读使用，不复制、移动或修改权重，也不依赖 LM Studio 服务。',
-          'Uttervia reads your selected weights and manages its own local runtime. Files stay in their original directories and are not copied, moved, or modified. No LM Studio service is required.',
-        )}
-      </p>
-      <FormField label={text('模型搜索目录', 'Model search directory')}>
-        <div className="space-y-2">
+      <fieldset className="flex gap-4 text-[13px]" disabled={downloading}>
+        <legend className="sr-only">{text('选择模型用途', 'Choose what to prepare')}</legend>
+        <label className="flex gap-2">
           <input
-            aria-label={text('模型搜索目录', 'Model search directory')}
-            value={models.root_dir}
-            onChange={(event) => {
-              updateModels({ root_dir: event.target.value })
-              setScanned(false)
-            }}
-            placeholder={text('输入存放模型的目录', 'Enter the directory containing your models')}
-            className={controlClass}
+            type="radio"
+            name="download-kind"
+            checked={!writing}
+            onChange={() => setDownloadKind('speech')}
           />
-          <button
-            type="button"
-            onClick={() => {
-              void scan()
-            }}
-            disabled={!models.root_dir.trim() || pending !== null}
-            className={buttonClass}
-          >
-            {pending === 'scan' ? text('扫描中…', 'Scanning…') : text('扫描目录', 'Scan directory')}
-          </button>
-          {scanned && (
-            <p className="text-[12px] text-text-secondary">
-              {text(`找到 ${entries.length} 个模型。`, `Found ${entries.length} models.`)}
-            </p>
-          )}
-        </div>
-      </FormField>
-      <FormField label={text('语音识别模型', 'Speech recognition model')}>
-        <div className="space-y-2">
-          <select
-            aria-label={text('语音识别模型', 'Speech recognition model')}
-            value={models.asr_model_path}
-            onChange={(event) => {
-              const entry = asrEntries.find((item) => item.path === event.target.value)
-              if (entry)
-                updateModels({
-                  asr_model_path: entry.path,
-                  asr_projector_path: entry.projectorPath ?? '',
-                  asr_engine: entry.kind as LocalModelsConfig['asr_engine'],
-                })
-            }}
-            className={controlClass}
-          >
-            <option value="">{text('先扫描并选择模型', 'Scan and select a model')}</option>
-            {models.asr_model_path &&
-              !asrEntries.some((entry) => entry.path === models.asr_model_path) && (
-                <option value={models.asr_model_path}>
-                  {models.asr_model_path.split(/[\\/]/).pop()}
-                </option>
-              )}
-            {asrEntries.map((entry) => (
-              <option key={entry.path} value={entry.path}>
-                {entry.kind === 'qwen3-asr' ? 'Qwen3 ASR' : 'Fun-ASR-Nano'} · {entry.name}
-              </option>
-            ))}
-          </select>
-          <p className="text-[12px] text-text-tertiary leading-relaxed">
-            {text(
-              '默认使用 Qwen3 ASR 1.7B。这里也可手动选择其他已有模型；兼容性取决于运行时，不支持时会显示实际加载错误。',
-              'Qwen3 ASR 1.7B is the default. Other existing models can be selected manually; compatibility depends on the runtime and unsupported models report a load error.',
-            )}
-          </p>
-          {models.asr_model_path && (
-            <p className="text-[11px] text-text-tertiary break-all select-text">
-              {models.asr_model_path}
-            </p>
-          )}
-        </div>
-      </FormField>
-      <FormField label={text('润色模型目录', 'Cleanup model directory')}>
-        <div className="space-y-2">
+          {text('语音听写', 'Dictation')}
+        </label>
+        <label className="flex gap-2">
           <input
-            aria-label={text('润色模型目录', 'Cleanup model directory')}
-            list="local-gemma-models"
-            value={models.polish_model_dir}
-            onChange={(event) => updateModels({ polish_model_dir: event.target.value })}
-            placeholder={text(
-              '选择或输入 Gemma4 E2B 目录',
-              'Select or enter a Gemma4 E2B directory',
-            )}
-            className={controlClass}
+            type="radio"
+            name="download-kind"
+            checked={writing}
+            onChange={() => setDownloadKind('writing')}
           />
-          <datalist id="local-gemma-models">
-            {gemmaEntries.map((entry) => (
-              <option key={entry.path} value={entry.path}>
-                {entry.name}
-              </option>
-            ))}
-          </datalist>
-          <p className="text-[12px] text-text-tertiary">
-            {text(
-              '可以填写另一目录中的 Gemma4 E2B 权重路径，无需移动到搜索目录。',
-              'Gemma4 E2B weights may stay in a different directory; enter that directory without moving them.',
-            )}
-          </p>
-        </div>
-      </FormField>
+          {text('文字整理与提问', 'Writing and questions')}
+        </label>
+      </fieldset>
+      <ModelDownload writing={writing} onBusy={setDownloading} />
       <div className="space-y-3">
         <div className="flex flex-wrap gap-2">
           <button
@@ -347,95 +247,115 @@ export function LocalModelsPane() {
           ))}
         </div>
       </div>
-      <section className="space-y-4 border-t border-border pt-5">
-        <h3 className="text-[13px] font-medium">{text('供其他程序调用', 'Use from other apps')}</h3>
-        <Toggle
-          checked={models.api_enabled}
-          onChange={(enabled) => updateModels({ api_enabled: enabled })}
-          label={text('提供本机 OpenAI 兼容 API', 'Enable the local OpenAI-compatible API')}
-        />
-        <FormField label={text('本机端口', 'Local port')}>
-          <input
-            type="number"
-            min={1}
-            max={65535}
-            aria-label={text('本机端口', 'Local port')}
-            value={models.api_port}
-            onChange={(event) => {
-              const port = Number(event.target.value)
-              if (Number.isInteger(port) && port > 0 && port <= 65535)
-                updateModels({ api_port: port })
-            }}
-            className={controlClass}
-          />
-        </FormField>
-        <div className="space-y-1">
-          <p className="text-[12px] text-text-secondary">
-            {status.api?.running
-              ? text('当前运行地址', 'Running endpoint')
-              : text('配置地址', 'Configured endpoint')}
-          </p>
-          <code className="text-[12px] select-text break-all">
-            {status.api?.running ? status.api.url : configuredUrl}
-          </code>
-        </div>
-        <FormField label="API key">
-          <div className="space-y-2">
-            <input
-              readOnly
-              type={showKey ? 'text' : 'password'}
-              aria-label="API key"
-              value={models.api_key}
-              placeholder={text('首次加载时自动生成', 'Generated on first load')}
-              className={controlClass}
-            />
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => setShowKey((shown) => !shown)}
-                className={buttonClass}
-              >
-                {showKey ? text('隐藏', 'Hide') : text('显示', 'Show')}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  void copyKey()
-                }}
-                disabled={!models.api_key}
-                className={buttonClass}
-              >
-                {copied ? text('已复制', 'Copied') : text('复制密钥', 'Copy key')}
-              </button>
-            </div>
-          </div>
-        </FormField>
-        <p className="text-[12px] leading-relaxed text-text-tertiary">
+      <OptionsSection title={text('已有模型与路径', 'Existing models and paths')}>
+        <p className="text-[12px] text-text-secondary">
           {text(
-            '接口仅监听 127.0.0.1。其他程序使用上面的地址和 API key 访问模型；修改端口或开关后请保存并重新加载。',
-            'The API listens only on 127.0.0.1. Other programs use this endpoint and API key to access models. Save and reload after changing the port or API switch.',
+            '选择已有模型后，Uttervia 会从原目录读取文件。',
+            'Uttervia reads the selected models from their existing folders.',
           )}
         </p>
-      </section>
-      <details className="border-t border-border pt-4">
-        <summary className="text-[13px] text-text-secondary cursor-pointer">
-          {text('高级：运行时路径', 'Advanced: runtime path')}
-        </summary>
-        <div className="mt-4">
-          <FormField label="llama-server">
+        <FormField label={text('模型搜索目录', 'Model search directory')}>
+          <div className="space-y-2">
             <input
-              aria-label="llama-server"
-              value={models.llama_server_path}
-              onChange={(event) => updateModels({ llama_server_path: event.target.value })}
+              aria-label={text('模型搜索目录', 'Model search directory')}
+              value={models.root_dir}
+              onChange={(event) => {
+                updateModels({ root_dir: event.target.value })
+                setScanned(false)
+              }}
+              placeholder={text('输入存放模型的目录', 'Enter the directory containing your models')}
+              className={controlClass}
+            />
+            <button
+              type="button"
+              onClick={() => {
+                void scan()
+              }}
+              disabled={!models.root_dir.trim() || pending !== null}
+              className={buttonClass}
+            >
+              {pending === 'scan'
+                ? text('扫描中…', 'Scanning…')
+                : text('扫描目录', 'Scan directory')}
+            </button>
+            {scanned && (
+              <p className="text-[12px] text-text-secondary">
+                {text(`找到 ${entries.length} 个模型。`, `Found ${entries.length} models.`)}
+              </p>
+            )}
+          </div>
+        </FormField>
+        <FormField label={text('语音识别模型', 'Speech recognition model')}>
+          <div className="space-y-2">
+            <select
+              aria-label={text('语音识别模型', 'Speech recognition model')}
+              value={models.asr_model_path}
+              onChange={(event) => {
+                const entry = asrEntries.find((item) => item.path === event.target.value)
+                if (entry)
+                  updateModels({
+                    asr_model_path: entry.path,
+                    asr_projector_path: entry.projectorPath ?? '',
+                    asr_engine: entry.kind as LocalModelsConfig['asr_engine'],
+                  })
+              }}
+              className={controlClass}
+            >
+              <option value="">{text('先扫描并选择模型', 'Scan and select a model')}</option>
+              {models.asr_model_path &&
+                !asrEntries.some((entry) => entry.path === models.asr_model_path) && (
+                  <option value={models.asr_model_path}>
+                    {models.asr_model_path.split(/[\\/]/).pop()}
+                  </option>
+                )}
+              {asrEntries.map((entry) => (
+                <option key={entry.path} value={entry.path}>
+                  {entry.kind === 'qwen3-asr' ? 'Qwen3 ASR' : 'Fun-ASR-Nano'} · {entry.name}
+                </option>
+              ))}
+            </select>
+            {models.asr_model_path && (
+              <p className="text-[11px] text-text-tertiary break-all select-text">
+                {models.asr_model_path}
+              </p>
+            )}
+          </div>
+        </FormField>
+        <FormField label={text('润色模型目录', 'Cleanup model directory')}>
+          <div className="space-y-2">
+            <input
+              aria-label={text('润色模型目录', 'Cleanup model directory')}
+              list="local-gemma-models"
+              value={models.polish_model_dir}
+              onChange={(event) => updateModels({ polish_model_dir: event.target.value })}
               placeholder={text(
-                '留空，使用应用自动查找的运行时',
-                'Leave empty to let the app find its runtime',
+                '选择或输入 Gemma4 E2B 目录',
+                'Select or enter a Gemma4 E2B directory',
               )}
               className={controlClass}
             />
-          </FormField>
-        </div>
-      </details>
+            <datalist id="local-gemma-models">
+              {gemmaEntries.map((entry) => (
+                <option key={entry.path} value={entry.path}>
+                  {entry.name}
+                </option>
+              ))}
+            </datalist>
+          </div>
+        </FormField>
+        <FormField label={text('自定义识别引擎（可选）', 'Custom speech engine (optional)')}>
+          <input
+            aria-label={text('自定义识别引擎（可选）', 'Custom speech engine (optional)')}
+            value={models.llama_server_path}
+            onChange={(event) => updateModels({ llama_server_path: event.target.value })}
+            placeholder={text(
+              'llama-server 路径，留空自动选择',
+              'Path to llama-server, or leave empty for automatic selection',
+            )}
+            className={controlClass}
+          />
+        </FormField>
+      </OptionsSection>
       {error && (
         <p
           role="alert"

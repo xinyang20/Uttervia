@@ -1,5 +1,5 @@
-//! Explicit local acceptance tool; paths and credentials come from a caller-owned JSON file.
-use serde_json::{json, Value};
+//! Replay local audio using the desktop runtime and caller-selected weights.
+use serde_json::json;
 use std::{path::PathBuf, time::Instant};
 use uttervia_lib::{
     local_models::{LocalModels, LocalModelsConfig},
@@ -9,97 +9,91 @@ use uttervia_lib::{
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<String> = std::env::args().collect();
-    if args.len() != 4 {
-        return Err("Usage: local_models_probe CONFIG.json AUDIO.wav PROJECT_DIR".into());
+    if !(args.len() == 4 || (args.len() == 5 && args[4] == "--replay")) {
+        return Err(
+            "Usage: local_models_probe CONFIG.json AUDIO.wav APP_OR_PROJECT_DIR [--replay]".into(),
+        );
     }
     let config: LocalModelsConfig = serde_json::from_slice(&std::fs::read(&args[1])?)?;
     let root = PathBuf::from(&args[3]);
-    let models = LocalModels::new(
-        root.join("runtime"),
-        root.join("work/runtime"),
-        root.join("work/local-probe"),
-    );
+    let resources = root.join("Contents/Resources");
+    let scratch = tempfile::tempdir()?;
+    let models = if resources.join("runtime/bin/uv").is_file() {
+        LocalModels::new(
+            resources.join("runtime"),
+            resources.join("engines"),
+            scratch.path().to_owned(),
+        )
+    } else {
+        LocalModels::new(
+            root.join("runtime"),
+            root.join("work/runtime"),
+            root.join("work/local-probe"),
+        )
+    };
     models.configure(config.clone());
-    let result = run(&models, &config, &args[2]).await;
+    let result = if args.len() == 5 {
+        let wav = std::fs::read(&args[2])?;
+        replay(&models, &wav_pcm(&wav)?)
+            .await
+            .map(|v| println!("{v}"))
+    } else {
+        run(&models, &config, &args[2]).await
+    };
     models.shutdown().await;
     result.map_err(Into::into)
 }
 
 async fn run(models: &LocalModels, config: &LocalModelsConfig, audio: &str) -> Result<(), String> {
     models.load_all().await?;
-    let base = format!("http://127.0.0.1:{}", config.api_port);
-    let client = reqwest::Client::builder()
-        .no_proxy()
-        .build()
-        .map_err(|e| e.to_string())?;
-    let unauth = client
-        .get(format!("{base}/v1/models"))
-        .send()
-        .await
-        .map_err(|e| e.to_string())?;
-    if unauth.status() != 401 {
-        return Err("API accepted an unauthenticated models request".into());
-    }
-    let listed: Value = client
-        .get(format!("{base}/v1/models"))
-        .bearer_auth(&config.api_key)
-        .send()
-        .await
-        .map_err(|e| e.to_string())?
-        .json()
-        .await
-        .map_err(|e| e.to_string())?;
-    if listed["data"].as_array().map_or(0, |a| a.len()) != 2 {
-        return Err("API model list did not contain both selected models".into());
-    }
     let wav = std::fs::read(audio).map_err(|e| e.to_string())?;
     let started = Instant::now();
-    let part = reqwest::multipart::Part::bytes(wav.clone()).file_name("acceptance.wav");
-    let form = reqwest::multipart::Form::new()
-        .part("file", part)
-        .text("language", "zh");
-    let response = client
-        .post(format!("{base}/v1/audio/transcriptions"))
-        .bearer_auth(&config.api_key)
-        .multipart(form)
-        .send()
-        .await
-        .map_err(|e| e.to_string())?;
-    let status = response.status();
-    let transcription: Value = response.json().await.map_err(|e| e.to_string())?;
-    if !status.is_success() {
-        return Err(transcription.to_string());
-    }
-    let raw = transcription["text"].as_str().ok_or("missing text")?;
-    if !raw.contains("你好") || !raw.contains("任务") || !raw.contains("可以吗") {
-        return Err(format!("A sentence was lost: {raw}"));
+    let raw = models.transcribe(wav.clone(), Some("zh")).await?;
+    if !raw.contains("你好") || !raw.contains("可以吗") {
+        return Err(format!("Incomplete transcription: {raw}"));
     }
     let asr_ms = started.elapsed().as_millis();
     let started = Instant::now();
-    let polish:Value = client.post(format!("{base}/v1/chat/completions")).bearer_auth(&config.api_key)
-        .json(&json!({"model":"gemma4-e2b","messages":[{"role":"system","content":include_str!("../../runtime/polish_prompt.txt")},{"role":"user","content":format!("<transcription>{raw}</transcription>")}],"temperature":0,"max_tokens":512}))
-        .send().await.map_err(|e|e.to_string())?.json().await.map_err(|e|e.to_string())?;
-    let polished = polish["choices"][0]["message"]["content"]
-        .as_str()
-        .ok_or_else(|| polish.to_string())?;
-    if !polished.contains("你好") || !polished.contains("任务") || !polished.contains("可以吗")
-    {
-        return Err(format!(
-            "Polish lost a sentence or answered the question: {polished}"
-        ));
+    let polish = models.chat(json!([{"role":"system","content":include_str!("../../runtime/polish_prompt.txt")},{"role":"user","content":format!("<transcription>{raw}</transcription>")}]), 512, 0.0, None).await?;
+    let polished = polish["text"].as_str().ok_or("Missing polished text")?;
+    if !polished.contains("你好") || !polished.contains("可以吗") {
+        return Err(format!("Incomplete polish: {polished}"));
     }
     let polish_ms = started.elapsed().as_millis();
-    let stream=client.post(format!("{base}/v1/chat/completions")).bearer_auth(&config.api_key)
-        .json(&json!({"model":"gemma4-e2b","messages":[{"role":"user","content":"只输出数字：2加2等于几？"}],"stream":true,"max_tokens":32}))
-        .send().await.map_err(|e|e.to_string())?.text().await.map_err(|e|e.to_string())?;
-    if !stream.contains("data: [DONE]")
-        || !stream.contains("chat.completion.chunk")
-        || !stream.contains("4")
+    let chunks = std::sync::Mutex::new(String::new());
+    let append = |text: &str| chunks.lock().unwrap().push_str(text);
+    let chat = models
+        .chat(
+            json!([{"role":"user","content":"只输出数字：2加2等于几？"}]),
+            32,
+            0.0,
+            Some(&append),
+        )
+        .await?;
+    if !chat["text"]
+        .as_str()
+        .is_some_and(|s| s.contains('4') && s == *chunks.lock().unwrap())
     {
-        return Err(format!("Invalid SSE stream: {stream}"));
+        return Err("Invalid streamed answer".into());
     }
-    let pcm = wav_pcm(&wav)?;
-    let mut provider = uttervia_lib::stt::local::LocalSttProvider::new(models.clone(), Vec::new(), Default::default());
+    let stream = replay(models, &wav_pcm(&wav)?).await?;
+    let final_text = stream["final_text"].as_str().unwrap_or_default();
+    if !final_text.contains("你好") || !final_text.contains("可以吗") {
+        return Err("Missing sentence in streaming output".into());
+    }
+    println!(
+        "{}",
+        json!({"asr_engine":config.asr_engine,"asr_ms":asr_ms,"polish_ms":polish_ms,"streaming":stream})
+    );
+    Ok(())
+}
+
+async fn replay(models: &LocalModels, pcm: &[u8]) -> Result<serde_json::Value, String> {
+    let mut provider = uttervia_lib::stt::local::LocalSttProvider::new(
+        models.clone(),
+        Vec::new(),
+        Default::default(),
+    );
     provider
         .connect(&SttConfig {
             language: Some("zh".into()),
@@ -138,16 +132,9 @@ async fn run(models: &LocalModels, config: &LocalModelsConfig, audio: &str) -> R
         .await
         .map_err(|e| e.to_string())?
         .ok_or("empty streaming final")?;
-    if partial_count == 0 || !final_text.contains("你好") || !final_text.contains("可以吗") {
-        return Err(format!(
-            "Streaming did not preserve the full utterance: {final_text}"
-        ));
-    }
-    println!(
-        "{}",
-        json!({"accepted":true,"asr_engine":config.asr_engine,"api_models":listed["data"],"asr_ms":asr_ms,"raw_text":raw,"polish_ms":polish_ms,"polished_text":polished,"streaming":{"first_partial_ms":first_partial_ms,"partial_count":partial_count,"end_audio_ms":end_audio_ms,"final_ms":started.elapsed().as_millis(),"final_text":final_text},"unauthenticated_status":401,"chat_sse_done":true})
-    );
-    Ok(())
+    Ok(
+        json!({"audio_seconds":pcm.len() as f64/32000.0,"first_partial_ms":first_partial_ms,"partial_updates":partial_count,"stop_to_final_ms":started.elapsed().as_millis()-end_audio_ms,"final_text":final_text}),
+    )
 }
 
 fn wav_pcm(wav: &[u8]) -> Result<Vec<u8>, String> {

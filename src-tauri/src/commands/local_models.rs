@@ -2,7 +2,7 @@ use crate::{
     local_models::{LocalModelEntry, LocalModelStatus, LocalModels},
     storage,
 };
-use tauri::{Emitter, Manager};
+use tauri::Manager;
 
 #[tauri::command]
 pub async fn scan_local_models(directory: String) -> Result<Vec<LocalModelEntry>, String> {
@@ -20,30 +20,101 @@ pub fn get_local_model_status(models: tauri::State<'_, LocalModels>) -> LocalMod
 
 pub async fn configure_models(app: &tauri::AppHandle) -> Result<LocalModels, String> {
     let config_state = app.state::<storage::ConfigManager>();
-    let mut config = config_state.load().await.map_err(|e| e.to_string())?;
-    if config.local_models.api_key.is_empty() {
-        config.local_models.api_key = format!("sk-uttervia-{}", uuid::Uuid::new_v4());
-        config_state
-            .save(&config)
-            .await
-            .map_err(|e| e.to_string())?;
-        let _ = app.emit(
-            "config:patch",
-            serde_json::json!({"local_models":config.local_models}),
-        );
-    }
+    let config = config_state.load().await.map_err(|e| e.to_string())?;
     let models = app.state::<LocalModels>().inner().clone();
     models.configure(config.local_models);
     Ok(models)
 }
 
 #[tauri::command]
-pub async fn load_local_models(app: tauri::AppHandle) -> Result<LocalModelStatus, String> {
-    configure_models(&app).await?.load_all().await
+pub async fn load_local_models(
+    app: tauri::AppHandle,
+    speech_only: Option<bool>,
+) -> Result<LocalModelStatus, String> {
+    let models = configure_models(&app).await?;
+    if speech_only.unwrap_or(false) {
+        models.ensure_asr().await?;
+        Ok(models.status())
+    } else {
+        models.load_all().await
+    }
 }
 
 #[tauri::command]
 pub async fn unload_local_models(models: tauri::State<'_, LocalModels>) -> Result<(), String> {
     models.unload().await;
     Ok(())
+}
+
+#[tauri::command]
+pub async fn import_previous_data(app: tauri::AppHandle) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    {
+        let folder = tokio::process::Command::new("/usr/bin/osascript").args(["-e",
+            "POSIX path of (choose folder with prompt \"选择原有听写数据目录以在重新启动后导入\")"]).output().await.map_err(|e|e.to_string())?;
+        if !folder.status.success() {
+            return Ok(());
+        }
+        let source = std::path::PathBuf::from(String::from_utf8_lossy(&folder.stdout).trim());
+        let dest = app.path().app_data_dir().map_err(|e| e.to_string())?;
+        if source.canonicalize().ok() == dest.canonicalize().ok()
+            || !source.join("settings.json").is_file()
+        {
+            return Err("请选择包含原有应用设置和听写数据库的目录".into());
+        }
+        let pending = dest.join("import-pending.json");
+        std::fs::write(
+            &pending,
+            serde_json::to_vec(&source).map_err(|e| e.to_string())?,
+        )
+        .map_err(|e| e.to_string())?;
+        app.request_restart();
+        Ok(())
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = app;
+        Err("请在原设备导出后导入".into())
+    }
+}
+
+pub(crate) fn finish_data_import(dest: &std::path::Path, models: &LocalModels) {
+    let pending = dest.join("import-pending.json");
+    if !pending.is_file() {
+        return;
+    }
+    let result: Result<String, String> = tauri::async_runtime::block_on(async {
+        let source: std::path::PathBuf =
+            serde_json::from_slice(&std::fs::read(&pending).map_err(|e| e.to_string())?)
+                .map_err(|e| e.to_string())?;
+        let output = models
+            .python_command("import_data.py")?
+            .arg(source)
+            .arg(dest)
+            .output()
+            .await
+            .map_err(|e| e.to_string())?;
+        if !output.status.success() {
+            return Err(String::from_utf8_lossy(&output.stderr).trim().to_string());
+        }
+        Ok(String::from_utf8_lossy(&output.stdout).trim().to_string())
+    });
+    let notice = match result {
+        Ok(text) => {
+            let count = serde_json::from_str::<serde_json::Value>(&text)
+                .ok()
+                .and_then(|v| v["conflicts_preserved"].as_u64())
+                .unwrap_or(0);
+            format!("导入完成。已有内容优先，保留了 {count} 条存在冲突的记录。")
+        }
+        Err(message) => format!("导入未完成，可重新选择数据目录并重试：{message}"),
+    };
+    if std::fs::write(dest.join("import-result.txt"), notice).is_ok() {
+        let _ = std::fs::remove_file(pending);
+    }
+}
+
+#[tauri::command]
+pub fn get_data_import_result(app: tauri::AppHandle) -> Option<String> {
+    std::fs::read_to_string(app.path().app_data_dir().ok()?.join("import-result.txt")).ok()
 }

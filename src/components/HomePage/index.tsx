@@ -64,6 +64,10 @@ export function HomePage() {
       <div className="rounded-[18px] p-5 jelly-card space-y-3 text-[13px]">
         <h3 className="font-medium">{text('当前输入方式', 'Current setup')}</h3>
         <div className="flex justify-between">
+          <span className="text-text-secondary">{text('麦克风', 'Microphone')}</span>
+          <span>{config.audio_input_device?.name || text('跟随系统', 'System default')}</span>
+        </div>
+        <div className="flex justify-between">
           <span className="text-text-secondary">{t('home.sttProvider')}</span>
           <span>
             {t(
@@ -95,8 +99,8 @@ export function HomePage() {
         <p className="text-[12px] text-text-tertiary leading-relaxed pt-2 border-t border-border">
           {config.stt_provider === 'local-model'
             ? text(
-                '已选择本地语音识别，无需 Apple Speech 权限。请在本地模型设置中选择并加载权重；AI 整理由当前配置的润色服务处理。',
-                'Local speech recognition is selected and does not require Apple Speech permission. Select and load weights in Local models. AI cleanup uses your configured cleanup provider.',
+                '语音在这台 Mac 上识别。可以在“设置 → 本地模型”准备听写或文字整理。',
+                'Speech is recognized on this Mac. Open Settings → Local models to prepare dictation or writing.',
               )
             : text(
                 '先试用语音转写，再到设置中启用 AI 整理。Apple Speech 可能使用 Apple 在线服务，处理方式取决于语言和系统支持；其他服务会按你的设置接收音频或文字。',

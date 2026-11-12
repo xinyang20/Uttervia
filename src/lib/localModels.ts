@@ -16,7 +16,6 @@ export interface LocalModelRuntimeStatus {
 export interface LocalModelsStatus {
   asr: LocalModelRuntimeStatus
   polish: LocalModelRuntimeStatus
-  api?: { url: string; running: boolean } | null
 }
 
 export function scanLocalModels(directory: string): Promise<LocalModelEntry[]> {
@@ -27,8 +26,8 @@ export function getLocalModelStatus(): Promise<LocalModelsStatus> {
   return invoke('get_local_model_status')
 }
 
-export function loadLocalModels(): Promise<LocalModelsStatus> {
-  return invoke('load_local_models')
+export function loadLocalModels(speechOnly = false): Promise<LocalModelsStatus> {
+  return speechOnly ? invoke('load_local_models', { speechOnly }) : invoke('load_local_models')
 }
 
 export function unloadLocalModels(): Promise<void> {

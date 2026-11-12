@@ -3,8 +3,9 @@ import { invoke } from '@tauri-apps/api/core'
 import i18n from '../../i18n'
 import notices from '../../../THIRD_PARTY_NOTICES.md?raw'
 import projectLicense from '../../../LICENSE?raw'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ReadingDialog } from '../ReadingDialog'
+import { isMacPlatform } from '../../lib/accessibility'
 import { useAppStore } from '../../stores/appStore'
 import { APP_NAME, APP_VERSION, UI_LANGUAGES } from '../../lib/constants'
 
@@ -16,6 +17,12 @@ export function AboutPane() {
   const config = useAppStore((s) => s.config)
   const updateConfig = useAppStore((s) => s.updateConfig)
 
+  const [importMessage, setImportMessage] = useState('')
+  useEffect(() => {
+    void invoke<string | null>('get_data_import_result')
+      .then((value) => setImportMessage(value ?? ''))
+      .catch(() => {})
+  }, [])
   const currentLang = config.ui_language || i18n.language || 'en'
 
   const handleSelectLanguage = (value: string) => {
@@ -45,6 +52,22 @@ export function AboutPane() {
       >
         {currentLang.startsWith('zh') ? '重新打开首次使用引导' : 'Open setup guide again'}
       </button>
+      {isMacPlatform() && (
+        <div>
+          <button
+            type="button"
+            className="px-3 py-2 rounded-lg bg-bg-secondary text-accent"
+            onClick={() =>
+              void invoke('import_previous_data').catch((e) => setImportMessage(String(e)))
+            }
+          >
+            {currentLang.startsWith('zh')
+              ? '从原数据目录导入并重新启动'
+              : 'Import a previous data folder and restart'}
+          </button>
+          {importMessage && <p role="status">{importMessage}</p>}
+        </div>
+      )}
       {/* Language */}
       <SectionCard title={t('settings.language')}>
         <div className="grid grid-cols-2 gap-3 p-3">

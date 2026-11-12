@@ -25,7 +25,7 @@ CONSERVATIVE_SYSTEM_PROMPT = Path(__file__).with_name("polish_prompt.txt").read_
 
 
 def messages_for_request(request: dict[str, Any]) -> list[dict[str, str]]:
-    """Explicit messages preserve general chat semantics for the shared API."""
+    """Use the supplied messages for writing and questions."""
     if "messages" in request:
         messages = request["messages"]
         if not isinstance(messages, list) or not messages:

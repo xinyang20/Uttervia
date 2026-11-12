@@ -138,14 +138,14 @@ describe('Uttervia onboarding', () => {
     expect(saveOnboardingCompleted).not.toHaveBeenCalled()
     expect(mockStore.setOnboardingCompleted).not.toHaveBeenCalled()
   })
-  it('finishes local setup only after both models are ready', async () => {
+  it('finishes local setup with only speech recognition ready', async () => {
     mockStore.onboardingStep = 3
     vi.mocked(saveOnboardingConfig).mockResolvedValueOnce({
       stt_provider: 'local-model',
     } as Awaited<ReturnType<typeof saveOnboardingConfig>>)
     vi.mocked(loadLocalModels).mockResolvedValueOnce({
       asr: { state: 'ready', modelPath: '/qwen.gguf' },
-      polish: { state: 'ready', modelPath: '/gemma' },
+      polish: { state: 'unloaded', modelPath: '' },
     })
     render(<Onboarding />)
     fireEvent.click(screen.getByRole('button', { name: 'Next' }))

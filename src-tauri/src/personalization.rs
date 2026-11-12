@@ -37,20 +37,10 @@ impl PersonalizationStore {
     }
 
     fn from_connection(connection: Connection) -> Result<Self> {
-        connection.execute_batch(
-            "CREATE TABLE IF NOT EXISTS personalization_settings (
-                id INTEGER PRIMARY KEY CHECK (id = 1),
-                enabled INTEGER NOT NULL DEFAULT 0,
-                style_instructions TEXT NOT NULL DEFAULT ''
-            );
-            INSERT OR IGNORE INTO personalization_settings (id) VALUES (1);
-            CREATE TABLE IF NOT EXISTS personalization_samples (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                original_text TEXT NOT NULL,
-                corrected_text TEXT NOT NULL,
-                context_family TEXT NOT NULL,
-                created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
-            );",
+        connection.execute_batch(include_str!("../../runtime/schema/personalization.sql"))?;
+        connection.execute(
+            "INSERT OR IGNORE INTO personalization_settings (id) VALUES (1)",
+            [],
         )?;
         Ok(Self {
             connection: Mutex::new(connection),

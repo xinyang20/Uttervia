@@ -14,24 +14,22 @@
 
 | 项目 | 当前核验依据 | 处理与边界 |
 | --- | --- | --- |
-| OpenTypeless 基座代码及文本 | [上游 MIT LICENSE](https://github.com/tover0314-w/opentypeless/blob/main/LICENSE)，本项目 `LICENSE` 保留原版权 | 可以按 MIT 使用和修改，分发须携带版权和许可；对本项目修改不冒用上游背书 |
+| 所分发的 MIT 组件 | [上游 MIT LICENSE](https://github.com/tover0314-w/opentypeless/blob/main/LICENSE)，本项目 `LICENSE` 保留原版权 | 可以按 MIT 使用和修改，分发须携带版权和许可；对本项目修改不冒用上游背书 |
 | Uttervia 波形图标 | `src/assets/uttervia.svg`、`src-tauri/icons/app-icon.svg` 的几何路径 | 构建图标由本项目 SVG 重新生成；不使用第三方品牌位图 |
 | Lucide 类别图标 | 已安装 `lucide-react` 许可证，包含 ISC 与所继承 Feather 图标的 MIT 声明 | 许可文本纳入 `licenses/DEPENDENCIES.txt` |
 | 页面字体与装饰 | CSS 系统字体栈和内联几何箭头 | 无随包外部字体文件、图片库、音频素材或视频素材 |
-| OpenClaude UI 参考 | 本项目的表面层次、圆角、对齐规则说明 | 当前资源中未引用其品牌图片、字体或远程资源；没有借此主张品牌授权 |
-| TypeWhisper / OpenWispr | `reference/` 仅供研究；构建与应用源码无该目录导入 | 不随包分发；特别不能把参考项目的许可证替换成本项目 MIT |
 | Qwen3-ASR-1.7B | [原始模型卡](https://huggingface.co/Qwen/Qwen3-ASR-1.7B)、[Apache-2.0 文本](https://github.com/QwenLM/Qwen3-ASR/blob/main/LICENSE)、[ggml-org 转换说明](https://huggingface.co/ggml-org/Qwen3-ASR-1.7B-GGUF) | GGUF 与 mmproj 成对下载；保存 Apache-2.0 文本和来源说明；不包含第二个 ASR 模型 |
 | Gemma 4 E2B MLX 4bit | [Google 官方模型卡](https://ai.google.dev/gemma/docs/core/model_card_4)、[实际使用的转换仓库](https://huggingface.co/lmstudio-community/gemma-4-E2B-it-MLX-4bit) | 官方和所选转换仓库均标注 Apache-2.0；不把此结论外推到其他 Gemma 代次或转换仓库 |
-| llama.cpp / audio.cpp / MLX LM | 固定引擎版本、已安装包及上游许可证 | 引擎代码许可与模型权重许可分别核验；项目运行时不等于可独立分发的完整安装包 |
+| llama.cpp / audio.cpp / MLX LM | 固定引擎版本、已安装包及上游许可证 | 引擎代码许可与模型权重许可分别核验；引擎和运行时现进入 Mac 应用包，权重单独准备 |
 | Rust、Node、Python 依赖 | 当前锁文件、已安装包元数据和许可证 | 完整清单见 `licenses/dependency-inventory.json`；包含开发依赖和非 macOS 平台依赖，数量不等于实际链接数量 |
 
 ## 下载源核验
 
 Hugging Face 为默认来源；ModelScope 标注“国内推荐”；`hf-mirror.com` 明确标注为第三方 Hugging Face 镜像。三种选择都访问固定仓库和固定文件清单，不接受任意远程脚本、动态 Python 源码或未经核验的模型名。下载文件保留原内容，不做转换。运行时禁用模型远程代码执行。
 
-本次读取了 Hugging Face 和 ModelScope 的文件列表，所需文件名及大小对应。默认组合约 6.89 GB。Hugging Face 镜像的模型说明文件可访问。网络连通性随时间和地区变化；不把“国内推荐”表述为速度或长期可用性保证。
+本次读取了 Hugging Face 和 ModelScope 的文件列表，所需文件名及大小对应。语音模型约 2.52 GB，选用的文字模型另需约 4.37 GB。Hugging Face 镜像的模型说明文件可访问。网络连通性随时间和地区变化；不把“国内推荐”表述为速度或长期可用性保证。
 
-下载时检查响应状态、预期字节数及 GGUF / Safetensors / JSON 格式。完整文件可在重试时复用；未完成文件重新下载，未声称具备字节级断点续传或密码学真实性证明。两个模型准备完成后才公开为完整模型目录。
+下载时检查响应状态、预期字节数及 GGUF / Safetensors / JSON 格式。已完成文件可复用。对于提供有效强 ETag 并支持范围请求的来源，应用验证响应范围后继续下载。语音、文字分别准备和启用。
 
 ## 依赖许可与剩余边界
 
@@ -41,10 +39,10 @@ Hugging Face 为默认来源；ModelScope 标注“国内推荐”；`hf-mirror.
 
 MPL-2.0 组件（例如 CSS 解析相关 Rust 依赖和 tqdm 的相关部分）不能简单改称 MIT。本项目未修改这些第三方文件，许可与获取对应版本源码的位置随包提供；若将来修改或分发它们，需继续满足其文件级源代码提供义务。对于提供 MIT / Apache-2.0 / LGPL 多种选择的依赖，本项目按允许的 MIT 或 Apache-2.0 分支使用，不推定必须选择 LGPL。
 
-模型开源协议不保证训练数据、模型输出、商标或专利不存在第三方争议。Uttervia 名称未做全球商标检索；用户输入、用户词典及已有模型的来源不在此次素材授权结论内。外部云服务的账号、API 使用及服务条款也不由源码 MIT 许可授予。若开展公开商业发行，仍应对实际分发物、目标市场和届时条款进行最终审查。
+模型许可不保证训练数据、模型输出、商标或专利不存在第三方争议。Uttervia 名称未做全球商标检索；用户输入、用户词典及已有模型的来源不在此次素材授权结论内。外部云服务的账号、API 使用及服务条款也不由源码 MIT 许可授予。若开展公开商业发行，仍应对实际分发物、目标市场和届时条款进行最终审查。
 
-## 本轮验证
+## 早期依赖与下载验证
 
 - 三种下载源上的 Qwen 主文件和 Gemma 权重共六个地址均返回 HTTP 206；读取前 16 字节确认文件头，服务器返回的完整大小与清单一致。没有重复下载整套 6.89 GB 权重，因此不声称完成真实网络全量下载验收。
 - 本地 HTTP 测试覆盖两个模型目录的保存、格式检查、失败后复用完整文件、取消不发布半成品、已有目录不覆盖。前端测试覆盖默认组合、三源标注、来源和路径传递、取消、失败反馈及两个模型路径填写。
-- Mac 开发包成功构建并通过临时签名验证。实际窗口显示三源、默认 models 子目录和默认模型组合；原有两个本地模型显示已加载。新包的麦克风和辅助功能授权未确认，本轮未进行语音录入和跨应用输出验收。
+- Mac 开发包成功构建并通过临时签名验证。早期试用核验了三种下载源和已有模型。当前模型按需分别下载，最新实测见 [实施与验收记录](development-plan.md)。

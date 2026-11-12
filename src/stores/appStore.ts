@@ -215,9 +215,6 @@ export interface LocalModelsConfig {
   asr_engine: 'qwen3-asr' | 'fun-asr-nano'
   polish_model_dir: string
   llama_server_path: string
-  api_port: number
-  api_enabled: boolean
-  api_key: string
 }
 
 export const DEFAULT_LOCAL_MODELS: LocalModelsConfig = {
@@ -227,9 +224,6 @@ export const DEFAULT_LOCAL_MODELS: LocalModelsConfig = {
   asr_engine: 'qwen3-asr',
   polish_model_dir: '',
   llama_server_path: '',
-  api_port: 8765,
-  api_enabled: true,
-  api_key: '',
 }
 
 export interface AppConfig {

@@ -98,9 +98,6 @@ describe('appStore', () => {
         asr_engine: 'qwen3-asr',
         polish_model_dir: '',
         llama_server_path: '',
-        api_port: 8765,
-        api_enabled: true,
-        api_key: '',
       })
     })
 

@@ -18,9 +18,8 @@ describe('HomePage error details', () => {
   it('does not direct local model users to Apple Speech permission', () => {
     useAppStore.getState().updateConfig({ stt_provider: 'local-model' })
     render(<HomePage />)
-    expect(screen.getByText(/Local speech recognition is selected/)).toHaveTextContent(
-      'does not require Apple Speech permission',
-    )
+    expect(screen.getByText(/Speech is recognized on this Mac/)).toBeInTheDocument()
+    expect(screen.getByText('System default')).toBeInTheDocument()
     expect(screen.queryByText(/Apple Speech may use online processing/)).not.toBeInTheDocument()
   })
   it('shows the full last system error and lets the user dismiss it', () => {

@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Uttervia",
   "version": "0.0.1",
-  "identifier": "com.speakmore.desktop",
+  "identifier": "com.uttervia.desktop",
   "build": {
     "beforeDevCommand": "pnpm run dev",
     "devUrl": "http://localhost:1420",
@@ -63,13 +63,13 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.opentypeless.com https://accounts.google.com https://github.com"
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost"
     }
   },
   "plugins": {
     "deep-link": {
       "desktop": {
-        "schemes": ["uttervia", "speakmore"]
+        "schemes": ["uttervia"]
       }
     }
   },
@@ -78,8 +78,7 @@
     "resources": {
       "../LICENSE": "licenses/LICENSE",
       "../THIRD_PARTY_NOTICES.md": "licenses/THIRD_PARTY_NOTICES.md",
-      "../licenses/": "licenses/dependencies/",
-      "../docs/asset-license-audit.md": "licenses/asset-license-audit.md"
+      "../licenses/": "licenses/dependencies/"
     },
     "targets": ["app"],
     "createUpdaterArtifacts": false,
