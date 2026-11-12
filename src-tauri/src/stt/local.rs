@@ -43,6 +43,43 @@ fn needs_final_recognition(
     processed_bytes != audio_bytes || preview_prompt != final_prompt
 }
 
+/// Close a segment at the quietest sustained pause near its end. This limits how much
+/// audio a preview can ask the offline model to decode again.
+fn segment_boundary(pcm: &[u8], rate: usize) -> Option<usize> {
+    let frame = (rate / 50).max(1) * 2;
+    let start = rate * 2 * 8;
+    let end = rate * 2 * 12;
+    if pcm.len() < end {
+        return None;
+    }
+    let energy: Vec<u64> = pcm[start..end]
+        .chunks_exact(frame)
+        .map(|chunk| {
+            chunk
+                .chunks_exact(2)
+                .map(|p| i16::from_le_bytes([p[0], p[1]]).unsigned_abs() as u64)
+                .sum()
+        })
+        .collect();
+    let pause_frames = 20;
+    energy
+        .windows(pause_frames)
+        .enumerate()
+        .min_by_key(|(_, window)| window.iter().sum::<u64>())
+        .map(|(i, _)| start + (i + pause_frames / 2) * frame)
+}
+
+fn append_segment(full: &str, text: &str) -> String {
+    let text = text.trim();
+    if full.ends_with(|c: char| c.is_ascii_alphanumeric())
+        && text.starts_with(|c: char| c.is_ascii_alphanumeric())
+    {
+        format!("{full} {text}")
+    } else {
+        format!("{full}{text}")
+    }
+}
+
 pub struct LocalSttProvider {
     models: LocalModels,
     entries: Vec<DictionaryEntry>,
@@ -98,38 +135,44 @@ impl SttProvider for LocalSttProvider {
         self.task = Some(tokio::spawn(async move {
             let mut ticker = tokio::time::interval(Duration::from_millis(1200));
             ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
-            let mut processed_bytes = 0;
+            let mut confirmed = String::new();
             let mut previous = String::new();
+            let mut offset = 0;
+            let mut processed = 0;
             let mut activity = super::audio_activity::AudioActivity::default();
-            let mut checked_bytes = 0;
+            let mut checked = 0;
             loop {
-                let finalizing = tokio::select! {
-                    _ = ticker.tick() => false,
-                    _ = stopping.changed() => true,
+                let mut finalizing = *stopping.borrow();
+                if !finalizing {
+                    tokio::select! { biased;
+                        _ = stopping.changed() => finalizing = true,
+                        _ = ticker.tick() => {}
+                    }
+                }
+                let (pcm, boundary, total) = {
+                    let buffer = audio.lock().unwrap_or_else(|e| e.into_inner());
+                    activity.push(&buffer[checked..], rate);
+                    checked = buffer.len();
+                    let remaining = &buffer[offset..];
+                    let boundary = segment_boundary(remaining, rate as usize);
+                    let end = boundary.unwrap_or(remaining.len());
+                    (remaining[..end].to_vec(), boundary, buffer.len())
                 };
-                let pcm = audio.lock().unwrap_or_else(|e| e.into_inner()).clone();
-                activity.push(&pcm[checked_bytes..], rate);
-                checked_bytes = pcm.len();
-                if !activity.detected() {
+                if !activity.detected() || pcm.is_empty() {
                     if finalizing {
-                        return Ok(None);
+                        return Ok((!confirmed.is_empty()).then_some(confirmed));
                     }
                     continue;
                 }
-                let context = if finalizing {
+                let context = if finalizing || boundary.is_some() {
                     recognition_prompt(&entries, &public, Some(&previous))
                 } else {
                     preview_prompt.clone()
                 };
-                if pcm.is_empty()
-                    || (pcm.len() == processed_bytes
-                        && (!finalizing
-                            || !needs_final_recognition(
-                                processed_bytes,
-                                pcm.len(),
-                                &preview_prompt,
-                                &context,
-                            )))
+                if boundary.is_none()
+                    && processed == total
+                    && (!finalizing
+                        || !needs_final_recognition(processed, total, &preview_prompt, &context))
                 {
                     if finalizing {
                         return Ok((!previous.is_empty()).then_some(previous));
@@ -140,43 +183,43 @@ impl SttProvider for LocalSttProvider {
                     continue;
                 }
                 let wav = super::whisper_compat::WhisperCompatProvider::build_wav(&pcm, rate);
-                let text = match models
-                    .transcribe_with_prompt(wav, language.as_deref(), Some(&context))
-                    .await
-                {
+                let inference =
+                    models.transcribe_with_prompt(wav, language.as_deref(), Some(&context));
+                let text = if !finalizing && boundary.is_none() {
+                    tokio::select! { biased;
+                        _ = stopping.changed() => continue,
+                        result = inference => result,
+                    }
+                } else {
+                    inference.await
+                };
+                let text = match text {
                     Ok(text) => text,
                     Err(error) => {
+                        let message = if confirmed.is_empty() {
+                            error
+                        } else {
+                            format!("{error}。已确认的部分文字：{confirmed}")
+                        };
                         let _ = sender.send(TranscriptEvent::Error {
-                            message: error.clone(),
+                            message: message.clone(),
                         });
-                        return Err(error);
+                        return Err(message);
                     }
                 };
-                processed_bytes = pcm.len();
-                if !text.is_empty() && text != previous {
-                    let _ = sender.send(TranscriptEvent::Partial { text: text.clone() });
+                let complete = append_segment(&confirmed, &text);
+                if !complete.is_empty() && complete != previous {
+                    let _ = sender.send(TranscriptEvent::Partial {
+                        text: complete.clone(),
+                    });
                 }
-                previous = text;
-                if finalizing {
+                previous = complete;
+                processed = offset + pcm.len();
+                if boundary.is_some() {
+                    offset = processed;
+                    confirmed = previous.clone();
+                } else if finalizing {
                     return Ok((!previous.is_empty()).then_some(previous));
-                }
-                // A stop signal that arrived during inference must not wait for another change.
-                if *stopping.borrow() {
-                    let pcm = audio.lock().unwrap_or_else(|e| e.into_inner()).clone();
-                    let context = recognition_prompt(&entries, &public, Some(&previous));
-                    if !needs_final_recognition(
-                        processed_bytes,
-                        pcm.len(),
-                        &preview_prompt,
-                        &context,
-                    ) {
-                        return Ok((!previous.is_empty()).then_some(previous));
-                    }
-                    let wav = super::whisper_compat::WhisperCompatProvider::build_wav(&pcm, rate);
-                    let text = models
-                        .transcribe_with_prompt(wav, language.as_deref(), Some(&context))
-                        .await?;
-                    return Ok((!text.is_empty()).then_some(text));
                 }
             }
         }));

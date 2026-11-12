@@ -50,8 +50,8 @@ vi.mock('../../stores/authStore', () => ({
   },
 }))
 
-function HookHarness() {
-  useTauriEvents()
+function HookHarness({ withHistory = true }: { withHistory?: boolean }) {
+  useTauriEvents(withHistory)
   return null
 }
 
@@ -70,6 +70,36 @@ describe('useTauriEvents', () => {
   afterEach(() => {
     cleanup()
     vi.clearAllMocks()
+  })
+
+  it('updates a full history with one event and does not register history listeners in the capsule', async () => {
+    const { getHistory } = await import('../../lib/tauri')
+    const base = {
+      id: 1,
+      created_at: '2026-11-12T06:00:00Z',
+      raw_text: 'test',
+      polished_text: 'test',
+    } as import('../../stores/appStore').HistoryEntry
+    useAppStore.setState({
+      history: Array.from({ length: 5000 }, (_, i) => ({ ...base, id: 5000 - i })),
+    })
+    const main = render(<HookHarness />)
+    await waitFor(() => expect(eventListeners.has('history:added')).toBe(true))
+    act(() =>
+      eventListeners.get('history:added')?.({
+        payload: { entry: { ...base, id: 5001 }, limit: 5000, days: 0 },
+      }),
+    )
+    expect(useAppStore.getState().history).toHaveLength(5000)
+    expect(useAppStore.getState().history[0].id).toBe(5001)
+    expect(useAppStore.getState().history[4999].id).toBe(2)
+    expect(getHistory).not.toHaveBeenCalled()
+    main.unmount()
+    eventListeners.clear()
+    render(<HookHarness withHistory={false} />)
+    await waitFor(() => expect(eventListeners.has('stt:partial')).toBe(true))
+    expect(eventListeners.has('history:added')).toBe(false)
+    useAppStore.setState({ history: [] })
   })
 
   it('clears hotkey registration errors when the backend reports recovery', async () => {

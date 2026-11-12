@@ -751,6 +751,8 @@ pub struct PipelineHandle {
     active_stt_session_id: Arc<AtomicU64>,
     active_deadline_session_id: Arc<AtomicU64>,
     abort_flag: Arc<AtomicBool>,
+    output_session: Arc<Mutex<Arc<AtomicBool>>>,
+    selection_anchor: Arc<Mutex<Option<output::live::SelectionAnchor>>>,
     preloaded_config: Arc<Mutex<Option<storage::AppConfig>>>,
     preloaded_app_ctx: Arc<Mutex<Option<RecordingContext>>>,
     preloaded_dictionary: Arc<Mutex<Option<Vec<String>>>>,
@@ -791,6 +793,8 @@ fn dictionary_hints(
 }
 
 struct PolishTextInput<'a> {
+    cancelled: Arc<AtomicBool>,
+    selection_anchor: Option<output::live::SelectionAnchor>,
     raw_text: &'a str,
     voice_mode: crate::voice_intent::VoiceMode,
     config: &'a storage::AppConfig,
@@ -880,7 +884,15 @@ fn history_output_metadata_with_prior_error(
     metadata
 }
 
+fn replace_output_session(current: &Mutex<Arc<AtomicBool>>) -> Arc<AtomicBool> {
+    let mut active = current.lock().unwrap_or_else(|e| e.into_inner());
+    active.store(true, Ordering::SeqCst);
+    *active = Arc::new(AtomicBool::new(false));
+    active.clone()
+}
+
 struct PipelineVoiceExecutionBackend<'a> {
+    cancelled: &'a AtomicBool,
     pipeline: &'a PipelineHandle,
     app_name: &'a str,
     question: &'a str,
@@ -903,6 +915,9 @@ impl crate::voice_intent::executor::VoiceExecutionBackend for PipelineVoiceExecu
         &mut self,
         guard: &TargetAppGuard,
     ) -> std::result::Result<bool, String> {
+        if self.cancelled.load(Ordering::SeqCst) {
+            return Ok(false);
+        }
         if self.config.insertion_strategy == "clipboardCopyOnly" {
             return Ok(true);
         }
@@ -919,7 +934,13 @@ impl crate::voice_intent::executor::VoiceExecutionBackend for PipelineVoiceExecu
     async fn insert_at_cursor(&mut self, text: &str) -> std::result::Result<(), String> {
         let result = self
             .pipeline
-            .output_text(text, self.app_name, self.target_guard, self.config)
+            .output_text(
+                text,
+                self.app_name,
+                self.target_guard,
+                self.config,
+                self.cancelled,
+            )
             .await
             .map_err(|error| error.to_string())?;
         if result.status == output::InsertStatus::Inserted {
@@ -937,6 +958,9 @@ impl crate::voice_intent::executor::VoiceExecutionBackend for PipelineVoiceExecu
     }
 
     async fn popup_answer(&mut self, text: &str) -> std::result::Result<(), String> {
+        if self.cancelled.load(Ordering::SeqCst) {
+            return Err("操作已取消".into());
+        }
         if !self.popup_fallback_enabled {
             return Err("popup fallback is owned by the Ask caller".to_string());
         }
@@ -963,6 +987,7 @@ impl crate::voice_intent::executor::VoiceExecutionBackend for PipelineVoiceExecu
                 self.app_name,
                 &TargetAppGuard::default(),
                 &copy_config,
+                self.cancelled,
             )
             .await
             .map_err(|error| error.to_string())?;
@@ -1044,6 +1069,8 @@ impl PipelineHandle {
             active_stt_session_id: Arc::new(AtomicU64::new(0)),
             active_deadline_session_id: Arc::new(AtomicU64::new(0)),
             abort_flag: Arc::new(AtomicBool::new(false)),
+            output_session: Arc::new(Mutex::new(Arc::new(AtomicBool::new(false)))),
+            selection_anchor: Default::default(),
             preloaded_config: Arc::new(Mutex::new(None)),
             preloaded_app_ctx: Arc::new(Mutex::new(None)),
             preloaded_dictionary: Arc::new(Mutex::new(None)),
@@ -1081,14 +1108,14 @@ impl PipelineHandle {
         // Update tray tooltip + menu to reflect pipeline state
         if let Some(tray_handle) = self.app_handle.try_state::<crate::TrayHandle>() {
             let tooltip = match new_state {
-                PipelineState::Preparing => "OpenTypeless - Preparing...",
-                PipelineState::Recording => "OpenTypeless - Recording...",
-                PipelineState::Transcribing => "OpenTypeless - Transcribing...",
-                PipelineState::Polishing => "OpenTypeless - Polishing...",
-                PipelineState::Outputting => "OpenTypeless - Outputting...",
-                PipelineState::AskRecording => "OpenTypeless - Ask...",
-                PipelineState::AskThinking => "OpenTypeless - Answering...",
-                PipelineState::Idle => "OpenTypeless",
+                PipelineState::Preparing => "Uttervia - Preparing...",
+                PipelineState::Recording => "Uttervia - Recording...",
+                PipelineState::Transcribing => "Uttervia - Transcribing...",
+                PipelineState::Polishing => "Uttervia - Polishing...",
+                PipelineState::Outputting => "Uttervia - Outputting...",
+                PipelineState::AskRecording => "Uttervia - Ask...",
+                PipelineState::AskThinking => "Uttervia - Answering...",
+                PipelineState::Idle => "Uttervia",
             };
             if let Ok(t) = tray_handle.tray.lock() {
                 let _ = t.set_tooltip(Some(tooltip));
@@ -1129,6 +1156,10 @@ impl PipelineHandle {
         );
 
         // Set abort flag so any running stop() exits early
+        self.output_session
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .store(true, Ordering::SeqCst);
         self.abort_flag.store(true, Ordering::SeqCst);
         self.active_stt_session_id.fetch_add(1, Ordering::SeqCst);
         self.active_deadline_session_id.store(0, Ordering::SeqCst);
@@ -1181,11 +1212,8 @@ impl PipelineHandle {
         }
     }
 
-    /// Capture selected text from the foreground app by simulating Ctrl+C / Cmd+C.
-    /// Must be called when no hotkey modifier keys are physically held down.
-    /// Called from async context via block_in_place, so std::thread::sleep is acceptable.
-    fn capture_selected_text(&self) -> Option<String> {
-        crate::selection::capture_selected_text()
+    fn begin_output_session(&self) -> Arc<AtomicBool> {
+        replace_output_session(&self.output_session)
     }
 
     async fn load_config(&self) -> storage::AppConfig {
@@ -1212,9 +1240,6 @@ impl PipelineHandle {
         crate::permissions::ensure_voice_permissions(&self.app_handle)
             .map_err(anyhow::Error::msg)?;
 
-        // Reset abort flag for new recording
-        self.abort_flag.store(false, Ordering::SeqCst);
-
         // Atomic CAS: only one caller can transition Idle → Preparing. Recording is emitted only
         // after audio capture is ready, so the capsule does not tell users to speak too early.
         if self
@@ -1229,6 +1254,8 @@ impl PipelineHandle {
         {
             return Ok(());
         }
+        self.begin_output_session();
+        self.abort_flag.store(false, Ordering::SeqCst);
         *self.input_start.lock().unwrap_or_else(|e| e.into_inner()) =
             Some(std::time::Instant::now());
         self.set_state(PipelineState::Preparing);
@@ -1274,13 +1301,24 @@ impl PipelineHandle {
         let mut recording_context = self
             .context_detector
             .snapshot_for_recording_enabled(config_data.context_adaptation_enabled);
+        *self
+            .selection_anchor
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) = config_data
+            .selected_text_enabled
+            .then(output::live::SelectionAnchor::capture)
+            .flatten();
         recording_context.target_guard = native_target;
         *self
             .preloaded_app_ctx
             .lock()
             .unwrap_or_else(|e| e.into_inner()) = Some(recording_context);
-        let public_terms = if voice_mode == crate::voice_intent::VoiceMode::Dictate && !config_data.translate_enabled {
-            self.app_handle.state::<crate::term_packs::TermPacks>().snapshot()
+        let public_terms = if voice_mode == crate::voice_intent::VoiceMode::Dictate
+            && !config_data.translate_enabled
+        {
+            self.app_handle
+                .state::<crate::term_packs::TermPacks>()
+                .snapshot()
         } else {
             Arc::default()
         };
@@ -1807,7 +1845,7 @@ impl PipelineHandle {
                                     }
                                     Some(Ok(_)) => {}
                                     Some(Err(e)) => {
-                                        tracing::error!("STT disconnect error: {}", e);
+                                        tracing::error!("Recognition failed during finalization");
                                         if should_finalize_stt_task(
                                             abort_flag_ref.as_ref(),
                                             active_session_id_ref.as_ref(),
@@ -1863,7 +1901,7 @@ impl PipelineHandle {
                                 }
                             }
                             Ok(Some(TranscriptEvent::Error { message })) => {
-                                tracing::error!("STT error: {}", message);
+                                tracing::error!("Recognition stream reported an error");
                                 if should_finalize_stt_task(
                                     abort_flag_ref.as_ref(),
                                     active_session_id_ref.as_ref(),
@@ -1881,7 +1919,7 @@ impl PipelineHandle {
                                 break;
                             }
                             Err(e) => {
-                                tracing::error!("STT recv error: {}", e);
+                                tracing::error!("Recognition stream could not be read");
                                 if should_finalize_stt_task(
                                     abort_flag_ref.as_ref(),
                                     active_session_id_ref.as_ref(),
@@ -1986,7 +2024,7 @@ impl PipelineHandle {
         // Update tray for transcribing state
         if let Some(tray_handle) = self.app_handle.try_state::<crate::TrayHandle>() {
             if let Ok(t) = tray_handle.tray.lock() {
-                let _ = t.set_tooltip(Some("OpenTypeless - Transcribing..."));
+                let _ = t.set_tooltip(Some("Uttervia - Transcribing..."));
             }
         }
         crate::refresh_tray(&self.app_handle);
@@ -2019,12 +2057,37 @@ impl PipelineHandle {
             .unwrap_or_else(|e| e.into_inner())
             .clone()
             .unwrap_or_default();
+        let cancelled = self
+            .output_session
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone();
+        let anchor = self
+            .selection_anchor
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .take();
+        let original_target = self
+            .preloaded_app_ctx
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_ref()
+            .map(|ctx| ctx.target_guard.clone());
         let selected_text = if config_data.selected_text_enabled {
             tokio::time::sleep(std::time::Duration::from_millis(
                 SELECTED_TEXT_CAPTURE_DELAY_MS,
             ))
             .await;
-            tokio::task::block_in_place(|| self.capture_selected_text())
+            let current = crate::app_detector::platform::current_native_target();
+            if original_target
+                .as_ref()
+                .is_some_and(|target| !target.is_empty() && target.matches(&current))
+                && !crate::app_output_policy::requires_copy(&config_data, &current)
+            {
+                anchor.as_ref().and_then(|anchor| anchor.selected_text())
+            } else {
+                None
+            }
         } else {
             None
         };
@@ -2185,16 +2248,21 @@ impl PipelineHandle {
                 None
             }
         };
+        let corrected_live = if is_dictation {
+            crate::dictation_text::apply_correction_rules(&raw_text, &correction_rules)
+        } else {
+            raw_text.clone()
+        };
         let live_outcome = if let Some(mut live) = live_session {
             let is_dictation =
                 voice_intent.kind == crate::voice_intent::VoiceIntentKind::DictateInsert;
-            live.update(if is_dictation { &raw_text } else { "" });
+            live.update(if is_dictation { &corrected_live } else { "" });
             if live.output.has_inserted() {
                 // Once a partial was written, never append the full transcript again.
                 let error = live.error;
                 if let Some(reason) = &error {
                     self.copy_streaming_recovery_to_clipboard(
-                        &raw_text,
+                        &corrected_live,
                         reason.clone(),
                         &app_ctx.profile.app_label,
                         &config,
@@ -2211,7 +2279,7 @@ impl PipelineHandle {
                         .emit("pipeline:target_app", &app_ctx.profile.app_label);
                 }
                 Some(PolishTextOutcome {
-                    final_text: raw_text.clone(),
+                    final_text: corrected_live.clone(),
                     llm_elapsed: std::time::Duration::ZERO,
                     history_output_status: Some(
                         if error.is_some() {
@@ -2234,6 +2302,8 @@ impl PipelineHandle {
             outcome
         } else {
             self.polish_text(PolishTextInput {
+                cancelled: cancelled.clone(),
+                selection_anchor: anchor,
                 raw_text: &raw_text,
                 voice_mode,
                 config: &config,
@@ -2249,6 +2319,9 @@ impl PipelineHandle {
             })
             .await
         };
+        if cancelled.load(Ordering::SeqCst) {
+            return Ok(());
+        }
         let final_text = crate::dictation_text::clean_start(&polish_outcome.final_text).to_string();
         let llm_elapsed = polish_outcome.llm_elapsed;
 
@@ -2322,7 +2395,9 @@ impl PipelineHandle {
         if let Some(control) = &stt_control {
             self.clear_stt_session(control.id);
         }
-        self.set_state(PipelineState::Idle);
+        if !cancelled.load(Ordering::SeqCst) {
+            self.set_state(PipelineState::Idle);
+        }
         Ok(())
     }
 
@@ -2396,6 +2471,8 @@ impl PipelineHandle {
     /// Returns (final_text, llm_elapsed_duration).
     async fn polish_text(&self, input: PolishTextInput<'_>) -> PolishTextOutcome {
         let PolishTextInput {
+            cancelled,
+            selection_anchor,
             raw_text,
             voice_mode,
             config,
@@ -2409,6 +2486,9 @@ impl PipelineHandle {
             voice_intent,
             popup_fallback_enabled,
         } = input;
+        if cancelled.load(Ordering::SeqCst) {
+            return PolishTextOutcome::normal(String::new(), std::time::Duration::ZERO);
+        }
         let mut effective_config = config.clone();
         crate::app_output_policy::apply(&mut effective_config, &app_ctx.target_guard);
         let config = &effective_config;
@@ -2489,6 +2569,9 @@ impl PipelineHandle {
                 );
             }
 
+            if cancelled.load(Ordering::SeqCst) {
+                return PolishTextOutcome::normal(String::new(), std::time::Duration::ZERO);
+            }
             // No polishing — output raw text directly
             let output_result = self
                 .output_text(
@@ -2496,6 +2579,7 @@ impl PipelineHandle {
                     &app_ctx.profile.app_label,
                     &app_ctx.target_guard,
                     config,
+                    &cancelled,
                 )
                 .await;
             if let Err(error) = &output_result {
@@ -2518,6 +2602,9 @@ impl PipelineHandle {
             };
         }
 
+        if cancelled.load(Ordering::SeqCst) {
+            return PolishTextOutcome::normal(String::new(), std::time::Duration::ZERO);
+        }
         self.set_state(PipelineState::Polishing);
         let llm_start = std::time::Instant::now();
 
@@ -2557,7 +2644,7 @@ impl PipelineHandle {
         let mut streaming_worker = streaming_strategy.map(|strategy| {
             spawn_streaming_insert_worker(
                 self.app_handle.clone(),
-                self.abort_flag.clone(),
+                cancelled.clone(),
                 self.context_detector.clone(),
                 strategy,
                 output::windows_sendinput::WindowsSendInputOptions {
@@ -2577,7 +2664,11 @@ impl PipelineHandle {
         // The callback remains synchronous for the LLM stream. UI updates happen
         // immediately; optional target-app insertion is drained by a worker.
         let app_handle = self.app_handle.clone();
+        let stream_cancelled = cancelled.clone();
         let on_chunk: llm::ChunkCallback = Box::new(move |chunk: &str| {
+            if stream_cancelled.load(Ordering::SeqCst) {
+                return;
+            }
             let _ = app_handle.emit("llm:chunk", chunk);
             if let Some(sender) = streaming_sender.as_ref() {
                 let _ = sender.send(chunk.to_string());
@@ -2657,6 +2748,9 @@ impl PipelineHandle {
             None => None,
         };
 
+        if cancelled.load(Ordering::SeqCst) {
+            return PolishTextOutcome::normal(String::new(), llm_start.elapsed());
+        }
         let polish_outcome = match polish_result {
             Ok(mut response) => {
                 response.polished_text =
@@ -2669,6 +2763,7 @@ impl PipelineHandle {
                             &app_ctx.profile.app_label,
                             &app_ctx.target_guard,
                             config,
+                            &cancelled,
                         )
                         .await;
                     if let Err(error) = &result {
@@ -2862,7 +2957,7 @@ impl PipelineHandle {
                 }
 
                 // Check abort after LLM returns — skip output if cancelled during polish.
-                if self.abort_flag.load(Ordering::SeqCst) {
+                if cancelled.load(Ordering::SeqCst) {
                     tracing::info!("Pipeline aborted after LLM polish, skipping output");
                     return PolishTextOutcome::normal(raw_text.to_string(), elapsed);
                 }
@@ -2873,13 +2968,23 @@ impl PipelineHandle {
                     selected_text_for_execution
                         .as_deref()
                         .is_some_and(|original| {
-                            tokio::task::block_in_place(crate::selection::capture_selected_text)
-                                .is_some_and(|current| current.trim() == original.trim())
+                            (!app_ctx.target_guard.is_empty()
+                                && self
+                                    .context_detector
+                                    .target_still_matches_now(&app_ctx.target_guard))
+                            .then(|| {
+                                selection_anchor
+                                    .as_ref()
+                                    .and_then(|anchor| anchor.selected_text())
+                            })
+                            .flatten()
+                            .is_some_and(|current| current.trim() == original.trim())
                         })
                 } else {
                     selected_text_has_content(selected_text_for_execution.as_deref())
                 };
                 let mut backend = PipelineVoiceExecutionBackend {
+                    cancelled: &cancelled,
                     pipeline: self,
                     app_name: &app_ctx.profile.app_label,
                     question: raw_text,
@@ -2967,7 +3072,7 @@ impl PipelineHandle {
                 }
 
                 // Check abort after LLM error — skip fallback output if cancelled.
-                if self.abort_flag.load(Ordering::SeqCst) {
+                if cancelled.load(Ordering::SeqCst) {
                     tracing::info!("Pipeline aborted after LLM error, skipping output");
                     return PolishTextOutcome::normal(String::new(), elapsed);
                 }
@@ -2992,6 +3097,7 @@ impl PipelineHandle {
                         &app_ctx.profile.app_label,
                         &app_ctx.target_guard,
                         config,
+                        &cancelled,
                     )
                     .await;
                 if let Err(output_error) = &output_result {
@@ -3035,9 +3141,19 @@ impl PipelineHandle {
         if voice_intent.kind != crate::voice_intent::VoiceIntentKind::DraftInsert {
             return Err("Ask draft execution requires a draft intent".to_string());
         }
-        if self.current_state() != PipelineState::Idle {
+        if self
+            .state
+            .compare_exchange(
+                PipelineState::Idle.as_u8(),
+                PipelineState::Preparing.as_u8(),
+                Ordering::SeqCst,
+                Ordering::SeqCst,
+            )
+            .is_err()
+        {
             return Err("Another voice operation is already active".to_string());
         }
+        let cancelled = self.begin_output_session();
         self.abort_flag.store(false, Ordering::SeqCst);
 
         let dictionary_store = self.app_handle.state::<storage::DictionaryStore>();
@@ -3066,6 +3182,8 @@ impl PipelineHandle {
 
         let outcome = self
             .polish_text(PolishTextInput {
+                cancelled: cancelled.clone(),
+                selection_anchor: None,
                 raw_text: utterance,
                 voice_mode: crate::voice_intent::VoiceMode::Ask,
                 config,
@@ -3080,6 +3198,9 @@ impl PipelineHandle {
                 popup_fallback_enabled: false,
             })
             .await;
+        if cancelled.load(Ordering::SeqCst) {
+            return Err("操作已取消".into());
+        }
         self.set_state(PipelineState::Idle);
 
         let execution = outcome.voice_execution.ok_or_else(|| {
@@ -3113,7 +3234,7 @@ impl PipelineHandle {
 
         let now = chrono::Local::now().format("%Y-%m-%dT%H:%M:%S").to_string();
         let scene_diagnostics = active_scene_history_diagnostics(config.active_scene.as_ref());
-        let entry = storage::HistoryEntry {
+        let mut entry = storage::HistoryEntry {
             id: 0, // auto-increment
             created_at: now,
             context_profile_id: app_ctx.profile.id.clone(),
@@ -3135,13 +3256,18 @@ impl PipelineHandle {
             output_status: output.status,
             output_error: output.error,
         };
-        if let Err(e) = self
+        match self
             .app_handle
             .state::<storage::HistoryStore>()
-            .add_with_policy(entry, &policy)
+            .add_with_policy(entry.clone(), &policy)
             .await
         {
-            tracing::error!("Failed to save history: {}", e);
+            Ok(Some(id)) => {
+                entry.id = id;
+                let _ = self.app_handle.emit_to("main", "history:added", serde_json::json!({"entry":entry,"limit":policy.max_entries,"days":policy.retention_days}));
+            }
+            Ok(None) => {}
+            Err(e) => tracing::error!("Failed to save history: {e}"),
         }
     }
 
@@ -3244,7 +3370,11 @@ impl PipelineHandle {
         app_name: &str,
         target_guard: &TargetAppGuard,
         config: &storage::AppConfig,
+        cancelled: &AtomicBool,
     ) -> Result<output::InsertResult> {
+        if cancelled.load(Ordering::SeqCst) {
+            anyhow::bail!("操作已取消");
+        }
         let text = crate::dictation_text::clean_start(text);
         if text.trim().is_empty() {
             anyhow::bail!("No text remains after removing leading punctuation");
@@ -3314,6 +3444,9 @@ impl PipelineHandle {
             auto_paste: true,
         };
 
+        if cancelled.load(Ordering::SeqCst) {
+            anyhow::bail!("操作已取消");
+        }
         let mut output_outcome = match output::output_with_strategy(
             &self.app_handle,
             text,
@@ -4030,6 +4163,22 @@ mod tests {
         );
     }
 
+    #[tokio::test]
+    async fn cancelled_old_output_remains_invalid_after_new_session_starts() {
+        let current = Mutex::new(Arc::new(AtomicBool::new(false)));
+        let old = replace_output_session(&current);
+        let (release, delayed) = tokio::sync::oneshot::channel();
+        let late_write = tokio::spawn(async move {
+            let _ = delayed.await;
+            !old.load(Ordering::SeqCst)
+        });
+        current.lock().unwrap().store(true, Ordering::SeqCst);
+        let next = replace_output_session(&current);
+        release.send(()).unwrap();
+        assert!(!late_write.await.unwrap());
+        assert!(!next.load(Ordering::SeqCst));
+    }
+
     #[test]
     fn stt_task_should_not_finalize_when_abort_flag_is_set() {
         let abort_flag = AtomicBool::new(true);
@@ -4215,7 +4364,9 @@ mod tests {
         let corrected = crate::dictation_text::apply_correction_rules("使用接玛", &rules);
         assert_eq!(corrected, "使用杰玛");
         assert!(dictionary_hints(&corrected, &[], &public, &rules).is_empty());
-        assert_eq!(dictionary_hints(&corrected, &[], &public, &[])[0].candidates, ["Gemma"]);
+        assert_eq!(
+            dictionary_hints(&corrected, &[], &public, &[])[0].candidates,
+            ["Gemma"]
+        );
     }
-
 }

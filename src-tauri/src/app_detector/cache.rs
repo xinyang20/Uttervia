@@ -78,15 +78,17 @@ pub struct ContextDetectorHandle {
     stale_after: Duration,
     latest_candidate: Arc<Mutex<Option<MappingCandidate>>>,
     candidate_generation: Arc<AtomicU64>,
+    enabled: Arc<AtomicBool>,
 }
 
 impl ContextDetectorHandle {
-    pub fn start_default(mapping_store: UserAppMappingStore) -> Self {
+    pub fn start_default(mapping_store: UserAppMappingStore, enabled: bool) -> Self {
         Self::start_with_mapping_store(
             default_source(),
             mapping_store,
             DEFAULT_REFRESH_INTERVAL,
             DEFAULT_STALE_AFTER,
+            enabled,
         )
     }
 
@@ -102,6 +104,7 @@ impl ContextDetectorHandle {
             UserAppMappingStore::memory(registry),
             refresh_interval,
             stale_after,
+            true,
         )
     }
 
@@ -110,7 +113,10 @@ impl ContextDetectorHandle {
         mapping_store: UserAppMappingStore,
         refresh_interval: Duration,
         stale_after: Duration,
+        enabled: bool,
     ) -> Self {
+        let enabled = Arc::new(AtomicBool::new(enabled));
+        let worker_enabled = enabled.clone();
         let cached = Arc::new(RwLock::new(CachedContext {
             snapshot: ContextSnapshot {
                 profile: ContextProfile::general_native(),
@@ -131,7 +137,7 @@ impl ContextDetectorHandle {
         let worker_mapping_store = mapping_store.clone();
         let latest_candidate = Arc::new(Mutex::new(None));
         let worker = std::thread::Builder::new()
-            .name("opentypeless-context-detector".to_string())
+            .name("uttervia-context-detector".to_string())
             .spawn(move || {
                 run_detector(
                     worker_source,
@@ -139,6 +145,7 @@ impl ContextDetectorHandle {
                     worker_cached,
                     refresh_rx,
                     worker_shutdown,
+                    worker_enabled,
                     refresh_interval,
                 );
             })
@@ -159,6 +166,19 @@ impl ContextDetectorHandle {
             stale_after,
             latest_candidate,
             candidate_generation: Arc::new(AtomicU64::new(0)),
+            enabled,
+        }
+    }
+
+    pub fn set_enabled(&self, enabled: bool) {
+        if self.enabled.swap(enabled, Ordering::SeqCst) != enabled {
+            if !enabled {
+                *self
+                    .latest_candidate
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner()) = None;
+            }
+            self.notify_focus_changed();
         }
     }
 
@@ -167,6 +187,15 @@ impl ContextDetectorHandle {
     }
 
     pub fn snapshot_for_recording_enabled(&self, enabled: bool) -> RecordingContext {
+        if !enabled || !self.enabled.load(Ordering::SeqCst) {
+            return RecordingContext {
+                profile: ContextProfile::general_native(),
+                target_guard: self.source.target(),
+                mapped_scene_id: None,
+                browser_access_status: BrowserAccessStatus::NotApplicable,
+                browser_target: None,
+            };
+        }
         let cached = self
             .cached
             .read()
@@ -256,6 +285,9 @@ impl ContextDetectorHandle {
     }
 
     pub fn latest_profile(&self) -> ContextProfile {
+        if !self.enabled.load(Ordering::SeqCst) {
+            return ContextProfile::general_native();
+        }
         self.cached
             .read()
             .unwrap_or_else(|error| error.into_inner())
@@ -280,10 +312,7 @@ impl ContextDetectorHandle {
         if expected.is_empty() {
             return true;
         }
-        self.source
-            .collect()
-            .map(|signals| expected.matches(&TargetAppGuard::from(&signals)))
-            .unwrap_or(false)
+        expected.matches(&self.source.target())
     }
 
     pub fn restore_target_application(&self, expected: &TargetAppGuard) -> bool {
@@ -359,9 +388,12 @@ fn run_detector(
     cached: Arc<RwLock<CachedContext>>,
     refresh_rx: Receiver<RefreshSignal>,
     shutdown: Arc<AtomicBool>,
+    enabled: Arc<AtomicBool>,
     refresh_interval: Duration,
 ) {
-    refresh_context(source.as_ref(), &mapping_store, &cached);
+    if enabled.load(Ordering::SeqCst) {
+        refresh_context(source.as_ref(), &mapping_store, &cached);
+    }
     let mut last_refresh = Instant::now();
 
     while !shutdown.load(Ordering::SeqCst) {
@@ -372,6 +404,7 @@ fn run_detector(
         };
         match signal {
             RefreshSignal::Shutdown => break,
+            _ if !enabled.load(Ordering::SeqCst) => continue,
             RefreshSignal::FocusChanged => {
                 refresh_context(source.as_ref(), &mapping_store, &cached);
                 last_refresh = Instant::now();
@@ -605,6 +638,26 @@ mod tests {
         for reader in readers {
             reader.join().unwrap();
         }
+    }
+
+    #[test]
+    fn disabled_detector_skips_background_browser_reads_until_enabled() {
+        let source = Arc::new(FakeSource::new(Some(gmail_signals())));
+        let handle = ContextDetectorHandle::start_with_mapping_store(
+            source.clone(),
+            UserAppMappingStore::memory(AppRegistry::builtin().unwrap()),
+            Duration::from_millis(5),
+            Duration::from_secs(2),
+            false,
+        );
+        handle.notify_focus_changed();
+        std::thread::sleep(Duration::from_millis(25));
+        assert_eq!(source.calls.load(Ordering::SeqCst), 0);
+        handle.set_enabled(true);
+        wait_for_profile(&handle, "email.gmail");
+        handle.set_enabled(false);
+        assert_eq!(handle.latest_profile().id, "general.native");
+        assert!(handle.latest_mapping_candidate().is_none());
     }
 
     #[test]

@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::Mutex;
+use tauri::Manager;
 use tauri_plugin_store::StoreExt;
 use unicode_normalization::UnicodeNormalization;
 
@@ -1277,6 +1278,12 @@ impl ConfigManager {
         let val = serde_json::to_value(config)?;
         store.set("app_config", val);
         store.save().map_err(|e| anyhow::anyhow!("{}", e))?;
+        if let Some(detector) = self
+            .app_handle
+            .try_state::<crate::app_detector::ContextDetectorHandle>()
+        {
+            detector.set_enabled(config.context_adaptation_enabled);
+        }
 
         Ok(())
     }
@@ -1384,19 +1391,20 @@ impl HistoryStore {
     pub async fn add(&self, entry: HistoryEntry) -> Result<()> {
         self.add_with_policy(entry, &HistoryRetentionPolicy::default())
             .await
+            .map(|_| ())
     }
 
     pub async fn add_with_policy(
         &self,
         entry: HistoryEntry,
         policy: &HistoryRetentionPolicy,
-    ) -> Result<()> {
+    ) -> Result<Option<i64>> {
         if !policy.enabled {
-            return Ok(());
+            return Ok(None);
         }
 
         let now_iso = entry.created_at.clone();
-        {
+        let id = {
             let conn = self.conn.lock().unwrap_or_else(|e| e.into_inner());
             conn.execute(
                 "INSERT INTO history (
@@ -1445,10 +1453,11 @@ impl HistoryStore {
                     entry.metrics.as_ref().map(serde_json::to_string).transpose()?,
                 ],
             )?;
-        }
+            conn.last_insert_rowid()
+        };
 
         self.prune_with_policy(policy, &now_iso).await?;
-        Ok(())
+        Ok(Some(id))
     }
 
     pub async fn prune_with_policy(

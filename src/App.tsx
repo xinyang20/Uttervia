@@ -25,7 +25,7 @@ import { AskPanel } from './components/AskPanel'
 import { ToastContainer } from './components/Toast'
 
 function CapsuleApp() {
-  useTauriEvents()
+  useTauriEvents(false)
   useTheme()
 
   const setConfig = useAppStore((s) => s.setConfig)

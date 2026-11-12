@@ -73,6 +73,13 @@ pub(crate) fn restore_target_application(target: &TargetAppGuard) -> bool {
 }
 
 impl ContextSignalSource for MacOsContextSource {
+    fn target(&self) -> TargetAppGuard {
+        native_frontmost_signals()
+            .as_ref()
+            .map(TargetAppGuard::from)
+            .unwrap_or_default()
+    }
+
     fn collect(&self) -> Option<ContextSignals> {
         let native = native_frontmost_signals()?;
         let app_name = native.process_alias.clone().unwrap_or_default();

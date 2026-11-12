@@ -537,6 +537,7 @@ export async function restoreBackupData(
 
 // Public dictionary packs
 export interface TermPackInfo {
+  warnings?: string[]
   id: string
   version: number
   name: string
@@ -571,11 +572,18 @@ export async function removeInstalledTermPack(packId: string): Promise<void> {
   return invoke('remove_installed_term_pack', { packId })
 }
 
-export async function searchTermPack(packId: string, query: string): Promise<TermPackSearchEntry[]> {
+export async function searchTermPack(
+  packId: string,
+  query: string,
+): Promise<TermPackSearchEntry[]> {
   return invoke('search_term_pack', { packId, query })
 }
 
-export async function setTermDisabled(packId: string, termId: string, disabled: boolean): Promise<void> {
+export async function setTermDisabled(
+  packId: string,
+  termId: string,
+  disabled: boolean,
+): Promise<void> {
   return invoke('set_term_disabled', { packId, termId, disabled })
 }
 

@@ -13,6 +13,12 @@ mod windows;
 
 pub(crate) trait ContextSignalSource: Send + Sync + 'static {
     fn collect(&self) -> Option<ContextSignals>;
+    fn target(&self) -> TargetAppGuard {
+        self.collect()
+            .as_ref()
+            .map(TargetAppGuard::from)
+            .unwrap_or_default()
+    }
 }
 
 pub(crate) fn current_native_target() -> TargetAppGuard {

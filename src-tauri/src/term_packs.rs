@@ -42,6 +42,8 @@ struct PackState {
 
 #[derive(Serialize)]
 pub struct TermPackInfo {
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    warnings: Vec<String>,
     id: String,
     version: u64,
     name: String,
@@ -67,6 +69,7 @@ struct LoadedPack {
 }
 
 struct Loaded {
+    warnings: Vec<String>,
     packs: BTreeMap<String, LoadedPack>,
     state: PackState,
     entries: Arc<PublicTerms>,
@@ -118,6 +121,15 @@ fn parse_install(bytes: &[u8]) -> Result<TermPack> {
 }
 
 fn write_file(path: &Path, bytes: &[u8]) -> Result<()> {
+    if path.file_name().is_some_and(|name| name == "state.json")
+        && path.is_file()
+        && serde_json::from_slice::<PackState>(&std::fs::read(path)?).is_err()
+    {
+        std::fs::copy(
+            path,
+            path.with_extension(format!("invalid-{}", uuid::Uuid::new_v4())),
+        )?;
+    }
     let temporary = path.with_extension("tmp");
     std::fs::write(&temporary, bytes)?;
     std::fs::rename(temporary, path)?;
@@ -139,9 +151,20 @@ impl Loaded {
                 )
             })
             .collect();
+        let mut warnings = Vec::new();
         let state_path = directory.join("state.json");
         let state = if state_path.exists() {
-            serde_json::from_slice(&std::fs::read(state_path)?)?
+            match std::fs::read(&state_path)
+                .ok()
+                .and_then(|data| serde_json::from_slice(&data).ok())
+            {
+                Some(state) => state,
+                None => {
+                    warnings
+                        .push("state.json 无法读取，公共词包已暂停。可重新选择需要的词包。".into());
+                    PackState::default()
+                }
+            }
         } else {
             PackState::default()
         };
@@ -153,7 +176,19 @@ impl Loaded {
                 continue;
             }
             // Installed files were validated at installation; do not repeat validation here.
-            let pack: TermPack = serde_json::from_slice(&std::fs::read(&path)?)?;
+            let pack = match std::fs::read(&path)
+                .ok()
+                .and_then(|bytes| parse_install(&bytes).ok())
+            {
+                Some(pack) if path.file_stem().and_then(|s| s.to_str()) == Some(&pack.id) => pack,
+                _ => {
+                    warnings.push(format!(
+                        "{} 无法读取，请重新安装该词包。",
+                        path.file_name().unwrap_or_default().to_string_lossy()
+                    ));
+                    continue;
+                }
+            };
             let version = pack.version;
             match packs.get_mut(&pack.id) {
                 Some(current) => {
@@ -198,6 +233,7 @@ impl Loaded {
             }
         }
         Ok(Self {
+            warnings,
             packs,
             state,
             entries: Arc::new(PublicTerms::new(entries)),
@@ -208,6 +244,11 @@ impl Loaded {
         let loaded = self.packs.get(id).context("词包不存在 / Pack not found")?;
         let pack = &loaded.pack;
         Ok(TermPackInfo {
+            warnings: if self.packs.keys().next().is_some_and(|first| first == id) {
+                self.warnings.clone()
+            } else {
+                Vec::new()
+            },
             id: pack.id.clone(),
             version: pack.version,
             name: pack.name.clone(),
@@ -375,6 +416,25 @@ mod tests {
         assert_eq!(store.list().len(), 2);
         assert!(store.snapshot().entries.is_empty());
         std::fs::remove_dir_all(&store.directory).unwrap();
+    }
+
+    #[test]
+    fn damaged_pack_and_state_do_not_block_dictation() {
+        let store = store();
+        std::fs::write(store.directory.join("broken.json"), b"{").unwrap();
+        std::fs::write(store.directory.join("state.json"), b"{").unwrap();
+        let loaded = TermPacks::new(store.directory.clone()).unwrap();
+        assert_eq!(loaded.list().len(), 2);
+        assert_eq!(loaded.list()[0].warnings.len(), 2);
+        assert!(loaded.snapshot().entries.is_empty());
+        loaded.set_enabled("ai-dev", true).unwrap();
+        assert!(!loaded.snapshot().entries.is_empty());
+        assert!(store.directory.join("broken.json").is_file());
+        assert!(std::fs::read_dir(&store.directory)
+            .unwrap()
+            .flatten()
+            .any(|f| f.file_name().to_string_lossy().contains("invalid")));
+        std::fs::remove_dir_all(store.directory).unwrap();
     }
 
     #[test]

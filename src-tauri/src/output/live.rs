@@ -125,6 +125,36 @@ mod platform {
         }
     }
 
+    /// Retains the original focused control without reading its contents.
+    pub struct SelectionAnchor {
+        system: OwnedCf,
+        field: OwnedCf,
+    }
+    unsafe impl Send for SelectionAnchor {}
+    impl SelectionAnchor {
+        pub fn capture() -> Option<Self> {
+            let system = OwnedCf::created(unsafe { AXUIElementCreateSystemWide() }).ok()?;
+            let field = focused_field(&system).ok()?;
+            if copy_attribute(&field, "AXSubrole")
+                .ok()
+                .and_then(|v| cf_string(&v).ok())
+                .as_deref()
+                == Some("AXSecureTextField")
+            {
+                return None;
+            }
+            Some(Self { system, field })
+        }
+        pub fn selected_text(&self) -> Option<String> {
+            let focused = focused_field(&self.system).ok()?;
+            if unsafe { CFEqual(focused.0, self.field.0) } == 0 {
+                return None;
+            }
+            let value = cf_string(&copy_attribute(&self.field, "AXSelectedText").ok()?).ok()?;
+            (!value.trim().is_empty()).then_some(value)
+        }
+    }
+
     pub struct LiveDictationOutput {
         system: OwnedCf,
         field: OwnedCf,
@@ -314,7 +344,20 @@ mod platform {
 }
 
 #[cfg(target_os = "macos")]
-pub use platform::LiveDictationOutput;
+pub use platform::{LiveDictationOutput, SelectionAnchor};
+
+#[cfg(not(target_os = "macos"))]
+pub struct SelectionAnchor;
+
+#[cfg(not(target_os = "macos"))]
+impl SelectionAnchor {
+    pub fn capture() -> Option<Self> {
+        Some(Self)
+    }
+    pub fn selected_text(&self) -> Option<String> {
+        crate::selection::capture_selected_text()
+    }
+}
 
 #[cfg(not(target_os = "macos"))]
 pub struct LiveDictationOutput;

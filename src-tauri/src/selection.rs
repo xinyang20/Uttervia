@@ -1,6 +1,7 @@
 #[cfg(not(target_os = "macos"))]
 use enigo::{Direction, Enigo, Key, Keyboard, Settings as EnigoSettings};
 
+#[cfg(not(target_os = "macos"))]
 const CLIPBOARD_COPY_SETTLE_MS: u64 = 100;
 
 pub fn selected_text_from_clipboard_result(
@@ -13,40 +14,17 @@ pub fn selected_text_from_clipboard_result(
     }
 }
 
+#[cfg(not(target_os = "macos"))]
 fn clipboard_copy_sentinel() -> String {
     let nanos = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|duration| duration.as_nanos())
         .unwrap_or_default();
     format!(
-        "__opentypeless_copy_sentinel_{}_{}__",
+        "__uttervia_copy_sentinel_{}_{}__",
         std::process::id(),
         nanos
     )
-}
-
-#[cfg(target_os = "macos")]
-fn copy_selected_text_to_clipboard() -> bool {
-    match std::process::Command::new("/usr/bin/osascript")
-        .args([
-            "-e",
-            r#"tell application "System Events" to keystroke "c" using command down"#,
-        ])
-        .status()
-    {
-        Ok(status) if status.success() => true,
-        Ok(status) => {
-            tracing::warn!(
-                "macOS selected-text copy failed with exit code: {:?}",
-                status.code()
-            );
-            false
-        }
-        Err(e) => {
-            tracing::warn!("Failed to run osascript for selected-text copy: {}", e);
-            false
-        }
-    }
 }
 
 #[cfg(not(target_os = "macos"))]
@@ -63,9 +41,10 @@ fn copy_selected_text_to_clipboard() -> bool {
     pressed
 }
 
+#[cfg(not(target_os = "macos"))]
 pub fn capture_selected_text() -> Option<String> {
     let mut clipboard = arboard::Clipboard::new().ok()?;
-    let backup = clipboard.get_text().ok();
+    let backup = clipboard.get_text().ok()?;
     let sentinel = clipboard_copy_sentinel();
     let _ = clipboard.set_text(&sentinel);
 
@@ -77,15 +56,13 @@ pub fn capture_selected_text() -> Option<String> {
 
     let selected = clipboard.get_text().ok();
 
-    if let Some(ref b) = backup {
-        let _ = clipboard.set_text(b);
-    } else {
-        let _ = clipboard.set_text("");
+    if clipboard.get_text().ok() == selected {
+        let _ = clipboard.set_text(&backup);
     }
 
     tracing::info!(
         "Selected text capture: backup_len={}, selected_len={}",
-        backup.as_deref().map(|s| s.len()).unwrap_or(0),
+        backup.len(),
         selected.as_deref().map(|s| s.len()).unwrap_or(0)
     );
 

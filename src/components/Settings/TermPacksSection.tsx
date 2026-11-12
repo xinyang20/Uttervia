@@ -98,6 +98,13 @@ export function TermPacksSection() {
 
   return (
     <section aria-label={t('termPacks.title')} className="space-y-3 border-t border-border pt-5">
+      {packs
+        .flatMap((pack) => pack.warnings ?? [])
+        .map((warning) => (
+          <p key={warning} role="alert">
+            {warning}
+          </p>
+        ))}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-[14px] font-medium text-text-primary">{t('termPacks.title')}</h3>
         <button

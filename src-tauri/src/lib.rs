@@ -939,8 +939,12 @@ pub fn run() {
                 app_handle.clone(),
                 app_registry,
             );
-            let context_detector =
-                app_detector::ContextDetectorHandle::start_default(app_mapping_store.clone());
+            let mut initial_config =
+                tauri::async_runtime::block_on(config_manager.load()).unwrap_or_default();
+            let context_detector = app_detector::ContextDetectorHandle::start_default(
+                app_mapping_store.clone(),
+                initial_config.context_adaptation_enabled,
+            );
             let pipeline_handle = pipeline::PipelineHandle::new(
                 app_handle.clone(),
                 shared_client.clone(),
@@ -948,8 +952,6 @@ pub fn run() {
             );
 
             // Load initial config to get hotkey
-            let mut initial_config =
-                tauri::async_runtime::block_on(config_manager.load()).unwrap_or_default();
             sync_auto_start_preference(&app_handle, &config_manager, &mut initial_config);
             app.manage(config_manager);
             app.manage(local_models);

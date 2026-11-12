@@ -7,13 +7,13 @@ import { useAuthStore } from '../stores/authStore'
 import { usePipelineFailureStore } from '../stores/pipelineFailureStore'
 import type {
   AppConfig,
+  HistoryEntry,
   ContextProfileSummary,
   InsertResult,
   PipelineState,
   RecordingDeadlineSnapshot,
   VoiceMode,
 } from '../stores/appStore'
-import { getHistory } from '../lib/tauri'
 import { toast } from '../components/toast-service'
 import {
   capsuleErrorKeyFromPayload,
@@ -53,7 +53,7 @@ function safeUnlisten(unlisten: Unlisten) {
   }
 }
 
-export function useTauriEvents() {
+export function useTauriEvents(withHistory = true) {
   const { t } = useTranslation()
   const {
     setAudioVolume,
@@ -118,11 +118,6 @@ export function useTauriEvents() {
         // Don't clear pipelineError here — CapsuleError auto-resets after 2.5s.
         // Clearing here would swallow errors from failed start() calls that
         // transition Recording → Idle in rapid succession.
-        getHistory(5000, 0)
-          .then(setHistory)
-          .catch((err) => {
-            console.error('Failed to refresh history:', err)
-          })
         if (managedRunActive && useAuthStore.getState().user) {
           // The managed request has already completed, so this read cannot add
           // stop-to-output latency and Neon is already awake from real usage.
@@ -131,6 +126,25 @@ export function useTauriEvents() {
         managedRunActive = false
       }
     })
+    if (withHistory)
+      addListener<{ entry: HistoryEntry; limit: number; days: number }>(
+        'history:added',
+        ({ entry, limit, days }) => {
+          const history = useAppStore.getState().history
+          const cutoff = new Date(entry.created_at)
+          cutoff.setDate(cutoff.getDate() - days)
+          setHistory(
+            [
+              entry,
+              ...history.filter(
+                (row) => row.id !== entry.id && (!days || new Date(row.created_at) >= cutoff),
+              ),
+            ]
+              .sort((a, b) => b.id - a.id)
+              .slice(0, Math.min(5000, Math.max(1, limit))),
+          )
+        },
+      )
     addListener<RecordingDeadlineSnapshot>('recording:deadline', setRecordingDeadline)
     addListener<RecordingDeadlineNotice>('recording:deadline-warning', (payload) => {
       toast(
@@ -229,6 +243,7 @@ export function useTauriEvents() {
     setPipelineError,
     setAccessibilityTrusted,
     setHistory,
+    withHistory,
     applyPersistedConfigPatch,
     setHotkeyRegistrationError,
     t,

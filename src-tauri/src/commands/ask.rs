@@ -1085,7 +1085,12 @@ pub(crate) async fn start_reserved_ask_dictation(
             .snapshot_for_recording_enabled(config.context_adaptation_enabled);
         recording_context.target_guard = native_target;
         let selected_text = if include_selected_text && config.selected_text_enabled {
-            tokio::task::block_in_place(crate::selection::capture_selected_text)
+            let anchor = crate::output::live::SelectionAnchor::capture();
+            let current = crate::app_detector::platform::current_native_target();
+            if !recording_context.target_guard.is_empty() && recording_context.target_guard.matches(&current)
+                && !crate::app_output_policy::requires_copy(&config, &current) {
+                anchor.and_then(|field| field.selected_text())
+            } else { None }
         } else {
             None
         };

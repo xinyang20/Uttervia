@@ -9,26 +9,57 @@ pub struct LocalLlmProvider {
     pub models: LocalModels,
 }
 
+fn numeric_facts(text: &str, resolve_corrections: bool) -> Vec<String> {
+    use regex::Regex;
+    use std::sync::OnceLock;
+    use unicode_normalization::UnicodeNormalization;
+    static NUMBER: OnceLock<Regex> = OnceLock::new();
+    static CORRECTION: OnceLock<Regex> = OnceLock::new();
+    let number = NUMBER.get_or_init(|| {
+        Regex::new(r"[-+−]?(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]+)?").unwrap()
+    });
+    let correction = CORRECTION.get_or_init(|| Regex::new(r"(?i)^(?:个人|分钟|小时|人|条|个|点|元|天|次|份)?[\s,，。]*(?:不对[,，\s]*(?:应该是|是)?|说错了[,，\s]*(?:应该是|是)?|sorry[,\s]*|i mean)[\s,，]*$").unwrap());
+    let normalized: String = text.nfkc().collect();
+    let mut facts = Vec::new();
+    let mut previous_end = None;
+    for token in number.find_iter(&normalized) {
+        if let Some(end) = previous_end {
+            if resolve_corrections && correction.is_match(&normalized[end..token.start()]) {
+                facts.pop();
+            }
+        }
+        let mut value = token.as_str().replace(',', "").replace('−', "-");
+        if value.starts_with('-')
+            && normalized[..token.start()].ends_with(|c: char| c.is_ascii_digit())
+        {
+            value.remove(0);
+        }
+        if value.contains('.') {
+            value = value.trim_end_matches('0').trim_end_matches('.').to_owned();
+        }
+        facts.push(value);
+        previous_end = Some(token.end());
+    }
+    facts
+}
+
 fn check_term_output(
     original: &str,
     output: &str,
     dictionary: &[String],
     hints: &[TermHint],
 ) -> Result<(), AppError> {
-    if hints.is_empty() {
-        return Ok(());
-    }
-    let digits = |text: &str| {
-        text.split(|c: char| !c.is_ascii_digit())
-            .filter(|part| !part.is_empty())
-            .map(str::to_string)
-            .collect::<Vec<_>>()
-    };
-    if digits(original) != digits(output) {
+    let output_facts = numeric_facts(output, false);
+    if numeric_facts(original, false) != output_facts
+        && numeric_facts(original, true) != output_facts
+    {
         tracing::warn!("Local polish rejected: digit_sequence_changed");
         return Err(AppError::Config(
             "本地润色改变了数字，保留替换规则处理后的识别文本".into(),
         ));
+    }
+    if hints.is_empty() {
+        return Ok(());
     }
     let original = original.to_lowercase();
     let output = output.to_lowercase();
@@ -135,7 +166,9 @@ impl LlmProvider for LocalLlmProvider {
                 "本地润色返回空文本，保留原始识别文本".into(),
             ));
         }
-        check_term_output(&req.raw_text, text, &req.dictionary, &req.term_hints)?;
+        if ordinary_dictation {
+            check_term_output(&req.raw_text, text, &req.dictionary, &req.term_hints)?;
+        }
         if let Some(callback) = on_chunk {
             callback(text);
         }
@@ -191,7 +224,18 @@ mod tests {
     }
 
     #[test]
-    fn leaves_existing_polish_checks_unchanged_without_hints() {
-        assert!(check_term_output("12条", "Gemma 查找十三条。", &["Gemma".into()], &[]).is_ok());
+    fn preserves_numbers_without_term_hints() {
+        assert!(check_term_output("12条", "13条。", &[], &[]).is_err());
+        assert!(check_term_output("12条", "12 条。", &[], &[]).is_ok());
+        assert!(check_term_output("１２人，不对，是13人", "13人。", &[], &[]).is_ok());
+        assert!(check_term_output(
+            "2026-11-12 合计1,200.50元",
+            "2026年11月12日，合计1200.5元。",
+            &[],
+            &[]
+        )
+        .is_ok());
+        assert!(check_term_output("12人，另有13人", "13人", &[], &[]).is_err());
+        assert!(check_term_output("浓度1.2", "浓度1、2", &[], &[]).is_err());
     }
 }
