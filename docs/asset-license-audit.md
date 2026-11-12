@@ -20,7 +20,7 @@
 | 页面字体与装饰 | CSS 系统字体栈和内联几何箭头 | 无随包外部字体文件、图片库、音频素材或视频素材 |
 | Qwen3-ASR-1.7B | [原始模型卡](https://huggingface.co/Qwen/Qwen3-ASR-1.7B)、[Apache-2.0 文本](https://github.com/QwenLM/Qwen3-ASR/blob/main/LICENSE)、[ggml-org 转换说明](https://huggingface.co/ggml-org/Qwen3-ASR-1.7B-GGUF) | GGUF 与 mmproj 成对下载；保存 Apache-2.0 文本和来源说明；不包含第二个 ASR 模型 |
 | Gemma 4 E2B MLX 4bit | [Google 官方模型卡](https://ai.google.dev/gemma/docs/core/model_card_4)、[实际使用的转换仓库](https://huggingface.co/lmstudio-community/gemma-4-E2B-it-MLX-4bit) | 官方和所选转换仓库均标注 Apache-2.0；不把此结论外推到其他 Gemma 代次或转换仓库 |
-| llama.cpp / audio.cpp / MLX LM | 固定引擎版本、已安装包及上游许可证 | 引擎代码许可与模型权重许可分别核验；引擎和运行时现进入 Mac 应用包，权重单独准备 |
+| llama.cpp / audio.cpp / MLX LM | 固定引擎版本、已安装包及上游许可证 | 两个语音引擎和各自许可随 Mac 应用分发。MLX LM 及其依赖在启用本地文字功能时安装，模型权重单独准备。 |
 | Rust、Node、Python 依赖 | 当前锁文件、已安装包元数据和许可证 | 完整清单见 `licenses/dependency-inventory.json`；包含开发依赖和非 macOS 平台依赖，数量不等于实际链接数量 |
 
 ## 下载源核验

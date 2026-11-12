@@ -21,7 +21,9 @@ Uttervia 是一款独立开发运营的商业语音写作应用，支持中文�
 
 Mac 默认快捷键是 Control + Shift + Space：按一下开始，再按一下结束。提问默认为 Control + Shift + .，翻译默认为 Control + Shift + /，均不使用 Fn。已有自定义快捷键保留，可在引导最后一步更改听写快捷键。若与其他应用冲突，在设置中更改。初始先试纯转写，再启用 AI 整理。
 
-首次引导点击“下载语音模型”即可准备 Qwen3-ASR，下载约 2.52 GB。开始试用前，应用会实际加载识别模型。AI 整理默认关闭。需要整理、翻译或提问时，在“设置 → 本地模型”下载约 4.37 GB 的文字模型，也可选择此前下载的模型。
+首次引导点击“下载语音模型”即可准备 Qwen3-ASR，下载约 2.52 GB。应用会实际加载识别模型，准备好即可听写。随包的本地语音引擎需要 Apple Silicon 和 macOS 13.3 或更高版本。
+
+AI 整理默认关闭。首次启用本地整理、翻译或提问时，应用会自动下载文字处理组件（约 150 MB）。如果没有已选或已下载的文字模型，还会下载约 4.37 GB 的模型。在“设置 → 本地模型”可以提前选择已有模型。准备好后，重启、断网都可继续使用。文字组件需要 Apple Silicon 和 macOS 14 或更高版本。
 
 在“下载设置”里可以更改来源和目录。完整文件会复用，支持续传的来源会从已收到的位置继续。默认目录为 `~/Library/Application Support/com.uttervia.desktop/models/`。“设置 → 关于”提供本地资料导入和第三方声明。
 
@@ -31,14 +33,13 @@ Mac 的“设置 → 通用 → 指定应用仅复制”可以选择已安装应
 
 使用 Node 24 和 pnpm 11；根目录仅保留 pnpm 锁文件。Rust 使用 Cargo.lock。本 checkout 的首次 Rust 工具链及 CMake 位于被忽略的 `work/`，桌面脚本会自动复用；其他机器可以使用已有 Rust 与 CMake 环境。
 
-本地 Gemma 使用 `runtime/` 中的 uv 项目和锁文件。首次准备运行库与引擎：
+打包前先准备两套本地语音引擎。
 
 ```sh
-uv sync --project runtime --locked
 bash scripts/prepare-asr-runtime.sh all
 ```
 
-构建脚本会把离线推理引擎、uv、Python 和锁定的依赖复制到应用包。模型权重由用户下载或选用已有目录。
+基础应用包含语音引擎、文字处理脚本和依赖清单。首次准备文字组件时，应用使用 `runtime/bootstrap.json` 中指定的 uv、托管 CPython 和 `runtime/uv.lock` 中的依赖。单独开发或测试 Python 脚本时使用已有的 `runtime/.venv`，首次准备开发环境可执行 `uv sync --project runtime --locked`。
 
 ```sh
 pnpm install --frozen-lockfile
@@ -49,7 +50,7 @@ pnpm run desktop:dev
 pnpm run desktop:build
 ```
 
-`desktop:build` 只生成并复制 `.app` 到本项目 `outputs/`。不使用 npm/npx；如需 Python 工具，只通过 uv 管理和执行，不更改系统 Python。
+`desktop:build` 在本项目 `outputs/` 生成可直接打开的 `Uttervia.app` 和方便传输的 `Uttervia.zip`。脚本验证应用签名和压缩包后替换上一版产物。
 
 版本固定 `0.0.1`，没有自动发版或提交 Git 流程。开发计划见 `docs/development-plan.md`。模型输出质量、实际语音识别和端到端延迟需通过真实语音试用评估，单元测试不代替这些结果。
 

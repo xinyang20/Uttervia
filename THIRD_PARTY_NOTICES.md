@@ -17,17 +17,17 @@ The complete installed dependency inventory is licenses/dependency-inventory.jso
 - Qwen3-ASR-1.7B: original weights by Qwen, Apache-2.0, https://huggingface.co/Qwen/Qwen3-ASR-1.7B . Q8_0 GGUF conversion and audio projector by ggml-org, https://huggingface.co/ggml-org/Qwen3-ASR-1.7B-GGUF .
 - Gemma 4 E2B: original model by Google, Apache-2.0, https://ai.google.dev/gemma/docs/core/model_card_4 . Selected MLX 4bit conversion: https://huggingface.co/lmstudio-community/gemma-4-E2B-it-MLX-4bit , whose model card also declares Apache-2.0.
 
-Weights are downloaded after the user selects a source and starts the recommended-model download. They are not bundled in Uttervia.app. Downloaded files are unmodified and accompanied by Apache-2.0 terms and source attribution. Hugging Face is the default source, ModelScope is recommended for users in China, and hf-mirror.com is identified as an independent third-party mirror. Repository hosting is not an endorsement or a separate grant of model rights. No second ASR model is downloaded by default.
+The user can select existing weights or start a model download. First enabling local text processing also downloads the selected text model if it is missing. Downloaded files are unmodified and accompanied by Apache-2.0 terms and source attribution. Hugging Face is the default source, ModelScope is recommended for users in China, and hf-mirror.com is identified as an independent third-party mirror. Repository hosting is not an endorsement or a separate grant of model rights. No second ASR model is downloaded by default.
 
 The distinct mlx-community/gemma-4-e2b-it-4bit repository currently declares a different license marker and is not the recommended download. Fun-ASR-Nano has its own model license and is also excluded from default downloads. See docs/asset-license-audit.md for scope and limitations.
 
 ## Optional local inference engines
 
-The Apple Silicon application includes these engines in `Contents/Resources/engines/`. Their original licenses accompany the executables. The bundled uv binary includes its MIT and Apache-2.0 licenses in `Contents/Resources/runtime/bin/`. The managed CPython distribution and installed Python packages retain their licenses under `Contents/Resources/runtime/python/`. Model weights are downloaded separately.
+The Apple Silicon application includes the two speech engines and their licenses in `Contents/Resources/engines/`. When the user first enables local text processing, Uttervia downloads a pinned uv wheel from PyPI, a managed CPython distribution from Astral and the Python wheels listed in `runtime/uv.lock`. The uv distribution includes MIT and Apache-2.0 licenses. CPython and its installed packages retain their own license files. Model weights are obtained separately.
 
 - llama.cpp b11887, copyright 2023–2026 The ggml authors, MIT: https://github.com/ggml-org/llama.cpp/releases/tag/b11887 . Runtime license: `Contents/Resources/engines/llama/LICENSE`.
 - audio.cpp v0.9.2-drama3-base-small, copyright 2026 ShugoAI LLC, Apache-2.0: https://github.com/0xShug0/audio.cpp/releases/tag/v0.9.2-drama3-base-small . Runtime license: `Contents/Resources/engines/audio/LICENSE`.
-- MLX LM 0.32.2, copyright Apple Inc., MIT: https://github.com/ml-explore/mlx-lm . The distribution license accompanies the bundled Python package.
+- MLX LM 0.32.2, copyright Apple Inc., MIT: https://github.com/ml-explore/mlx-lm . The distribution license accompanies the downloaded Python package.
 
 The downloaded Fun-ASR-Nano single-file GGUF uses the FunASR Model Open Source License Agreement v1.1, independently of audio.cpp's Apache-2.0 license. Qwen3-ASR and Gemma model files remain in the directory selected by the user.
 

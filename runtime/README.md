@@ -1,11 +1,11 @@
 # Uttervia 本地 MLX worker
 
-版本固定为 `0.0.1`。使用 `uv` 管理的独立 `runtime/.venv`，依赖锁定在 `uv.lock`，不依赖系统 Python 或 LM Studio 服务。
+版本固定为 `0.0.1`。随包的 `bootstrap.json` 指定 uv 发行包和托管 CPython 版本，`uv.lock` 锁定 MLX 等 Python 依赖。应用在第一次启用本地文字功能时自动准备专用环境。之后使用已安装的组件离线运行。日常听写仅使用语音引擎和语音模型。
 
-首次安装运行库使用 `uv sync --project runtime --locked`。后续启动使用：
+在源码目录开发时使用独立的 `runtime/.venv`。首次安装开发依赖使用 `uv sync --project runtime --locked`，随后可离线启动 worker。
 
 ```sh
-uv run --project runtime --locked python runtime/worker.py
+uv run --project runtime --locked --offline python runtime/worker.py
 ```
 
 模型目录由调用方通过 `load.model_path` 提供。只接受现有本地目录，权重原地只读，使用官方 `mlx-lm` 的内存加载和 `sanitize`，不移动、复制、转换或重新保存权重。环境固定 `HF_HUB_OFFLINE=1`、`TRANSFORMERS_OFFLINE=1`，tokenizer 加载指定 `local_files_only=True`。缺文件时返回错误，不自动下载。

@@ -3,7 +3,7 @@
 - 用户沟通默认简体中文；代码沿用现有 TypeScript/Rust 风格。
 - 版本固定 `0.0.1`，除非用户明确要求，不自动升级版本、不提交或推送 Git。
 - Node 使用 pnpm；使用 `pnpm run`、`pnpm exec`，保留 `pnpm-lock.yaml`，不用 npm/npx。
-- Python 只使用 uv 高层命令，不直接调用 python/pip，不操作系统 Python 环境。本地 Gemma 推理使用 `runtime/` 独立 uv 环境，应用通过 `uv run --locked --offline` 启动。
+- Python 只使用 uv 高层命令，不直接调用 python/pip，不操作系统 Python 环境。开发测试使用 `runtime/` 已有的独立 uv 环境。Mac 包仅附文字处理脚本和固定版本清单，首次启用本地文字功能时由应用自动安装专用环境，此后通过 `uv run --locked --offline` 启动。普通听写应独立工作。
 - `reference/` 保持只读。`work/` 用于本地工具链和中间文件。这两个目录不提交。
 - 应用按独立商业产品开发。分发时保留 LICENSE、THIRD_PARTY_NOTICES.md 和各组件适用许可。
 - 先满足中英文日常语音写作和个人风格需求；不为罕见、低影响情况增加复杂架构。
