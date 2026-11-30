@@ -43,6 +43,21 @@ afterEach(() => {
   Object.defineProperty(navigator, 'platform', { value: platform, configurable: true })
 })
 describe('required voice permissions', () => {
+  it('waits for the first native check before reporting missing permissions', async () => {
+    let complete!: (value: VoicePermissions) => void
+    vi.mocked(checkVoicePermissions).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          complete = resolve
+        }),
+    )
+    render(<PermissionsStep />)
+    expect(screen.getByText('正在检查系统授权状态…')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.queryByRole('button', { name: '授权麦克风' })).toBeNull()
+    complete(allowed)
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('权限已齐全'))
+  })
   it('blocks onboarding until both actual permissions are granted, without auto-requesting', async () => {
     const ready = vi.fn()
     render(<PermissionsStep onReady={ready} />)

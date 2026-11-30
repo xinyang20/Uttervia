@@ -767,6 +767,7 @@ mod tests {
     #[test]
     fn csv_export_neutralizes_formulas_and_round_trips_only_its_marker() {
         let dictionary = vec![DictionaryEntry {
+            usage_weight: 0,
             id: 1,
             word: "  =HYPERLINK(\"https://example.com\")".to_string(),
             pronunciation: Some("+cmd".to_string()),
@@ -805,6 +806,7 @@ dictionary,'=literal,,,,true\n";
     fn json_export_contains_only_dictionary_subset() {
         let exported = export_dictionary_json(
             &[DictionaryEntry {
+                usage_weight: 0,
                 id: 9,
                 word: "OpenTypeless".to_string(),
                 pronunciation: None,

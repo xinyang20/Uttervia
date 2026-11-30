@@ -146,6 +146,7 @@ pub struct BackupDictionaryEntry {
 impl From<BackupDictionaryEntry> for DictionaryEntry {
     fn from(entry: BackupDictionaryEntry) -> Self {
         Self {
+            usage_weight: 0,
             id: 0,
             word: entry.word,
             pronunciation: entry.pronunciation,

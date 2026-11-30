@@ -20,6 +20,7 @@ pub mod pipeline;
 pub mod platform;
 pub mod recording_deadline;
 pub mod selection;
+mod spoken_edit;
 pub mod storage;
 pub mod stt;
 pub mod stt_finalize;
@@ -226,7 +227,7 @@ fn build_ask_window(handle: &tauri::AppHandle) -> tauri::Result<tauri::WebviewWi
         "ask",
         tauri::WebviewUrl::App("index.html#ask".into()),
     )
-    .title("Uttervia Ask")
+    .title("Uttervia")
     .inner_size(400.0, 220.0)
     .min_inner_size(360.0, 180.0)
     .resizable(false)
@@ -266,17 +267,6 @@ pub fn show_ask_popup_window(handle: &tauri::AppHandle) -> tauri::Result<tauri::
     let _ = window.show();
     let _ = window.set_focus();
     Ok(window)
-}
-
-#[tauri::command]
-async fn show_ask_window(
-    app: tauri::AppHandle,
-    state: tauri::State<'_, commands::ask::AskDictationState>,
-    config_state: tauri::State<'_, storage::ConfigManager>,
-    token_store: tauri::State<'_, SessionTokenStore>,
-    client: tauri::State<'_, reqwest::Client>,
-) -> Result<(), String> {
-    commands::ask::start_ask_flow(app, state, config_state, token_store, client).await
 }
 
 #[cfg(test)]
@@ -344,7 +334,7 @@ mod tests {
         let ask = vec!["Uttervia.exe".to_string(), "ask".to_string()];
 
         assert_eq!(parse_cli_action(&toggle), Some(CliAction::Toggle));
-        assert_eq!(parse_cli_action(&ask), Some(CliAction::Ask));
+        assert_eq!(parse_cli_action(&ask), Some(CliAction::EditSelection));
     }
 
     #[test]
@@ -779,13 +769,13 @@ fn spawn_hotkey_supervisor(app_handle: tauri::AppHandle) {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum CliAction {
     Toggle,
-    Ask,
+    EditSelection,
 }
 
 fn parse_cli_action(args: &[String]) -> Option<CliAction> {
     let mut actions = args.iter().filter_map(|argument| match argument.as_str() {
         "toggle" => Some(CliAction::Toggle),
-        "ask" => Some(CliAction::Ask),
+        "edit" | "ask" => Some(CliAction::EditSelection),
         _ => None,
     });
     let action = actions.next()?;
@@ -803,6 +793,8 @@ fn dispatch_cli_action(app: &tauri::AppHandle, action: CliAction) {
                 };
                 let result = if pipeline.current_state() == pipeline::PipelineState::Idle {
                     pipeline.start().await
+                } else if pipeline.is_edit_recording() {
+                    return;
                 } else {
                     pipeline.stop().await
                 };
@@ -811,30 +803,23 @@ fn dispatch_cli_action(app: &tauri::AppHandle, action: CliAction) {
                 }
             });
         }
-        CliAction::Ask => {
+        CliAction::EditSelection => {
             let app_handle = app.clone();
             tauri::async_runtime::spawn(async move {
-                if app_handle
-                    .try_state::<commands::ask::AskDictationState>()
-                    .is_none()
-                {
-                    tracing::warn!("Ignoring CLI ask before Ask Anything is ready");
+                let Some(pipeline) = app_handle.try_state::<pipeline::PipelineHandle>() else {
                     return;
-                }
-                let ask_state = app_handle.state::<commands::ask::AskDictationState>();
-                let config_state = app_handle.state::<storage::ConfigManager>();
-                let token_store = app_handle.state::<SessionTokenStore>();
-                let client = app_handle.state::<reqwest::Client>();
-                if let Err(error) = commands::ask::start_ask_flow(
-                    app_handle.clone(),
-                    ask_state,
-                    config_state,
-                    token_store,
-                    client,
-                )
-                .await
-                {
-                    tracing::error!("CLI ask failed: {error}");
+                };
+                let result = if pipeline.current_state() == pipeline::PipelineState::Idle {
+                    pipeline
+                        .start_with_options(pipeline::PipelineStartOptions::EditSelection)
+                        .await
+                } else if pipeline.is_edit_recording() {
+                    pipeline.stop().await
+                } else {
+                    return;
+                };
+                if let Err(error) = result {
+                    let _ = app_handle.emit("pipeline:error", error.to_string());
                 }
             });
         }
@@ -898,6 +883,14 @@ pub fn run() {
         }))
         .plugin(tauri_plugin_deep_link::init())
         .setup(|app| {
+            #[cfg(target_os = "macos")]
+            if let Some(capsule) = app.get_webview_window("capsule") {
+                extern "C" {
+                    fn uttervia_install_capsule_panel(window: *mut std::ffi::c_void);
+                }
+                // Setup runs on the AppKit main thread with a live Tauri window.
+                unsafe { uttervia_install_capsule_panel(capsule.ns_window()?) };
+            }
             // Open devtools only when the "devtools" feature is explicitly enabled
             #[cfg(feature = "devtools")]
             {
@@ -940,8 +933,15 @@ pub fn run() {
                 app_handle.clone(),
                 app_registry,
             );
-            let mut initial_config =
-                tauri::async_runtime::block_on(config_manager.load()).unwrap_or_default();
+            let loaded = tauri::async_runtime::block_on(config_manager.load());
+            let config_readable = loaded.is_ok();
+            let mut initial_config = loaded.unwrap_or_else(|error| {
+                tracing::error!("Settings require recovery: {error}");
+                storage::AppConfig {
+                    context_adaptation_enabled: false,
+                    ..Default::default()
+                }
+            });
             let context_detector = app_detector::ContextDetectorHandle::start_default(
                 app_mapping_store.clone(),
                 initial_config.context_adaptation_enabled,
@@ -953,7 +953,9 @@ pub fn run() {
             );
 
             // Load initial config to get hotkey
-            sync_auto_start_preference(&app_handle, &config_manager, &mut initial_config);
+            if config_readable {
+                sync_auto_start_preference(&app_handle, &config_manager, &mut initial_config);
+            }
             app.manage(config_manager);
             local_models.configure(initial_config.local_models.clone());
             app.manage(local_models.downloads());
@@ -966,7 +968,8 @@ pub fn run() {
             app.manage(shared_client);
             app.manage(context_detector);
             app.manage(pipeline_handle);
-            app.manage(commands::ask::AskDictationState::default());
+            app.manage(spoken_edit::EditSession::default());
+            app.manage(commands::output_preview::PreviewState::default());
             app.manage(HotkeyModeCache(Arc::new(Mutex::new(
                 initial_config.hotkey_mode.clone(),
             ))));
@@ -1210,13 +1213,8 @@ pub fn run() {
             start_recording,
             stop_recording,
             abort_recording,
-            commands::ask::ask_anything,
-            commands::ask::start_ask_dictation,
-            commands::ask::stop_ask_dictation,
-            commands::ask::start_ask_flow,
-            commands::ask::stop_ask_flow,
-            commands::ask::abort_ask_dictation,
-            commands::ask::take_pending_ask_message,
+            spoken_edit::edit_action,
+            commands::output_preview::take_output_preview,
             commands::translation::set_active_translation_target,
             commands::app_mappings::get_latest_mapping_candidate,
             commands::app_mappings::list_custom_app_mappings,
@@ -1226,7 +1224,6 @@ pub fn run() {
             commands::app_mappings::delete_custom_app_mapping,
             commands::app_mappings::reset_custom_app_mappings,
             commands::app_mappings::set_family_scene_assignment,
-            show_ask_window,
             permissions::check_voice_permissions,
             permissions::request_microphone_permission,
             commands::misc::check_accessibility_permission,

@@ -7,6 +7,31 @@ struct TextRange {
     length: usize,
 }
 
+fn expected_replacement(
+    value: &[u16],
+    range: TextRange,
+    before: &str,
+    after: &str,
+) -> Option<Vec<u16>> {
+    let end = range.location.checked_add(range.length)?;
+    if !value
+        .get(range.location..end)?
+        .iter()
+        .copied()
+        .eq(before.encode_utf16())
+    {
+        return None;
+    }
+    Some(
+        value[..range.location]
+            .iter()
+            .copied()
+            .chain(after.encode_utf16())
+            .chain(value[end..].iter().copied())
+            .collect(),
+    )
+}
+
 #[derive(Debug)]
 struct InsertionState {
     expected_value: Vec<u16>,
@@ -57,6 +82,19 @@ mod platform {
     use std::ptr;
 
     type CfRef = *const c_void;
+    extern "C" {
+        fn uttervia_begin_paste(bytes: *const u8, length: usize) -> *mut c_void;
+        fn uttervia_post_paste(token: *mut c_void, pid: i32) -> bool;
+        fn uttervia_finish_paste(token: *mut c_void);
+        fn uttervia_codex_pid() -> i32;
+    }
+
+    struct Pasteboard(*mut c_void);
+    impl Drop for Pasteboard {
+        fn drop(&mut self) {
+            unsafe { uttervia_finish_paste(self.0) };
+        }
+    }
     const AX_SUCCESS: i32 = 0;
     const AX_CF_RANGE: i32 = 4;
     const UTF8: u32 = 0x0800_0100;
@@ -73,9 +111,16 @@ mod platform {
         fn AXIsProcessTrusted() -> u8;
         fn AXUIElementCreateSystemWide() -> CfRef;
         fn AXUIElementGetTypeID() -> usize;
+        fn AXUIElementGetPid(element: CfRef, pid: *mut i32) -> i32;
         fn AXUIElementCopyAttributeValue(
             element: CfRef,
             attribute: CfRef,
+            value: *mut CfRef,
+        ) -> i32;
+        fn AXUIElementCopyParameterizedAttributeValue(
+            element: CfRef,
+            attribute: CfRef,
+            parameter: CfRef,
             value: *mut CfRef,
         ) -> i32;
         fn AXUIElementIsAttributeSettable(
@@ -129,6 +174,7 @@ mod platform {
     pub struct SelectionAnchor {
         system: OwnedCf,
         field: OwnedCf,
+        range: Option<TextRange>,
     }
     unsafe impl Send for SelectionAnchor {}
     impl SelectionAnchor {
@@ -143,15 +189,171 @@ mod platform {
             {
                 return None;
             }
-            Some(Self { system, field })
+            let range = selected_range(&field).ok();
+            Some(Self {
+                system,
+                field,
+                range,
+            })
         }
+        pub fn is_own_field(&self) -> bool {
+            is_own_field(&self.field)
+        }
+        pub fn focused(&self) -> bool {
+            focused_field(&self.system)
+                .is_ok_and(|current| unsafe { CFEqual(current.0, self.field.0) } != 0)
+        }
+
+        pub fn position_matches(&self) -> bool {
+            self.focused()
+                && self
+                    .range
+                    .is_none_or(|range| selected_range(&self.field).ok() == Some(range))
+        }
+        pub fn streaming_position_matches(&self, previous: &str) -> bool {
+            if previous.is_empty() {
+                return self.position_matches();
+            }
+            self.focused()
+                && self.range.is_none_or(|initial| {
+                    selected_range(&self.field).ok()
+                        == Some(TextRange {
+                            location: initial.location + previous.encode_utf16().count(),
+                            length: 0,
+                        })
+                })
+        }
+
+        pub fn replace(&self, before: &str, after: &str) -> Result<(), String> {
+            self.replace_range(self.range.ok_or("原选区不可用")?, before, after)
+        }
+
+        pub fn undo(&self, before: &str, after: &str) -> Result<(), String> {
+            let start = self.range.ok_or("原选区不可用")?.location;
+            let length = after.encode_utf16().count();
+            let caret = selected_range(&self.field)?;
+            if !self.focused()
+                || (caret
+                    != (TextRange {
+                        location: start + length,
+                        length: 0,
+                    })
+                    && caret
+                        != (TextRange {
+                            location: start,
+                            length,
+                        }))
+                || !field_value(&self.field)?
+                    .get(start..start + length)
+                    .is_some_and(|s| s.iter().copied().eq(after.encode_utf16()))
+            {
+                return Err("原输入位置已改变 / The target has changed".into());
+            }
+            set_selected_range(
+                &self.field,
+                TextRange {
+                    location: start,
+                    length,
+                },
+            )?;
+            self.replace_range(
+                TextRange {
+                    location: start,
+                    length,
+                },
+                after,
+                before,
+            )
+        }
+
+        fn replace_range(&self, range: TextRange, before: &str, after: &str) -> Result<(), String> {
+            let selected = || {
+                self.focused()
+                    && selected_range(&self.field).ok() == Some(range)
+                    && self.selected_text().as_deref() == Some(before)
+            };
+            if !selected() {
+                return Err("原选区已改变 / The selection changed".into());
+            }
+            let original = field_value(&self.field)?;
+            let expected = super::expected_replacement(&original, range, before, after)
+                .ok_or("选中的文字与原位置不一致 / Selected text does not match its range")?;
+            let pid = unsafe { uttervia_codex_pid() };
+            let _pasteboard = if pid > 0 {
+                let token = unsafe { uttervia_begin_paste(after.as_ptr(), after.len()) };
+                if token.is_null() {
+                    return Err("无法准备选区替换 / Pasteboard unavailable".into());
+                }
+                let board = Pasteboard(token);
+                if !selected()
+                    || field_value(&self.field)? != original
+                    || !unsafe { uttervia_post_paste(board.0, pid) }
+                {
+                    return Err("原选区已改变 / The selection changed".into());
+                }
+                Some(board)
+            } else {
+                if !selected() {
+                    return Err("原选区已改变 / The selection changed".into());
+                }
+                self.write_selected(after)?;
+                None
+            };
+            // A successful AX call or posted key event is not evidence of an editor transaction.
+            // Wait for Chromium to update its accessibility tree without pasting a second time.
+            for _ in 0..25 {
+                if field_value(&self.field).is_ok_and(|value| value == expected) {
+                    return Ok(());
+                }
+                if self.is_own_field() {
+                    break;
+                } // Do not block our own UI event loop.
+                std::thread::sleep(std::time::Duration::from_millis(30));
+            }
+            Err("未能确认原选区已替换，请检查草稿 / Could not verify the replacement in the original draft".into())
+        }
+
+        fn write_selected(&self, text: &str) -> Result<(), String> {
+            let attribute = make_string("AXSelectedText")?;
+            let value = make_string(text)?;
+            if unsafe { AXUIElementSetAttributeValue(self.field.0, attribute.0, value.0) }
+                != AX_SUCCESS
+            {
+                return Err(
+                    "此输入框不支持直接修改 / This field does not support direct editing".into(),
+                );
+            }
+            Ok(())
+        }
+
         pub fn selected_text(&self) -> Option<String> {
             let focused = focused_field(&self.system).ok()?;
             if unsafe { CFEqual(focused.0, self.field.0) } == 0 {
                 return None;
             }
-            let value = cf_string(&copy_attribute(&self.field, "AXSelectedText").ok()?).ok()?;
-            (!value.trim().is_empty()).then_some(value)
+            let direct = copy_attribute(&self.field, "AXSelectedText")
+                .and_then(|value| cf_string(&value))
+                .ok();
+            if let Some(text) = direct.filter(|text| !text.is_empty()) {
+                return (!text.trim().is_empty()).then_some(text);
+            }
+            // Some editors expose the selected range and AXStringForRange only.
+            let range = copy_attribute(&self.field, "AXSelectedTextRange").ok()?;
+            let name = make_string("AXStringForRange").ok()?;
+            let mut result = ptr::null();
+            if unsafe {
+                AXUIElementCopyParameterizedAttributeValue(
+                    self.field.0,
+                    name.0,
+                    range.0,
+                    &mut result,
+                )
+            } != AX_SUCCESS
+            {
+                return None;
+            }
+            let text = cf_string(&OwnedCf::created(result).ok()?).ok()?;
+            (!text.trim().is_empty()).then_some(text)
         }
     }
 
@@ -174,6 +376,11 @@ mod platform {
             }
             let system = OwnedCf::created(unsafe { AXUIElementCreateSystemWide() })?;
             let field = focused_field(&system)?;
+            // AppKit applies AX mutations to our own controls on the calling thread.
+            // Use the ordinary main-thread output path for Uttervia's windows.
+            if is_own_field(&field) {
+                return Err("Using final output for Uttervia's own field".into());
+            }
             if let Ok(subrole) = copy_attribute(&field, "AXSubrole") {
                 if cf_string(&subrole)? == "AXSecureTextField" {
                     return Err("Live dictation is unavailable in password fields".into());
@@ -263,6 +470,12 @@ mod platform {
         Ok(OwnedCf(value))
     }
 
+    fn is_own_field(field: &OwnedCf) -> bool {
+        let mut pid = 0;
+        unsafe {
+            AXUIElementGetPid(field.0, &mut pid) == AX_SUCCESS && pid as u32 == std::process::id()
+        }
+    }
     fn focused_field(system: &OwnedCf) -> Result<OwnedCf, String> {
         let value = copy_attribute(system, "AXFocusedUIElement")?;
         if unsafe { CFGetTypeID(value.0) } != unsafe { AXUIElementGetTypeID() } {
@@ -351,6 +564,24 @@ pub struct SelectionAnchor;
 
 #[cfg(not(target_os = "macos"))]
 impl SelectionAnchor {
+    pub fn is_own_field(&self) -> bool {
+        false
+    }
+    pub fn streaming_position_matches(&self, _: &str) -> bool {
+        true
+    }
+    pub fn focused(&self) -> bool {
+        true
+    }
+    pub fn position_matches(&self) -> bool {
+        true
+    }
+    pub fn replace(&self, _: &str, _: &str) -> Result<(), String> {
+        Err("Unsupported platform".into())
+    }
+    pub fn undo(&self, _: &str, _: &str) -> Result<(), String> {
+        Err("Unsupported platform".into())
+    }
     pub fn capture() -> Option<Self> {
         Some(Self)
     }
@@ -383,7 +614,7 @@ impl LiveDictationOutput {
 
 #[cfg(test)]
 mod tests {
-    use super::{InsertionState, TextRange};
+    use super::{expected_replacement, InsertionState, TextRange};
 
     fn state(text: &str, location: usize) -> InsertionState {
         InsertionState::capture(
@@ -442,6 +673,28 @@ mod tests {
                 length: 0
             }
         );
+    }
+
+    #[test]
+    fn confirms_only_the_expected_edit_in_the_original_utf16_range() {
+        let draft = "🙂前还有一个问题，后还有一个问题。";
+        let range = TextRange {
+            location: 3,
+            length: "还有一个问题".encode_utf16().count(),
+        };
+        let before: Vec<_> = draft.encode_utf16().collect();
+        let expected = expected_replacement(&before, range, "还有一个问题", "还有1个问题").unwrap();
+        assert_eq!(
+            String::from_utf16(&expected).unwrap(),
+            "🙂前还有1个问题，后还有一个问题。"
+        );
+        assert_ne!(
+            expected,
+            format!("{draft}还有1个问题")
+                .encode_utf16()
+                .collect::<Vec<_>>()
+        );
+        assert!(expected_replacement(&before, range, "其他文字", "1").is_none());
     }
 
     #[test]

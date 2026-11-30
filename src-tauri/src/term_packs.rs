@@ -225,6 +225,7 @@ impl Loaded {
                     std::iter::once(None).chain(term.aliases.iter().cloned().map(Some))
                 {
                     entries.push(DictionaryEntry {
+                        usage_weight: 0,
                         id: -(entries.len() as i64) - 1,
                         word: term.word.clone(),
                         pronunciation,

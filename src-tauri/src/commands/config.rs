@@ -737,7 +737,7 @@ mod tests {
 
         let error = prepare_config_for_save(config).unwrap_err();
 
-        assert!(error.contains("Dictation and Ask hotkeys"));
+        assert!(error.contains("Dictation and selection-edit hotkeys"));
     }
 
     #[test]

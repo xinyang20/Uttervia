@@ -1,11 +1,9 @@
-use crate::commands;
 use crate::native_hotkey::NativeHotkeyTrigger;
 use crate::pipeline;
 use crate::storage;
 use crate::AskHotkeyCache;
 use crate::HotkeyModeCache;
 use crate::HotkeyRoleCache;
-use crate::SessionTokenStore;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tauri::Emitter;
@@ -189,7 +187,7 @@ impl std::fmt::Display for HotkeyPairError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::InvalidDictationHotkey(value) => write!(f, "Invalid hotkey: {value}"),
-            Self::InvalidAskHotkey(value) => write!(f, "Invalid Ask hotkey: {value}"),
+            Self::InvalidAskHotkey(value) => write!(f, "Invalid selection-edit hotkey: {value}"),
             Self::InvalidRoleHotkey { role, value } => {
                 write!(f, "Invalid {role} hotkey: {value}")
             }
@@ -211,7 +209,10 @@ impl std::fmt::Display for HotkeyPairError {
                 role.as_str()
             ),
             Self::ConflictingHotkeys => {
-                write!(f, "Dictation and Ask hotkeys must use different shortcuts")
+                write!(
+                    f,
+                    "Dictation and selection-edit hotkeys must use different shortcuts"
+                )
             }
             Self::ConflictingRoleHotkeys {
                 role,
@@ -678,74 +679,15 @@ fn hotkey_role_for_shortcut(handle: &tauri::AppHandle, shortcut: &Shortcut) -> H
     }
 }
 
-fn show_ask_result_window(handle: &tauri::AppHandle, result: &commands::ask::AskDictationResult) {
-    handle
-        .state::<commands::ask::AskDictationState>()
-        .set_pending_result(result.clone());
-    match crate::show_ask_popup_window(handle) {
-        Ok(window) => {
-            let _ = window.emit("ask:result", result);
-        }
-        Err(error) => {
-            tracing::error!("Failed to show Ask result window: {}", error);
-        }
-    }
-}
-
-fn show_ask_error_window(handle: &tauri::AppHandle, message: String) {
-    handle
-        .state::<commands::ask::AskDictationState>()
-        .set_pending_error(message.clone());
-    match crate::show_ask_popup_window(handle) {
-        Ok(window) => {
-            let _ = window.emit("ask:error", message);
-        }
-        Err(error) => {
-            tracing::error!("Failed to show Ask error window: {}", error);
-        }
-    }
-}
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-enum AskShortcutAction {
-    Start,
-    Stop,
-    StopAfterStart,
-    Ignore,
-}
-
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum RecordingShortcutAction {
     Start {
         options: pipeline::PipelineStartOptions,
     },
-    Stop,
+    Stop {
+        options: pipeline::PipelineStartOptions,
+    },
     Ignore,
-}
-
-fn ask_shortcut_action(
-    event_state: ShortcutState,
-    is_recording: bool,
-    is_starting: bool,
-    is_busy: bool,
-) -> AskShortcutAction {
-    if event_state == ShortcutState::Released {
-        return AskShortcutAction::Ignore;
-    }
-
-    if is_recording {
-        return AskShortcutAction::Stop;
-    }
-
-    if is_starting {
-        return AskShortcutAction::StopAfterStart;
-    }
-
-    if is_busy {
-        return AskShortcutAction::Ignore;
-    }
-
-    AskShortcutAction::Start
 }
 
 fn recording_shortcut_action(
@@ -761,94 +703,12 @@ fn recording_shortcut_action(
         (true, ShortcutState::Pressed, pipeline::PipelineState::Idle) => {
             RecordingShortcutAction::Start { options }
         }
-        (true, ShortcutState::Pressed, _) => RecordingShortcutAction::Stop,
+        (true, ShortcutState::Pressed, _) => RecordingShortcutAction::Stop { options },
         (false, ShortcutState::Pressed, pipeline::PipelineState::Idle) => {
             RecordingShortcutAction::Start { options }
         }
         (false, ShortcutState::Pressed, _) => RecordingShortcutAction::Ignore,
-        (false, ShortcutState::Released, _) => RecordingShortcutAction::Stop,
-    }
-}
-
-async fn stop_ask_shortcut(handle: tauri::AppHandle) {
-    if !handle
-        .state::<commands::ask::AskDictationState>()
-        .is_recording()
-    {
-        return;
-    }
-
-    let ask_state = handle.state::<commands::ask::AskDictationState>();
-    let config_state = handle.state::<storage::ConfigManager>();
-    let token_store = handle.state::<SessionTokenStore>();
-    let client = handle.state::<reqwest::Client>();
-
-    match commands::ask::stop_ask_dictation(
-        handle.clone(),
-        ask_state,
-        config_state,
-        token_store,
-        client,
-    )
-    .await
-    {
-        Ok(result) if result.should_show_window() => show_ask_result_window(&handle, &result),
-        Ok(_) => {}
-        Err(message) if message == "Ask dictation is not recording" => {}
-        Err(message) => show_ask_error_window(&handle, message),
-    }
-}
-
-fn start_ask_shortcut(handle: tauri::AppHandle) {
-    let did_reserve_start = {
-        let ask_state = handle.state::<commands::ask::AskDictationState>();
-        ask_state.try_begin_starting()
-    };
-    if !did_reserve_start {
-        return;
-    }
-
-    tauri::async_runtime::spawn(async move {
-        let ask_state = handle.state::<commands::ask::AskDictationState>();
-        let config_state = handle.state::<storage::ConfigManager>();
-        let token_store = handle.state::<SessionTokenStore>();
-        let client = handle.state::<reqwest::Client>();
-
-        if let Err(message) = commands::ask::start_reserved_ask_dictation(
-            handle.clone(),
-            ask_state,
-            config_state,
-            token_store,
-            client,
-            true,
-        )
-        .await
-        {
-            show_ask_error_window(&handle, message);
-            return;
-        }
-
-        if handle
-            .state::<commands::ask::AskDictationState>()
-            .take_stop_after_start()
-        {
-            stop_ask_shortcut(handle).await;
-        }
-    });
-}
-
-fn handle_ask_shortcut(handle: tauri::AppHandle, action: AskShortcutAction) {
-    match action {
-        AskShortcutAction::Start => start_ask_shortcut(handle),
-        AskShortcutAction::Stop => {
-            tauri::async_runtime::spawn(stop_ask_shortcut(handle));
-        }
-        AskShortcutAction::StopAfterStart => {
-            let _ = handle
-                .state::<commands::ask::AskDictationState>()
-                .request_stop_after_start();
-        }
-        AskShortcutAction::Ignore => {}
+        (false, ShortcutState::Released, _) => RecordingShortcutAction::Stop { options },
     }
 }
 
@@ -856,10 +716,6 @@ fn handle_recording_shortcut(handle: tauri::AppHandle, action: RecordingShortcut
     match action {
         RecordingShortcutAction::Start { options } => {
             tauri::async_runtime::spawn(async move {
-                if handle.state::<commands::ask::AskDictationState>().is_busy() {
-                    return;
-                }
-
                 let pipeline = handle.state::<pipeline::PipelineHandle>();
                 if let Err(e) = pipeline.start_with_options(options).await {
                     tracing::error!("Failed to start recording: {}", e);
@@ -867,14 +723,10 @@ fn handle_recording_shortcut(handle: tauri::AppHandle, action: RecordingShortcut
                 }
             });
         }
-        RecordingShortcutAction::Stop => {
+        RecordingShortcutAction::Stop { options } => {
             tauri::async_runtime::spawn(async move {
-                if handle.state::<commands::ask::AskDictationState>().is_busy() {
-                    return;
-                }
-
                 let pipeline = handle.state::<pipeline::PipelineHandle>();
-                if let Err(e) = pipeline.stop().await {
+                if let Err(e) = pipeline.stop_for_shortcut(Some(options)).await {
                     tracing::error!("Failed to stop recording: {}", e);
                     let _ = handle.emit("pipeline:error", e.to_string());
                 }
@@ -901,69 +753,30 @@ pub fn handle_hotkey_role_event(
     event_state: ShortcutState,
 ) {
     match role {
-        HotkeyRole::Ask => {
-            let ask_state = handle.state::<commands::ask::AskDictationState>();
-            let action = ask_shortcut_action(
-                event_state,
-                ask_state.is_recording(),
-                ask_state.is_starting(),
-                ask_state.is_busy(),
-            );
-            handle_ask_shortcut(handle, action);
-        }
-        HotkeyRole::TranslateSelection => {
-            let hotkey_mode = handle
+        HotkeyRole::Ask
+        | HotkeyRole::EditSelection
+        | HotkeyRole::TranslateSelection
+        | HotkeyRole::Dictation => {
+            let pipeline = handle.state::<pipeline::PipelineHandle>();
+            let state = pipeline.current_state();
+            let edit = matches!(role, HotkeyRole::Ask | HotkeyRole::EditSelection);
+            let mode = handle
                 .state::<HotkeyModeCache>()
                 .0
                 .lock()
                 .unwrap_or_else(|e| e.into_inner())
                 .clone();
-            let pipeline_state = handle.state::<pipeline::PipelineHandle>().current_state();
-            let action = recording_shortcut_action(
-                &hotkey_mode,
-                event_state,
-                pipeline_state,
-                pipeline::PipelineStartOptions {
-                    force_translate: true,
-                },
-            );
-            handle_recording_shortcut(handle, action);
-        }
-        HotkeyRole::Dictation => {
-            let ask_action = {
-                let ask_state = handle.state::<commands::ask::AskDictationState>();
-                let is_recording = ask_state.is_recording();
-                let is_starting = ask_state.is_starting();
-                if is_recording || is_starting {
-                    Some(ask_shortcut_action(
-                        event_state,
-                        is_recording,
-                        is_starting,
-                        ask_state.is_busy(),
-                    ))
-                } else {
-                    None
-                }
+            let options = if edit {
+                pipeline::PipelineStartOptions::EditSelection
+            } else if role == HotkeyRole::TranslateSelection {
+                pipeline::PipelineStartOptions::Translate
+            } else {
+                pipeline::PipelineStartOptions::Dictate
             };
-            if let Some(action) = ask_action {
-                handle_ask_shortcut(handle, action);
-                return;
-            }
-
-            let hotkey_mode = handle
-                .state::<HotkeyModeCache>()
-                .0
-                .lock()
-                .unwrap_or_else(|e| e.into_inner())
-                .clone();
-            let pipeline_state = handle.state::<pipeline::PipelineHandle>().current_state();
-            let action = recording_shortcut_action(
-                &hotkey_mode,
-                event_state,
-                pipeline_state,
-                pipeline::PipelineStartOptions::default(),
+            handle_recording_shortcut(
+                handle.clone(),
+                recording_shortcut_action(&mode, event_state, state, options),
             );
-            handle_recording_shortcut(handle, action);
         }
         role => handle_advanced_role_shortcut(handle, role, event_state),
     }
@@ -1490,26 +1303,52 @@ mod tests {
     }
 
     #[test]
-    fn ask_shortcut_is_toggle_only_and_ignores_release() {
+    fn edit_key_uses_the_shared_hold_and_toggle_modes() {
+        let edit = pipeline::PipelineStartOptions::EditSelection;
+        for state in [
+            pipeline::PipelineState::Preparing,
+            pipeline::PipelineState::Recording,
+        ] {
+            assert_eq!(
+                recording_shortcut_action("hold", ShortcutState::Released, state, edit),
+                RecordingShortcutAction::Stop { options: edit }
+            );
+        }
         assert_eq!(
-            ask_shortcut_action(ShortcutState::Pressed, false, false, false),
-            AskShortcutAction::Start
+            recording_shortcut_action(
+                "hold",
+                ShortcutState::Pressed,
+                pipeline::PipelineState::Idle,
+                edit
+            ),
+            RecordingShortcutAction::Start { options: edit }
         );
         assert_eq!(
-            ask_shortcut_action(ShortcutState::Pressed, true, false, true),
-            AskShortcutAction::Stop
+            recording_shortcut_action(
+                "toggle",
+                ShortcutState::Pressed,
+                pipeline::PipelineState::Idle,
+                edit
+            ),
+            RecordingShortcutAction::Start { options: edit }
         );
         assert_eq!(
-            ask_shortcut_action(ShortcutState::Pressed, false, true, true),
-            AskShortcutAction::StopAfterStart
+            recording_shortcut_action(
+                "toggle",
+                ShortcutState::Released,
+                pipeline::PipelineState::Recording,
+                edit
+            ),
+            RecordingShortcutAction::Ignore
         );
         assert_eq!(
-            ask_shortcut_action(ShortcutState::Released, true, false, true),
-            AskShortcutAction::Ignore
-        );
-        assert_eq!(
-            ask_shortcut_action(ShortcutState::Pressed, false, false, true),
-            AskShortcutAction::Ignore
+            recording_shortcut_action(
+                "toggle",
+                ShortcutState::Pressed,
+                pipeline::PipelineState::Recording,
+                edit
+            ),
+            RecordingShortcutAction::Stop { options: edit }
         );
     }
 
@@ -1520,14 +1359,10 @@ mod tests {
                 "hold",
                 ShortcutState::Pressed,
                 pipeline::PipelineState::Idle,
-                pipeline::PipelineStartOptions {
-                    force_translate: true,
-                },
+                pipeline::PipelineStartOptions::Translate,
             ),
             RecordingShortcutAction::Start {
-                options: pipeline::PipelineStartOptions {
-                    force_translate: true,
-                },
+                options: pipeline::PipelineStartOptions::Translate,
             }
         );
 
@@ -1536,11 +1371,11 @@ mod tests {
                 "hold",
                 ShortcutState::Released,
                 pipeline::PipelineState::Recording,
-                pipeline::PipelineStartOptions {
-                    force_translate: true,
-                },
+                pipeline::PipelineStartOptions::Translate,
             ),
-            RecordingShortcutAction::Stop
+            RecordingShortcutAction::Stop {
+                options: pipeline::PipelineStartOptions::Translate
+            }
         );
     }
 
@@ -1553,7 +1388,9 @@ mod tests {
                 pipeline::PipelineState::Idle,
                 pipeline::PipelineStartOptions::default(),
             ),
-            RecordingShortcutAction::Stop
+            RecordingShortcutAction::Stop {
+                options: pipeline::PipelineStartOptions::Dictate
+            }
         );
     }
 

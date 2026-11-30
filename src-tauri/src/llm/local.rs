@@ -49,10 +49,17 @@ fn check_term_output(
     dictionary: &[String],
     hints: &[TermHint],
 ) -> Result<(), AppError> {
-    let output_facts = numeric_facts(output, false);
-    if numeric_facts(original, false) != output_facts
-        && numeric_facts(original, true) != output_facts
-    {
+    let same_numbers = |before: &str, after: &str| {
+        let expected = numeric_facts(after, false);
+        numeric_facts(before, false) == expected || numeric_facts(before, true) == expected
+    };
+    if !same_numbers(
+        &super::chinese_numbers::expand_scales(original),
+        &super::chinese_numbers::expand_scales(output),
+    ) && !same_numbers(
+        &super::chinese_numbers::comparable(original),
+        &super::chinese_numbers::comparable(output),
+    ) {
         tracing::warn!("Local polish rejected: digit_sequence_changed");
         return Err(AppError::Config(
             "本地润色改变了数字，保留替换规则处理后的识别文本".into(),
@@ -113,7 +120,7 @@ impl LlmProvider for LocalLlmProvider {
         } else {
             let mut system = include_str!("../../../runtime/polish_prompt.txt").to_string();
             for (label, preference) in [
-                ("个人偏好", &req.personal_style_prompt),
+                ("用户已保存的写作偏好，即使原文已经通顺也应应用其格式和措辞要求。数字可按偏好等值转换写法", &req.personal_style_prompt),
                 ("场景", &req.mapped_scene_prompt),
                 ("当前场景", &req.active_scene_prompt),
                 ("用户格式偏好", &req.polish_custom_prompt),
@@ -237,5 +244,35 @@ mod tests {
         .is_ok());
         assert!(check_term_output("12人，另有13人", "13人", &[], &[]).is_err());
         assert!(check_term_output("浓度1.2", "浓度1、2", &[], &[]).is_err());
+    }
+
+    #[test]
+    fn accepts_personal_number_formatting_but_rejects_changed_values() {
+        for (spoken, formatted) in [
+            ("五十个项目用了四十七天", "50个项目用了47天"),
+            ("共一万零五十条", "共10050条"),
+            ("二〇二六年，编号零零七", "2026年，编号007"),
+            ("浓度为负三点五", "浓度为-3.5"),
+            ("五十人，不对，是四十七人", "47人"),
+            ("预算十二万元", "预算12万元"),
+        ] {
+            assert!(
+                check_term_output(spoken, formatted, &[], &[]).is_ok(),
+                "{spoken}"
+            );
+        }
+        for (spoken, wrong) in [
+            ("五十个人", "15个人"),
+            ("12万元", "12元"),
+            ("一万二", "10002"),
+            ("编号零零七", "编号7"),
+            ("预算十二万元", "预算12元"),
+            ("五十个和四十七个", "47个和50个"),
+        ] {
+            assert!(
+                check_term_output(spoken, wrong, &[], &[]).is_err(),
+                "{spoken}"
+            );
+        }
     }
 }

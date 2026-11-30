@@ -98,6 +98,23 @@ export function RequiredPermissions({
   const ready = status?.allowed === true
   const buttonClass =
     'rounded-lg border border-error/30 px-3 py-1.5 text-xs font-medium text-error bg-bg-primary disabled:opacity-50'
+  if (!status) {
+    if (!failed && !showReady) return null
+    return (
+      <div role={failed ? 'alert' : 'status'} className="m-4 p-4 text-sm text-text-secondary">
+        {failed ? (
+          <>
+            {text('无法确认系统权限。', 'Unable to verify system permissions.')}
+            <button className={buttonClass} onClick={() => void refresh()}>
+              {text('重新检查', 'Check again')}
+            </button>
+          </>
+        ) : (
+          text('正在检查系统授权状态…', 'Checking system authorization…')
+        )}
+      </div>
+    )
+  }
   return (
     <section
       role={ready ? 'status' : 'alert'}
@@ -119,22 +136,19 @@ export function RequiredPermissions({
               )}
         </span>
       </div>
-      {!status && (
-        <p className="text-xs mt-2 text-text-secondary">
-          {failed
-            ? text(
-                '无法确认系统权限，已暂停语音输入。请重新检查。',
-                'Unable to verify permissions. Voice input is blocked; check again.',
-              )
-            : text('正在检查系统授权状态…', 'Checking system authorization…')}
-        </p>
-      )}
       <div className="mt-3 flex flex-wrap gap-3 text-xs items-center">
         <span>
           {text('麦克风', 'Microphone')}：
-          {status?.microphone === 'authorized'
-            ? text('已授权', 'Granted')
-            : text('未授权或未确认', 'Missing or unverified')}
+          {
+            {
+              authorized: text('已授权', 'Granted'),
+              denied: text('已拒绝', 'Denied'),
+              not_determined: text('尚未请求授权', 'Not yet requested'),
+              restricted: text('受系统限制', 'Restricted'),
+              unknown: text('状态未知', 'Unknown'),
+              unsupported: text('当前系统不支持', 'Unsupported'),
+            }[status.microphone]
+          }
         </span>
         {status?.microphone !== 'authorized' && (
           <button disabled={busy} className={buttonClass} onClick={() => void grant('microphone')}>
@@ -145,7 +159,7 @@ export function RequiredPermissions({
           {text('辅助功能', 'Accessibility')}：
           {status?.accessibility
             ? text('已授权', 'Granted')
-            : text('未授权或未确认', 'Missing or unverified')}
+            : text('当前应用未获授权', 'Not granted to this app')}
         </span>
         {!status?.accessibility && (
           <button
@@ -165,12 +179,12 @@ export function RequiredPermissions({
       {!ready && (
         <p className="mt-3 text-xs leading-relaxed text-text-secondary">
           {text(
-            '请在“系统设置 → 隐私与安全性”中允许当前 Uttervia 使用麦克风和辅助功能。两项授权完成前，听写、翻译、语音提问（包括仅复制模式）均不可启动。设置和历史记录仍可查看。',
-            'Allow Microphone and Accessibility for the current Uttervia in System Settings → Privacy & Security. Dictation, translation and voice questions, including copy-only mode, are blocked until both are granted. Settings and history remain available.',
+            '请在“系统设置 → 隐私与安全性”中允许当前 Uttervia 使用麦克风和辅助功能。两项授权完成前，听写、翻译、选区修改（包括仅复制模式）均不可启动。设置和历史记录仍可查看。',
+            'Allow Microphone and Accessibility for the current Uttervia in System Settings → Privacy & Security. Dictation, translation and selection editing, including copy-only mode, are blocked until both are granted. Settings and history remain available.',
           )}
         </p>
       )}
-      {!ready && (
+      {!status.accessibility && (
         <p className="mt-1 text-xs leading-relaxed text-text-secondary">
           {text(
             '若辅助功能开关已开启但仍显示未授权，请移除旧的 Uttervia 项目，再添加当前 outputs 中的应用并重新开启；必要时退出并重开 Uttervia。',

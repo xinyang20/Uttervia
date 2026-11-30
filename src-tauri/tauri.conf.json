@@ -40,13 +40,14 @@
         "skipTaskbar": true,
         "focus": false,
         "focusable": false,
+        "acceptFirstMouse": true,
         "visible": false,
         "visibleOnAllWorkspaces": true,
         "url": "index.html#capsule"
       },
       {
         "label": "ask",
-        "title": "Uttervia Ask",
+        "title": "Uttervia",
         "width": 400,
         "height": 220,
         "minWidth": 360,

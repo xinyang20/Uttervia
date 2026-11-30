@@ -270,6 +270,7 @@ mod tests {
     fn prompts_preserve_small_dictionaries_and_select_relevant_final_terms() {
         let entries: Vec<_> = (1..=41)
             .map(|id| DictionaryEntry {
+                usage_weight: 0,
                 id,
                 word: format!("term{id}"),
                 pronunciation: None,
@@ -284,6 +285,9 @@ mod tests {
         assert_eq!(preview.len(), 40);
         assert_eq!(preview[0], "term41");
         assert!(!preview.contains(&"term1"));
+        let mut weighted = entries.clone();
+        weighted[0].usage_weight = 20;
+        assert!(recognition_prompt(&weighted, &PublicTerms::default(), None).starts_with("term1, "));
         let final_prompt = recognition_prompt(&entries, &PublicTerms::default(), Some("term1"));
         let final_words: Vec<_> = final_prompt.split(", ").collect();
         assert_eq!(final_words.len(), 40);
@@ -292,6 +296,7 @@ mod tests {
     #[test]
     fn changed_final_prompt_requires_recognition_even_without_new_audio() {
         let public = PublicTerms::new(vec![DictionaryEntry {
+            usage_weight: 0,
             id: -1,
             word: "Gemma".into(),
             pronunciation: Some("杰玛".into()),
@@ -309,6 +314,7 @@ mod tests {
         assert!(!needs_final_recognition(32000, 32000, &preview, &preview));
         let personal: Vec<_> = (1..=40)
             .map(|id| DictionaryEntry {
+                usage_weight: 0,
                 id,
                 word: format!("term{id}"),
                 pronunciation: None,

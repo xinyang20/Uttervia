@@ -669,7 +669,7 @@ fn hotkey_diagnostic_row(
         return diagnostic_row(
             "hotkey",
             DiagnosticStatus::Error,
-            "Dictation and Ask hotkeys conflict",
+            "Dictation and selection-edit hotkeys conflict",
             Some("reviewHotkeys"),
             checked_at,
         );
@@ -1016,7 +1016,7 @@ pub async fn update_ask_hotkey(
         config.hotkeys.ask = None;
     } else {
         let binding = storage::ShortcutBinding::from_hotkey(&hotkey)
-            .ok_or_else(|| format!("Invalid Ask hotkey: {hotkey}"))?;
+            .ok_or_else(|| format!("Invalid selection-edit hotkey: {hotkey}"))?;
         if let Some(primary) = config.hotkeys.ask_bindings.first_mut() {
             *primary = binding.clone();
         } else {

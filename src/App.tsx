@@ -22,7 +22,7 @@ import { PersonalizationPage } from './components/Personalization'
 import { Onboarding } from './components/Onboarding'
 import { MainLayout } from './components/MainLayout'
 import { HomePage } from './components/HomePage'
-import { AskPanel } from './components/AskPanel'
+import { OutputPreview } from './components/OutputPreview'
 import { ToastContainer } from './components/Toast'
 
 function CapsuleApp() {
@@ -53,7 +53,7 @@ function CapsuleApp() {
   return <Capsule />
 }
 
-function AskApp() {
+function PreviewApp() {
   useTheme()
   const setConfig = useAppStore((s) => s.setConfig)
 
@@ -67,13 +67,13 @@ function AskApp() {
         }
       })
       .catch((e) => {
-        console.error('Failed to load config in Ask app:', e)
+        console.error('Failed to load config in output preview:', e)
       })
   }, [setConfig])
 
   return (
     <>
-      <AskPanel />
+      <OutputPreview />
       <ToastContainer />
     </>
   )
@@ -98,28 +98,27 @@ function MainApp() {
   const { route } = useRoute()
 
   useEffect(() => {
-    loadOnboardingCompleted()
-      .then(async (done) => {
+    getConfig()
+      .then(async (config) => {
+        setConfig(config)
+        setSavedConfig(config)
+        const done = await loadOnboardingCompleted()
         setOnboardingCompleted(done)
         if (done) {
           try {
             const [
-              config,
               history,
               dictionary,
               correctionRules,
               platformCapabilities,
               hotkeyRegistrationError,
             ] = await Promise.all([
-              getConfig(),
               getHistory(5000, 0),
               getDictionary(),
               getCorrectionRules(),
               getPlatformCapabilities(),
               getHotkeyRegistrationError(),
             ])
-            setConfig(config)
-            setSavedConfig(config)
             setHistory(history)
             setDictionary(dictionary)
             setCorrectionRules(correctionRules)
@@ -168,12 +167,16 @@ function MainApp() {
   if (loadError)
     return (
       <div className="flex flex-col items-center justify-center h-screen gap-3">
-        <span className="text-error text-[13px]">Failed to load application data.</span>
+        <span className="text-error text-[13px]">
+          {i18n.language.startsWith('zh')
+            ? '无法读取应用数据。请检查设置文件后重试。'
+            : 'Could not read application data. Check your settings file and retry.'}
+        </span>
         <button
           onClick={() => window.location.reload()}
           className="px-4 py-2 bg-accent text-white rounded-[10px] text-[13px] border-none cursor-pointer hover:bg-accent-hover transition-colors"
         >
-          Retry
+          {i18n.language.startsWith('zh') ? '重新读取' : 'Retry'}
         </button>
       </div>
     )
@@ -194,7 +197,7 @@ function MainApp() {
 function App() {
   // Capsule window loads with #capsule hash — detect synchronously, no race condition
   if (window.location.hash === '#capsule') return <CapsuleApp />
-  if (window.location.hash === '#ask') return <AskApp />
+  if (window.location.hash === '#ask') return <PreviewApp />
   return <MainApp />
 }
 

@@ -46,11 +46,11 @@ export function personalizationCopy(language: string) {
     ? {
         title: '个人风格',
         description: '告诉 Uttervia 你的表达偏好，并用修改过的历史文字教它。',
-        enabled: '在润色时使用个人风格和修改样例',
+        enabled: '在润色和选区改写时使用个人风格和修改样例',
         instructions: '表达偏好',
         placeholder: '例如：保留英文技术名词；用短句；聊天时不要客套；没有明确列举时不要使用列表。',
         privacy:
-          '设置和样例保存在本机，保存样例不会调用模型。启用后，最多两条相关修改样例和表达偏好会参与润色；如果选择云端模型，它们会随文字发送到你配置的服务商，使用本地模型则在本机处理。关闭后不参与润色。',
+          '设置和样例保存在本机，保存样例不会调用模型。启用后，表达偏好和最多两条相关修改样例会用于润色和整段改写；如果选择云端模型，它们会随文字发送到你配置的服务商，使用本地模型则在本机处理。关闭后不参与润色。',
         save: '保存设置',
         saving: '保存中…',
         saved: '个人风格已保存',
@@ -79,12 +79,12 @@ export function personalizationCopy(language: string) {
     : {
         title: 'Personal style',
         description: 'Tell Uttervia how you write and teach it with corrections from your history.',
-        enabled: 'Use my style and correction examples when polishing',
+        enabled: 'Use my style and examples for polishing and selection rewrites',
         instructions: 'Writing preferences',
         placeholder:
           'For example: keep English technical terms; use short sentences; avoid formal greetings in chat; use lists only when I enumerate.',
         privacy:
-          'Settings and examples are stored on this device. Saving an example does not call a model. When enabled, up to two relevant corrections and your preferences are used for polishing. A cloud model receives them with your text; a local model processes them on this device. They are not used when disabled.',
+          'Settings and examples are stored on this device. Saving an example does not call a model. When enabled, up to two relevant corrections and your preferences are used for polishing and passage rewrites. A cloud model receives them with your text; a local model processes them on this device. They are not used when disabled.',
         save: 'Save settings',
         saving: 'Saving…',
         saved: 'Personal style saved',

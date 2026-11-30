@@ -61,6 +61,13 @@ export function DoneStep() {
           title={`${dictationAction} ${config.hotkey}`}
           desc={t('onboarding.done.holdPressSub')}
         />
+        {config.ask_hotkey && (
+          <Tip
+            icon={Keyboard}
+            title={t('settings.editShortcut') + ' · ' + config.ask_hotkey}
+            desc={t('settings.spokenEditDesc')}
+          />
+        )}
         <Tip
           icon={GripHorizontal}
           title={t('onboarding.done.dragToReposition')}

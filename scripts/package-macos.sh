@@ -7,9 +7,9 @@ stage="$(mktemp -d "$PWD/outputs/.package.XXXXXXXX")"
 trap 'if [ -d "$stage" ]; then rm -rf "$stage"; fi' EXIT
 app="$stage/Uttervia.app"
 archive="$stage/Uttervia.zip"
-ditto "src-tauri/target/release/bundle/macos/Uttervia.app" "$app"
+mv "src-tauri/target/release/bundle/macos/Uttervia.app" "$app"
 bash scripts/bundle-local-runtime.sh "$app"
-codesign --force --deep --sign - "$app"
+codesign --force --deep --sign "${APPLE_SIGNING_IDENTITY:--}" "$app"
 codesign --verify --deep --strict "$app"
 ditto -c -k --keepParent "$app" "$archive"
 unzip -tq "$archive"
@@ -24,4 +24,4 @@ if ! mv -f "$archive" outputs/Uttervia.zip; then
   if [ -e "$stage/previous.app" ]; then mv "$stage/previous.app" outputs/Uttervia.app; fi
   exit 1
 fi
-printf 'Uttervia 0.0.1: %s/outputs/Uttervia.app\n%s/outputs/Uttervia.zip\n' "$PWD" "$PWD"
+printf '%s/outputs/Uttervia.app\n%s/outputs/Uttervia.zip\n' "$PWD" "$PWD"

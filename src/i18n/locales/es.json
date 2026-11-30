@@ -4,9 +4,9 @@
     "tagline": "Entrada de voz con IA"
   },
   "writingSetup": {
-    "hint": "La primera vez que actives la edición local o hagas una pregunta local, Uttervia descargará los componentes que falten (unos 150 MB) y el modelo de texto (4,37 GB). Después podrás usar ambas funciones sin conexión.",
-    "preparing": "Preparando la edición local y las preguntas…",
-    "ready": "La edición y las preguntas ya están disponibles sin conexión.",
+    "hint": "La primera vez que actives la edición local, Uttervia descargará los componentes que falten (unos 150 MB) y el modelo de texto (4,37 GB). Después podrás usar ambas funciones sin conexión.",
+    "preparing": "Preparando la edición local…",
+    "ready": "La edición ya están disponibles sin conexión.",
     "failed": "No se pudo completar la preparación.",
     "retry": "Reintentar"
   },
@@ -18,7 +18,6 @@
   "nav": {
     "statistics": "Estadísticas de entrada",
     "home": "Inicio",
-    "ask": "Preguntar",
     "settings": "Configuración",
     "history": "Historial",
     "account": "Cuenta",
@@ -27,43 +26,18 @@
     "mainNavigation": "Navegación principal",
     "personalization": "Personal style"
   },
-  "ask": {
-    "title": "Preguntar",
-    "voiceQuestion": "Pregunta por voz",
-    "voiceQuestionDesc": "Di tu pregunta. Detén la grabación para responder.",
-    "ready": "Listo para preguntar",
-    "listening": "Escuchando",
-    "thinking": "Pensando",
-    "transcriptLabel": "Transcripción de la pregunta",
-    "answerLabel": "Respuesta",
-    "errorLabel": "Error",
-    "manualFallback": "Escribir en su lugar",
-    "placeholder": "Escribe una pregunta o usa la cápsula de arriba.",
-    "recordQuestion": "Grabar pregunta",
-    "stopAndAsk": "Detener y preguntar",
-    "copyAnswer": "Copiar respuesta",
-    "copied": "Copiado",
-    "questionLabel": "Pregunta",
-    "usingSelectedText": "Usando texto seleccionado",
-    "usingSelectedTextTruncated": "Usando texto seleccionado truncado",
-    "targetChanged": "El destino cambió; resultado copiado",
-    "copiedInstead": "Copiado en lugar de insertado",
-    "routeDisabled": "Esta función está desactivada",
-    "searchOpened": "Búsqueda de {{provider}} abierta",
-    "send": "Preguntar"
-  },
   "errors": {
     "stt_timeout": "El reconocimiento de voz agotó el tiempo de espera. Inténtalo de nuevo.",
     "stt_invalid_key": "El acceso de voz en la nube falló. Inicia sesión de nuevo o revisa tu clave API.",
     "stt_failed": "El reconocimiento de voz falló. {{details}}",
-    "stt_quota_exceeded": "Se agotó la cuota de reconocimiento de voz en la nube. Actualiza a Pro o cambia al modo BYOK.",
+    "stt_quota_exceeded": "Se agotó la cuota de reconocimiento de voz en la nube. Selecciona un modelo local u otro proveedor en los ajustes.",
     "stt_no_speech_detected": "No se detectó voz. Inténtalo de nuevo.",
     "output_fallback_clipboard": "La salida de texto falló. El resultado se copió al portapapeles. {{details}}",
     "output_wayland_unsupported": "La escritura directa no está disponible en esta sesión de Wayland. El resultado se copió al portapapeles.",
     "accessibility_required": "Falta el permiso de accesibilidad. El resultado se copió al portapapeles.",
     "output_streaming_partial": "La inserción en streaming se detuvo antes de tiempo. Se conservó el texto insertado. {{details}}",
     "llm_failed": "Falló el pulido con IA. Se emitió el texto original en su lugar. {{details}}",
-    "llm_quota_exceeded": "Se agotó la cuota de IA en la nube. Actualiza a Pro o cambia al modo BYOK.",
+    "llm_quota_exceeded": "Se agotó la cuota de IA en la nube. Selecciona un modelo local u otro proveedor en los ajustes.",
     "output_wayland_clipboard_copy_only": "Copiado al portapapeles. Pega manualmente en Wayland."
   },
   "cloudRecovery": {
@@ -200,8 +174,6 @@
       "rightClickMenu": "Menú del clic derecho",
       "rightClickMenuSub": "Haz clic derecho en la cápsula para más opciones",
       "restoreCapsuleSub": "Usa la bandeja o Configuración para mantener la cápsula visible en reposo.",
-      "askAnything": "Ask Anything",
-      "askAnythingSub": "Usa el atajo Ask para grabar una pregunta; detén para obtener una respuesta.",
       "accessibilityRequired": "Se requiere permiso de accesibilidad para la salida de texto",
       "grantPermission": "Conceder permiso",
       "grantLater": "Conceder más tarde",
@@ -275,7 +247,10 @@
       "audio_failed": "Falló micro",
       "output_failed": "Falló salida",
       "unknown": "Error",
-      "output_wayland_clipboard_copy_only": "Copiado"
+      "output_wayland_clipboard_copy_only": "Copiado",
+      "edit_selection_required": "Selecciona primero texto en un campo",
+      "edit_failed": "No se completó la edición de la selección",
+      "edit_selection_unavailable": "La edición de la selección no está disponible aquí"
     },
     "menu": {
       "hideWhenIdle": "Ocultar cápsula en reposo",
@@ -287,6 +262,13 @@
       "upgrade": "Mejorar",
       "exit": "Salir"
     },
+    "editSelection": "Editando selección",
+    "edited": "Modificado",
+    "rememberedEdit": "Guardado",
+    "rememberWord": "Guardar término",
+    "rememberCase": "Guardar ejemplo",
+    "undoEdit": "Deshacer",
+    "closeEdit": "Cerrar",
     "listeningPreview": "Listening… recognized text appears here."
   },
   "settings": {
@@ -299,7 +281,6 @@
     "about": "Acerca de",
     "hotkey": "Atajo de teclado",
     "dictationHotkey": "Dictado",
-    "askHotkey": "Ask Anything",
     "translateHotkey": "Atajo de traducción",
     "shortcutAdd": "Añadir atajo",
     "shortcutRemove": "Eliminar atajo",
@@ -310,7 +291,6 @@
     "shortcutPrimary": "Principal",
     "shortcutMax": "Hasta tres atajos",
     "shortcutRollback": "Se han restaurado los atajos anteriores.",
-    "disableAskHotkey": "Desactivar atajo de Ask",
     "pressKeyCombination": "Presiona una combinación de teclas...",
     "clickToConfirm": "Haz clic de nuevo para confirmar, o presiona otra combinación",
     "holdToTalk": "Mantener para hablar",
@@ -341,9 +321,6 @@
     "provider": "Proveedor",
     "cloudSttPro": "STT en la nube (Pro)",
     "cloudLlmPro": "LLM en la nube (Pro)",
-    "askAnything": "Ask Anything",
-    "askAnythingDesc": "Pregunta por voz, respuesta única. Sin historial de chat.",
-    "tryAsk": "Probar Ask",
     "sttSignInHint": "Inicia sesión y suscríbete a Pro para usar palabras en la nube/mes oficiales.",
     "sttUpgradeHint": "Mejora a Pro para palabras en la nube/mes en 99 idiomas. No se necesita clave API.",
     "sttProActive": "Pro activo — STT en milisegundos, 99 idiomas. No se necesita clave API.",
@@ -402,8 +379,9 @@
     "polishStyleProfessional": "Profesional",
     "translationMode": "Modo de traducción",
     "translationModeDesc": "Traduce cada grabación al idioma de destino.",
-    "selectedTextContext": "Contexto del texto seleccionado",
-    "selectedTextContextDesc": "Cuando está habilitado, el texto seleccionado en la aplicación en primer plano se capturará mediante Ctrl+C simulado y se enviará al LLM como contexto.",
+    "spokenEditDesc": "Selecciona texto y describe el cambio. Las reformulaciones libres usan el modelo local. Puedes guardar palabras y ejemplos después de editar.",
+    "selectedTextContext": "Traducir selección",
+    "selectedTextContextDesc": "Permite que el atajo de traducción lea la selección.",
     "targetLanguage": "Traducir a",
     "manageTranslationTargets": "Gestionar idiomas",
     "translationTarget": "Idioma de destino",
@@ -412,7 +390,7 @@
     "removeTranslationTarget": "Eliminar idioma de destino",
     "moveTranslationTargetUp": "Subir idioma de destino",
     "moveTranslationTargetDown": "Bajar idioma de destino",
-    "aboutDescription": "Dicta en chino o inglés en las aplicaciones que ya utilizas. Uttervia puede transcribir y pulir el texto en tu dispositivo.",
+    "aboutDescription": "Uttervia es una aplicación gratuita y de código abierto para dictar en chino e inglés directamente en las aplicaciones que ya utilizas. Puedes transcribir y pulir el texto en tu dispositivo.",
     "thirdPartyNotices": "Avisos de terceros",
     "license": "Licencia",
     "github": "GitHub",
@@ -433,7 +411,7 @@
     "llmModelPlaceholder": "ej: gpt-4o-mini",
     "waylandHotkeyLimited": "Los atajos globales están limitados en Wayland. Usa la bandeja del sistema o el botón de la aplicación si este atajo no responde.",
     "hotkeyRegistrationFailed": "No se pudo registrar el atajo en esta sesión.",
-    "hotkeyConflict": "Los atajos de dictado y Ask no pueden ser iguales.",
+    "hotkeyConflict": "Los atajos de dictado y Editar selección no pueden ser iguales.",
     "hotkeyInvalid": "Uno de los atajos no es válido. Graba una nueva combinación de teclas.",
     "waylandClipboardCopyOnly": "En Wayland, el modo portapapeles solo copia texto. Pega manualmente para evitar solicitudes de permisos del sistema.",
     "diagnostics": "Diagnostics",
@@ -486,14 +464,15 @@
     "mappingResetConfirm": "¿Eliminar todas las asignaciones de aplicaciones guardadas solo en este dispositivo?",
     "mappingResetConfirmAction": "Restablecer asignaciones",
     "mappingNoMappings": "No hay asignaciones personalizadas de aplicaciones",
-    "dictationMode": "Modo de dictado",
+    "dictationMode": "Modo de grabación",
     "chooseOwnProvider": "Choose your own provider. Uttervia does not offer a managed subscription service.",
     "appleSpeechDescription": "Apple Speech processing depends on language and system support. It may use Apple online services when on-device recognition is unavailable.",
     "appleSpeechLanguageHint": "Apple Speech uses the selected recognition language instead of automatic language detection. Chinese is the default for Chinese-led speech with English terms. Select English for English-led speech.",
     "appleSpeechLiveHint": "With AI cleanup off, supported text fields update as you speak. Other fields use a live preview and receive the final text when you stop. AI cleanup and translation insert the completed result after processing.",
     "localModels": "Local models",
     "localModelProviderHint": "Uses local models managed by Uttervia without an external API key. Select and load weights in Local models.",
-    "openLocalModels": "Open local model settings"
+    "openLocalModels": "Open local model settings",
+    "editShortcut": "Editar selección"
   },
   "contextFamilies": {
     "email": "Correo electrónico",
@@ -674,6 +653,7 @@
     "failedToCreateCorrection": "No se pudo crear la corrección",
     "needsBrowserAccess": "requiere acceso al navegador",
     "providers": {
+      "system": "Apple Speech (sistema)",
       "managed_cloud": "Nube",
       "byok": "BYOK",
       "local": "Local"
@@ -924,7 +904,7 @@
     "loadError": "Could not list microphones. Refresh to try again.",
     "missing": "The fixed microphone is disconnected. Reconnect it or choose another microphone; recording will not switch to a different device.",
     "empty": "No microphone is currently available.",
-    "scope": "Applies only to dictation, translation and voice questions in Uttervia. Save changes to apply them to the next recording.",
+    "scope": "Applies only to dictation, translation and selection editing in Uttervia. Save changes to apply them to the next recording.",
     "output": "Microphone and speakers are independent. This setting does not change the system's input, output, volume or other apps' device choices.",
     "bluetooth": "For Bluetooth playback, use the Mac's built-in or a USB microphone to avoid activating the headset's call mode. Using a Bluetooth microphone can still reduce playback quality."
   },
@@ -950,5 +930,8 @@
     "addTerm": "Add {{word}} to personal dictionary",
     "addPersonal": "Add to personal dictionary",
     "added": "Added {{word}} to your personal dictionary."
+  },
+  "preview": {
+    "copy": "Copiar resultado"
   }
 }

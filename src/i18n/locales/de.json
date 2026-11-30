@@ -4,9 +4,9 @@
     "tagline": "AI-Spracheingabe"
   },
   "writingSetup": {
-    "hint": "Wenn Sie erstmals die lokale Textüberarbeitung aktivieren oder eine lokale Frage stellen, lädt Uttervia die fehlenden Komponenten (ca. 150 MB) und das Textmodell (4,37 GB) herunter. Anschließend funktionieren beide Funktionen offline.",
-    "preparing": "Lokale Textüberarbeitung und Fragen werden vorbereitet…",
-    "ready": "Textüberarbeitung und Fragen sind offline verfügbar.",
+    "hint": "Wenn Sie erstmals die lokale Textüberarbeitung aktivieren, lädt Uttervia die fehlenden Komponenten (ca. 150 MB) und das Textmodell (4,37 GB) herunter. Anschließend funktionieren beide Funktionen offline.",
+    "preparing": "Lokale Textüberarbeitung werden vorbereitet…",
+    "ready": "Textüberarbeitung sind offline verfügbar.",
     "failed": "Die lokale Textverarbeitung konnte nicht eingerichtet werden.",
     "retry": "Erneut versuchen"
   },
@@ -18,7 +18,6 @@
   "nav": {
     "statistics": "Eingabestatistik",
     "home": "Startseite",
-    "ask": "Fragen",
     "settings": "Einstellungen",
     "history": "Verlauf",
     "account": "Konto",
@@ -27,43 +26,18 @@
     "mainNavigation": "Hauptnavigation",
     "personalization": "Personal style"
   },
-  "ask": {
-    "title": "Fragen",
-    "voiceQuestion": "Sprachfrage",
-    "voiceQuestionDesc": "Sprechen Sie Ihre Frage. Stoppen Sie die Aufnahme für die Antwort.",
-    "ready": "Bereit zum Fragen",
-    "listening": "Hört zu",
-    "thinking": "Denkt nach",
-    "transcriptLabel": "Frage-Transkript",
-    "answerLabel": "Antwort",
-    "errorLabel": "Fehler",
-    "manualFallback": "Stattdessen tippen",
-    "placeholder": "Tippen Sie eine Frage oder nutzen Sie die Kapsel oben.",
-    "recordQuestion": "Frage aufnehmen",
-    "stopAndAsk": "Stoppen und fragen",
-    "copyAnswer": "Antwort kopieren",
-    "copied": "Kopiert",
-    "questionLabel": "Frage",
-    "usingSelectedText": "Verwendet markierten Text",
-    "usingSelectedTextTruncated": "Verwendet gekürzten markierten Text",
-    "targetChanged": "Ziel geändert; Ergebnis kopiert",
-    "copiedInstead": "Kopiert statt eingefügt",
-    "routeDisabled": "Diese Funktion ist deaktiviert",
-    "searchOpened": "{{provider}}-Suche geöffnet",
-    "send": "Fragen"
-  },
   "errors": {
     "stt_timeout": "Die Spracherkennung ist abgelaufen. Bitte versuchen Sie es erneut.",
     "stt_invalid_key": "Der Cloud-Sprachzugriff ist fehlgeschlagen. Melden Sie sich erneut an oder prüfen Sie Ihren API-Schlüssel.",
     "stt_failed": "Die Spracherkennung ist fehlgeschlagen. {{details}}",
-    "stt_quota_exceeded": "Das Kontingent für Cloud-Spracherkennung ist aufgebraucht. Wechseln Sie zu Pro oder in den BYOK-Modus.",
+    "stt_quota_exceeded": "Das Kontingent für Cloud-Spracherkennung ist aufgebraucht. Wählen Sie in den Einstellungen ein lokales Modell oder einen anderen Anbieter.",
     "stt_no_speech_detected": "Keine Sprache erkannt. Bitte versuchen Sie es erneut.",
     "output_fallback_clipboard": "Die Textausgabe ist fehlgeschlagen. Das Ergebnis wurde stattdessen in die Zwischenablage kopiert. {{details}}",
     "output_wayland_unsupported": "Die direkte Eingabe ist in dieser Wayland-Sitzung nicht verfügbar. Das Ergebnis wurde in die Zwischenablage kopiert.",
     "accessibility_required": "Die Bedienungshilfe-Berechtigung fehlt. Das Ergebnis wurde in die Zwischenablage kopiert.",
     "output_streaming_partial": "Streaming-Einfügen wurde vorzeitig beendet. Der eingefügte Text wurde beibehalten. {{details}}",
     "llm_failed": "Die KI-Glättung ist fehlgeschlagen. Stattdessen wurde der Originaltext ausgegeben. {{details}}",
-    "llm_quota_exceeded": "Das Cloud-KI-Kontingent ist aufgebraucht. Wechseln Sie zu Pro oder in den BYOK-Modus.",
+    "llm_quota_exceeded": "Das Cloud-KI-Kontingent ist aufgebraucht. Wählen Sie in den Einstellungen ein lokales Modell oder einen anderen Anbieter.",
     "output_wayland_clipboard_copy_only": "In die Zwischenablage kopiert. Auf Wayland bitte manuell einfügen."
   },
   "cloudRecovery": {
@@ -200,8 +174,6 @@
       "rightClickMenu": "Rechtsklick-Menü",
       "rightClickMenuSub": "Klicken Sie mit der rechten Maustaste auf die Kapsel für weitere Optionen",
       "restoreCapsuleSub": "Über Tray oder Einstellungen können Sie die Kapsel im Leerlauf sichtbar lassen.",
-      "askAnything": "Ask Anything",
-      "askAnythingSub": "Nutzen Sie den Ask-Hotkey, um eine Frage aufzunehmen; stoppen Sie für eine Antwort.",
       "accessibilityRequired": "Bedienungshilfen-Berechtigung ist für die Textausgabe erforderlich",
       "grantPermission": "Berechtigung erteilen",
       "grantLater": "Später erteilen",
@@ -275,7 +247,10 @@
       "audio_failed": "Mikrofehler",
       "output_failed": "Ausgabe-Fehler",
       "unknown": "Fehler",
-      "output_wayland_clipboard_copy_only": "Kopiert"
+      "output_wayland_clipboard_copy_only": "Kopiert",
+      "edit_selection_required": "Zuerst Text im Eingabefeld auswählen",
+      "edit_failed": "Auswahl konnte nicht bearbeitet werden",
+      "edit_selection_unavailable": "Auswahl kann hier nicht bearbeitet werden"
     },
     "menu": {
       "hideWhenIdle": "Kapsel im Leerlauf ausblenden",
@@ -287,6 +262,13 @@
       "upgrade": "Tarif erweitern",
       "exit": "Beenden"
     },
+    "editSelection": "Auswahl bearbeiten",
+    "edited": "Geändert",
+    "rememberedEdit": "Gespeichert",
+    "rememberWord": "Wort merken",
+    "rememberCase": "Beispiel merken",
+    "undoEdit": "Rückgängig",
+    "closeEdit": "Schließen",
     "listeningPreview": "Listening… recognized text appears here."
   },
   "settings": {
@@ -299,7 +281,6 @@
     "about": "Über",
     "hotkey": "Tastenkombination",
     "dictationHotkey": "Diktat",
-    "askHotkey": "Ask Anything",
     "translateHotkey": "Übersetzungs-Tastenkombination",
     "shortcutAdd": "Tastenkombination hinzufügen",
     "shortcutRemove": "Tastenkombination entfernen",
@@ -310,7 +291,6 @@
     "shortcutPrimary": "Primär",
     "shortcutMax": "Bis zu drei Tastenkombinationen",
     "shortcutRollback": "Die vorherigen Tastenkombinationen wurden wiederhergestellt.",
-    "disableAskHotkey": "Ask-Tastenkombination deaktivieren",
     "pressKeyCombination": "Drücken Sie eine Tastenkombination...",
     "clickToConfirm": "Klicken Sie erneut zum Bestätigen oder drücken Sie eine andere Kombination",
     "holdToTalk": "Halten zum Sprechen",
@@ -341,9 +321,6 @@
     "provider": "Anbieter",
     "cloudSttPro": "Cloud-STT (Pro)",
     "cloudLlmPro": "Cloud-LLM (Pro)",
-    "askAnything": "Ask Anything",
-    "askAnythingDesc": "Sprachfrage, einmalige Antwort. Kein Chatverlauf.",
-    "tryAsk": "Ask testen",
     "sttSignInHint": "Melden Sie sich an und abonnieren Sie Pro, um offizielle Cloud-Wörter/Monat zu nutzen.",
     "sttUpgradeHint": "Upgrade auf Pro für Cloud-Wörter/Monat in 99 Sprachen. Kein API-Schlüssel nötig.",
     "sttProActive": "Pro aktiv — millisekunden-schnelle STT, 99 Sprachen. Kein API-Schlüssel nötig.",
@@ -402,8 +379,9 @@
     "polishStyleProfessional": "Professionell",
     "translationMode": "Übersetzungsmodus",
     "translationModeDesc": "Jede Aufnahme in die Zielsprache übersetzen.",
-    "selectedTextContext": "Kontext des markierten Textes",
-    "selectedTextContextDesc": "Wenn aktiviert, wird der markierte Text in der Vordergrundanwendung über simuliertes Strg+C erfasst und als Kontext an das LLM gesendet.",
+    "spokenEditDesc": "Text auswählen und die Änderung beschreiben. Freie Überarbeitungen verwenden das lokale Textmodell. Wörter und Beispiele lassen sich nach der Änderung speichern.",
+    "selectedTextContext": "Auswahl übersetzen",
+    "selectedTextContextDesc": "Die Übersetzungstaste darf die Auswahl lesen.",
     "targetLanguage": "Übersetzen in",
     "manageTranslationTargets": "Sprachen verwalten",
     "translationTarget": "Übersetzungsziel",
@@ -412,7 +390,7 @@
     "removeTranslationTarget": "Übersetzungsziel entfernen",
     "moveTranslationTargetUp": "Übersetzungsziel nach oben verschieben",
     "moveTranslationTargetDown": "Übersetzungsziel nach unten verschieben",
-    "aboutDescription": "Diktieren Sie auf Chinesisch oder Englisch direkt in Ihren Apps. Uttervia kann Sprache und Text lokal verarbeiten.",
+    "aboutDescription": "Uttervia ist eine kostenlose Open-Source-App zur Spracheingabe auf Chinesisch und Englisch. Diktieren Sie direkt in Ihren Apps. Spracherkennung und Textüberarbeitung sind auf Ihrem Gerät möglich.",
     "thirdPartyNotices": "Hinweise zu Drittanbietern",
     "license": "Lizenz",
     "github": "GitHub",
@@ -433,7 +411,7 @@
     "llmModelPlaceholder": "z.B. gpt-4o-mini",
     "waylandHotkeyLimited": "Globale Tastenkombinationen sind auf Wayland eingeschränkt. Verwende den Infobereich oder die App-Schaltfläche, wenn diese Kombination nicht reagiert.",
     "hotkeyRegistrationFailed": "Die Tastenkombination konnte in dieser Sitzung nicht registriert werden.",
-    "hotkeyConflict": "Diktier- und Ask-Tastenkombinationen dürfen nicht identisch sein.",
+    "hotkeyConflict": "Diktier- und Auswahl bearbeiten-Tastenkombinationen dürfen nicht identisch sein.",
     "hotkeyInvalid": "Eine Tastenkombination ist ungültig. Zeichne eine neue Kombination auf.",
     "waylandClipboardCopyOnly": "Auf Wayland kopiert der Zwischenablage-Modus nur Text. Füge ihn manuell ein, um Systemberechtigungsabfragen zu vermeiden.",
     "diagnostics": "Diagnostics",
@@ -486,14 +464,15 @@
     "mappingResetConfirm": "Alle nur auf diesem Gerät gespeicherten App-Zuordnungen löschen?",
     "mappingResetConfirmAction": "Zuordnungen zurücksetzen",
     "mappingNoMappings": "Keine eigenen App-Zuordnungen",
-    "dictationMode": "Diktiermodus",
+    "dictationMode": "Aufnahmemodus",
     "chooseOwnProvider": "Choose your own provider. Uttervia does not offer a managed subscription service.",
     "appleSpeechDescription": "Apple Speech processing depends on language and system support. It may use Apple online services when on-device recognition is unavailable.",
     "appleSpeechLanguageHint": "Apple Speech uses the selected recognition language instead of automatic language detection. Chinese is the default for Chinese-led speech with English terms. Select English for English-led speech.",
     "appleSpeechLiveHint": "With AI cleanup off, supported text fields update as you speak. Other fields use a live preview and receive the final text when you stop. AI cleanup and translation insert the completed result after processing.",
     "localModels": "Local models",
     "localModelProviderHint": "Uses local models managed by Uttervia without an external API key. Select and load weights in Local models.",
-    "openLocalModels": "Open local model settings"
+    "openLocalModels": "Open local model settings",
+    "editShortcut": "Auswahl bearbeiten"
   },
   "contextFamilies": {
     "email": "E-Mail",
@@ -674,6 +653,7 @@
     "failedToCreateCorrection": "Korrektur konnte nicht erstellt werden",
     "needsBrowserAccess": "Browserzugriff nötig",
     "providers": {
+      "system": "Apple Speech (System)",
       "managed_cloud": "Cloud-Dienst",
       "byok": "BYOK",
       "local": "Lokal"
@@ -924,7 +904,7 @@
     "loadError": "Could not list microphones. Refresh to try again.",
     "missing": "The fixed microphone is disconnected. Reconnect it or choose another microphone; recording will not switch to a different device.",
     "empty": "No microphone is currently available.",
-    "scope": "Applies only to dictation, translation and voice questions in Uttervia. Save changes to apply them to the next recording.",
+    "scope": "Applies only to dictation, translation and selection editing in Uttervia. Save changes to apply them to the next recording.",
     "output": "Microphone and speakers are independent. This setting does not change the system's input, output, volume or other apps' device choices.",
     "bluetooth": "For Bluetooth playback, use the Mac's built-in or a USB microphone to avoid activating the headset's call mode. Using a Bluetooth microphone can still reduce playback quality."
   },
@@ -950,5 +930,8 @@
     "addTerm": "Add {{word}} to personal dictionary",
     "addPersonal": "Add to personal dictionary",
     "added": "Added {{word}} to your personal dictionary."
+  },
+  "preview": {
+    "copy": "Ergebnis kopieren"
   }
 }

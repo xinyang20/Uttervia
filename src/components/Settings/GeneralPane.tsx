@@ -1,14 +1,8 @@
-import { useState, useCallback, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { MessageCircle } from 'lucide-react'
 import { isMacPlatform, useAppStore } from '../../stores/appStore'
 import type { HotkeyMode, OutputMode, ShortcutBinding } from '../../stores/appStore'
-import {
-  getPlatformCapabilities,
-  getHotkeyStatus,
-  resumeHotkey,
-  startAskFlow,
-} from '../../lib/tauri'
+import { getPlatformCapabilities, getHotkeyStatus, resumeHotkey } from '../../lib/tauri'
 import type { HotkeyStatus } from '../../lib/tauri'
 import { SegmentedControl } from './shared/SegmentedControl'
 import { Toggle } from './shared/Toggle'
@@ -82,12 +76,6 @@ export function GeneralPane() {
       })
   }, [accessibilityTrusted, hotkeyRegistrationError, isMac, setHotkeyRegistrationError])
 
-  const handleOpenAsk = useCallback(() => {
-    startAskFlow().catch((err) => {
-      console.error('Failed to start Ask flow:', err)
-    })
-  }, [])
-
   const hotkeyStatusMessage = hotkeyStatus?.conflict
     ? t('settings.hotkeyConflict')
     : hotkeyStatus && (!hotkeyStatus.dictation.valid || !hotkeyStatus.ask.valid)
@@ -155,24 +143,14 @@ export function GeneralPane() {
           />
           <ShortcutBindingList
             role="ask"
-            label={t('settings.askHotkey')}
+            label={t('settings.editShortcut')}
             bindings={askBindings}
             otherBindings={otherBindingsFor('ask')}
             required={false}
             specialOptions={askSpecialOptions}
             onChange={(bindings) => updateCoreBindings('ask', bindings)}
-            trailingAction={
-              <button
-                type="button"
-                aria-label={t('settings.tryAsk')}
-                title={t('settings.tryAsk')}
-                onClick={handleOpenAsk}
-                className="grid h-7 w-7 place-items-center rounded-[6px] border border-transparent bg-bg-secondary text-text-tertiary hover:border-border hover:text-text-primary"
-              >
-                <MessageCircle size={13} />
-              </button>
-            }
           />
+          <p className="text-[12px] text-text-secondary">{t('settings.spokenEditDesc')}</p>
           <ShortcutBindingList
             role="translate"
             label={t('settings.translateHotkey')}

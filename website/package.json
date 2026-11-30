@@ -1,0 +1,13 @@
+{
+  "name": "uttervia-website",
+  "version": "0.0.1",
+  "private": true,
+  "packageManager": "pnpm@11.26.0",
+  "type": "module",
+  "license": "GPL-3.0-only",
+  "scripts": {
+    "dev": "node scripts/serve.mjs public",
+    "build": "node scripts/build.mjs",
+    "preview": "node scripts/serve.mjs dist"
+  }
+}

@@ -14,7 +14,7 @@
 
 | 项目 | 当前核验依据 | 处理与边界 |
 | --- | --- | --- |
-| 所分发的 MIT 组件 | [上游 MIT LICENSE](https://github.com/tover0314-w/opentypeless/blob/main/LICENSE)，本项目 `LICENSE` 保留原版权 | 可以按 MIT 使用和修改，分发须携带版权和许可；对本项目修改不冒用上游背书 |
+| 所分发的 MIT 组件 | [上游 MIT LICENSE](https://github.com/tover0314-w/opentypeless/blob/main/LICENSE)，本项目 [第三方声明](../THIRD_PARTY_NOTICES.md) 收录原版权与 MIT 许可全文 | 可以按 MIT 使用和修改，分发须携带版权和许可；对本项目修改不冒用上游背书 |
 | Uttervia 波形图标 | `src/assets/uttervia.svg`、`src-tauri/icons/app-icon.svg` 的几何路径 | 构建图标由本项目 SVG 重新生成；不使用第三方品牌位图 |
 | Lucide 类别图标 | 已安装 `lucide-react` 许可证，包含 ISC 与所继承 Feather 图标的 MIT 声明 | 许可文本纳入 `licenses/DEPENDENCIES.txt` |
 | 页面字体与装饰 | CSS 系统字体栈和内联几何箭头 | 无随包外部字体文件、图片库、音频素材或视频素材 |
@@ -39,7 +39,7 @@ Hugging Face 为默认来源；ModelScope 标注“国内推荐”；`hf-mirror.
 
 MPL-2.0 组件（例如 CSS 解析相关 Rust 依赖和 tqdm 的相关部分）不能简单改称 MIT。本项目未修改这些第三方文件，许可与获取对应版本源码的位置随包提供；若将来修改或分发它们，需继续满足其文件级源代码提供义务。对于提供 MIT / Apache-2.0 / LGPL 多种选择的依赖，本项目按允许的 MIT 或 Apache-2.0 分支使用，不推定必须选择 LGPL。
 
-模型许可不保证训练数据、模型输出、商标或专利不存在第三方争议。Uttervia 名称未做全球商标检索；用户输入、用户词典及已有模型的来源不在此次素材授权结论内。外部云服务的账号、API 使用及服务条款也不由源码 MIT 许可授予。若开展公开商业发行，仍应对实际分发物、目标市场和届时条款进行最终审查。
+模型许可不保证训练数据、模型输出、商标或专利不存在第三方争议。Uttervia 名称未做全球商标检索；用户输入、用户词典及已有模型的来源不在此次素材授权结论内。外部云服务的账号、API 使用及服务条款也不由 Uttervia 的源码许可授予。若开展公开商业发行，仍应对实际分发物、目标市场和届时条款进行最终审查。
 
 ## 早期依赖与下载验证
 

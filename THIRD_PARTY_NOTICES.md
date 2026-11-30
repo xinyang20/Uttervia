@@ -2,7 +2,32 @@
 
 ## Uttervia integration and assets
 
-OpenTypeless components — Copyright (c) 2025 OpenTypeless Contributors. The original MIT copyright and permission notice is reproduced in LICENSE.
+Uttervia incorporates code originally distributed under the following MIT notice. This notice applies to those portions.
+
+```text
+MIT License
+
+Copyright (c) 2025 OpenTypeless Contributors
+Copyright (c) 2026 Uttervia Contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
 
 The inherited third-party app-logo bitmaps have been removed. App categories now use lucide-react icons; its ISC license and the MIT notice for inherited Feather icons are included in licenses/DEPENDENCIES.txt. Uttervia uses its own geometric waveform SVG and system fonts, without bundling third-party brand artwork or font files.
 

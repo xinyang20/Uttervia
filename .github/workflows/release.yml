@@ -1,0 +1,114 @@
+name: Uttervia CI and release
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      releases: ${{ steps.commits.outputs.releases }}
+    steps:
+      - id: commits
+        name: Find release titles in pushed commits
+        shell: bash
+        run: |
+          releases=$(jq -c '[
+            .commits[]?
+            | (.message | split("\n")[0] | capture("^Release V(?<version>[0-9]+\\.[0-9]+\\.[0-9]+)$")) as $title
+            | {sha: .id, version: $title.version}
+          ]' "$GITHUB_EVENT_PATH")
+          echo "releases=$releases" >> "$GITHUB_OUTPUT"
+
+  frontend:
+    needs: detect
+    if: ${{ !contains(fromJSON(needs.detect.outputs.releases).*.sha, github.sha) }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v6
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run lint
+      - run: pnpm run test
+      - run: pnpm run build
+
+  build:
+    needs: detect
+    if: needs.detect.outputs.releases != '[]'
+    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        release: ${{ fromJSON(needs.detect.outputs.releases) }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ matrix.release.sha }}
+          persist-credentials: false
+      - name: Check requested version
+        env:
+          VERSION: ${{ matrix.release.version }}
+        run: jq -e --arg version "$VERSION" '.version == $version' package.json
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v6
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run lint
+      - run: pnpm run test
+      - name: Prepare Apple Silicon engines
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/prepare-asr-runtime.sh all
+      - run: pnpm run desktop:build
+      - name: Verify bundle version and build disk image
+        env:
+          VERSION: ${{ matrix.release.version }}
+        run: |
+          test "$(plutil -extract CFBundleShortVersionString raw outputs/Uttervia.app/Contents/Info.plist)" = "$VERSION"
+          bash scripts/package-dmg.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dmg-${{ matrix.release.sha }}
+          path: outputs/Uttervia.dmg
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+
+  publish:
+    needs: [detect, build]
+    if: needs.detect.outputs.releases != '[]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        release: ${{ fromJSON(needs.detect.outputs.releases) }}
+    concurrency:
+      group: publish-v${{ matrix.release.version }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ matrix.release.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: dmg-${{ matrix.release.sha }}
+          path: outputs
+      - name: Publish verified DMG with the commit message
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ matrix.release.version }}
+        run: bash scripts/publish-release.sh "$VERSION"

@@ -85,7 +85,7 @@ export function Onboarding() {
         step === TOTAL_STEPS - 1
           ? saving
             ? text('保存并检查中…', 'Saving and checking…')
-            : text('保存并开始试用', 'Save and start')
+            : text('保存并开始使用', 'Save and start')
           : t('onboarding.layout.next')
       }
       onNext={() => {

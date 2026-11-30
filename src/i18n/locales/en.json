@@ -4,10 +4,10 @@
     "tagline": "AI Voice Input"
   },
   "writingSetup": {
-    "hint": "When you enable local cleanup or ask your first local question, Uttervia downloads any missing components (about 150 MB) and the writing model (4.37 GB). After setup, both features work offline.",
-    "preparing": "Preparing local writing and questions…",
-    "ready": "Ready for offline writing and questions.",
-    "failed": "Couldn’t finish setting up local writing and questions.",
+    "hint": "When you enable local cleanup or rewrite selected text, Uttervia downloads any missing components (about 150 MB) and the writing model (4.37 GB). After setup, both features work offline.",
+    "preparing": "Preparing local writing and editing…",
+    "ready": "Ready for offline writing and editing.",
+    "failed": "Couldn’t finish setting up local writing and editing.",
     "retry": "Retry setup"
   },
   "glass": {
@@ -18,7 +18,6 @@
   "nav": {
     "statistics": "Input statistics",
     "home": "Home",
-    "ask": "Ask",
     "settings": "Settings",
     "history": "History",
     "account": "Account",
@@ -27,43 +26,18 @@
     "mainNavigation": "Main navigation",
     "personalization": "Personal style"
   },
-  "ask": {
-    "title": "Ask",
-    "voiceQuestion": "Voice question",
-    "voiceQuestionDesc": "Speak your question. Stop recording to answer.",
-    "ready": "Ready to ask",
-    "listening": "Listening",
-    "thinking": "Thinking",
-    "transcriptLabel": "Question transcript",
-    "answerLabel": "Answer",
-    "errorLabel": "Error",
-    "manualFallback": "Type instead",
-    "placeholder": "Type a question, or use the capsule above.",
-    "recordQuestion": "Record question",
-    "stopAndAsk": "Stop and ask",
-    "copyAnswer": "Copy answer",
-    "copied": "Copied",
-    "questionLabel": "Question",
-    "usingSelectedText": "Using selected text",
-    "usingSelectedTextTruncated": "Using selected text (truncated)",
-    "targetChanged": "Target changed; result copied",
-    "copiedInstead": "Copied instead of inserting",
-    "routeDisabled": "This route is disabled",
-    "searchOpened": "Opened {{provider}} search",
-    "send": "Ask"
-  },
   "errors": {
     "stt_timeout": "Speech recognition timed out. Please try again.",
     "stt_invalid_key": "Cloud speech access failed. Please sign in again or check your API key.",
     "stt_failed": "Speech recognition failed. {{details}}",
-    "stt_quota_exceeded": "Cloud speech quota exceeded. Upgrade to Pro or switch to BYOK mode.",
+    "stt_quota_exceeded": "Cloud speech quota exceeded. Select a local model or another provider in Settings.",
     "stt_no_speech_detected": "No speech detected. Please try again.",
     "output_fallback_clipboard": "Text output failed. The result was copied to clipboard instead. {{details}}",
     "output_wayland_unsupported": "Direct typing is unavailable in this Wayland session. The result was copied to the clipboard.",
     "accessibility_required": "Accessibility permission is missing. The result was copied to clipboard.",
     "output_streaming_partial": "Streaming insert stopped early. The inserted text was kept. {{details}}",
     "llm_failed": "AI polishing failed. The original text was output instead. {{details}}",
-    "llm_quota_exceeded": "Cloud AI quota exceeded. Upgrade to Pro or switch to BYOK mode.",
+    "llm_quota_exceeded": "Cloud AI quota exceeded. Select a local model or another provider in Settings.",
     "output_wayland_clipboard_copy_only": "Copied to clipboard. Paste manually on Wayland."
   },
   "cloudRecovery": {
@@ -200,8 +174,6 @@
       "rightClickMenu": "Right-click Menu",
       "rightClickMenuSub": "Right-click the capsule for more options",
       "restoreCapsuleSub": "Use the tray or Settings to keep the capsule visible while idle.",
-      "askAnything": "Ask Anything",
-      "askAnythingSub": "Use the Ask hotkey to record a question; stop to get one answer.",
       "accessibilityRequired": "Accessibility permission is required for text output",
       "grantPermission": "Grant Permission",
       "grantLater": "Grant Later",
@@ -275,7 +247,10 @@
       "audio_failed": "Mic failed",
       "output_failed": "Output failed",
       "unknown": "Error",
-      "output_wayland_clipboard_copy_only": "Copied"
+      "output_wayland_clipboard_copy_only": "Copied",
+      "edit_selection_required": "Select text in an input field first",
+      "edit_failed": "Selection edit was not completed",
+      "edit_selection_unavailable": "Selection editing is unavailable here"
     },
     "menu": {
       "hideWhenIdle": "Hide capsule when idle",
@@ -287,6 +262,13 @@
       "upgrade": "Upgrade",
       "exit": "Exit"
     },
+    "editSelection": "Editing selection",
+    "edited": "Edited",
+    "rememberedEdit": "Remembered",
+    "rememberWord": "Remember word",
+    "rememberCase": "Remember example",
+    "undoEdit": "Undo edit",
+    "closeEdit": "Close",
     "listeningPreview": "Listening… recognized text appears here."
   },
   "settings": {
@@ -300,7 +282,6 @@
     "autoDetect": "Auto Detect",
     "hotkey": "Shortcuts",
     "dictationHotkey": "Start dictation",
-    "askHotkey": "Ask shortcut",
     "translateHotkey": "Translate shortcut",
     "shortcutAdd": "Add shortcut",
     "shortcutRemove": "Remove shortcut",
@@ -311,7 +292,6 @@
     "shortcutPrimary": "Primary",
     "shortcutMax": "Up to three shortcuts",
     "shortcutRollback": "The previous shortcuts were restored.",
-    "disableAskHotkey": "Disable Ask shortcut",
     "pressKeyCombination": "Press a key combination...",
     "clickToConfirm": "Click again to confirm, or press another combination",
     "holdToTalk": "Hold to Talk",
@@ -398,13 +378,11 @@
     "polishStyleClean": "Clean",
     "polishStyleStructured": "Structured",
     "polishStyleProfessional": "Professional",
-    "askAnything": "Ask Anything",
-    "askAnythingDesc": "Voice question, one-shot answer. No chat history.",
-    "tryAsk": "Try Ask",
     "translationMode": "Always translate output",
     "translationModeDesc": "Translates each dictation result into the target language below.",
-    "selectedTextContext": "Use selected text in Ask/polish",
-    "selectedTextContextDesc": "Lets Ask and polish summarize, rewrite, or translate selected text. Uses more AI tokens.",
+    "spokenEditDesc": "Select text, use the edit shortcut and describe the change. It uses the same hold or toggle mode as dictation. Use the capsule to undo or remember the edit.",
+    "selectedTextContext": "Translate selected text",
+    "selectedTextContextDesc": "Allow the translation shortcut to use the current selection.",
     "targetLanguage": "Translate to",
     "manageTranslationTargets": "Manage languages",
     "translationTarget": "Translation target",
@@ -413,7 +391,7 @@
     "removeTranslationTarget": "Remove translation target",
     "moveTranslationTargetUp": "Move translation target up",
     "moveTranslationTargetDown": "Move translation target down",
-    "aboutDescription": "Write in Chinese or English by speaking in the app you already use. Uttervia offers private, on-device dictation and text cleanup.",
+    "aboutDescription": "Uttervia is a free, open-source voice input app for Chinese and English. Use a shortcut to dictate into your current app or edit selected text. Speech recognition and text cleanup can run on your device.",
     "thirdPartyNotices": "Third-party notices",
     "license": "License",
     "github": "GitHub",
@@ -433,7 +411,7 @@
     "llmModelPlaceholder": "e.g. gpt-4o-mini",
     "waylandHotkeyLimited": "Global hotkeys are limited on Wayland. Use the tray or app button if this shortcut does not respond.",
     "hotkeyRegistrationFailed": "Shortcut could not be registered in this session.",
-    "hotkeyConflict": "Dictation and Ask shortcuts cannot be the same.",
+    "hotkeyConflict": "Dictation and Edit selection shortcuts cannot be the same.",
     "hotkeyInvalid": "One shortcut is invalid. Record a new key combination.",
     "waylandClipboardCopyOnly": "On Wayland, clipboard mode copies text only. Paste manually to avoid system permission prompts.",
     "diagnostics": "Status check",
@@ -486,14 +464,15 @@
     "mappingResetConfirm": "Delete all device-only app mappings?",
     "mappingResetConfirmAction": "Reset mappings",
     "mappingNoMappings": "No custom app mappings",
-    "dictationMode": "Dictation mode",
+    "dictationMode": "Recording shortcut mode",
     "chooseOwnProvider": "Choose your own provider. Uttervia does not offer a managed subscription service.",
     "appleSpeechDescription": "Apple Speech processing depends on language and system support. It may use Apple online services when on-device recognition is unavailable.",
     "appleSpeechLanguageHint": "Apple Speech uses the selected recognition language instead of automatic language detection. Chinese is the default for Chinese-led speech with English terms. Select English for English-led speech.",
     "appleSpeechLiveHint": "With AI cleanup off, supported text fields update as you speak. Other fields use a live preview and receive the final text when you stop. AI cleanup and translation insert the completed result after processing.",
     "localModels": "Local models",
     "localModelProviderHint": "Uses local models managed by Uttervia without an external API key. Select and load weights in Local models.",
-    "openLocalModels": "Open local model settings"
+    "openLocalModels": "Open local model settings",
+    "editShortcut": "Edit selection"
   },
   "contextFamilies": {
     "email": "Email",
@@ -674,6 +653,7 @@
     "failedToCreateCorrection": "Failed to create correction",
     "needsBrowserAccess": "needs browser access",
     "providers": {
+      "system": "Apple Speech (system)",
       "managed_cloud": "Cloud",
       "byok": "BYOK",
       "local": "Local"
@@ -924,7 +904,7 @@
     "loadError": "Could not list microphones. Refresh to try again.",
     "missing": "The fixed microphone is disconnected. Reconnect it or choose another microphone; recording will not switch to a different device.",
     "empty": "No microphone is currently available.",
-    "scope": "Applies only to dictation, translation and voice questions in Uttervia. Save changes to apply them to the next recording.",
+    "scope": "Applies only to dictation, translation and selection editing in Uttervia. Save changes to apply them to the next recording.",
     "output": "Microphone and speakers are independent. This setting does not change the system's input, output, volume or other apps' device choices.",
     "bluetooth": "For Bluetooth playback, use the Mac's built-in or a USB microphone to avoid activating the headset's call mode. Using a Bluetooth microphone can still reduce playback quality."
   },
@@ -950,5 +930,8 @@
     "addTerm": "Add {{word}} to personal dictionary",
     "addPersonal": "Add to personal dictionary",
     "added": "Added {{word}} to your personal dictionary."
+  },
+  "preview": {
+    "copy": "Copy result"
   }
 }

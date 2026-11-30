@@ -12,6 +12,7 @@ export function CapsuleRecording() {
   const { t } = useTranslation()
   const reduced = useReducedMotion()
   const partialTranscript = useAppStore((s) => s.partialTranscript)
+  const editingSelection = useAppStore((s) => s.editingSelection)
   const previewRef = useRef<HTMLParagraphElement>(null)
 
   useEffect(() => {
@@ -40,7 +41,11 @@ export function CapsuleRecording() {
           animate={reduced ? undefined : { opacity: [1, 0.5, 1] }}
           transition={{ repeat: Infinity, duration: 1.5, ease: 'easeInOut' }}
         />
-        <Waveform />
+        {editingSelection ? (
+          <span className="text-xs">{t('capsule.editSelection')}</span>
+        ) : (
+          <Waveform />
+        )}
         <TranslateTargetChip />
         <div className="flex-1" />
         <DurationTimer />

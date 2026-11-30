@@ -90,6 +90,7 @@ describe('DoneStep', () => {
       render(<DoneStep />)
 
       expect(screen.getByText(dictationTitle)).toBeInTheDocument()
+      expect(screen.getByText('settings.editShortcut · ' + askHotkey)).toBeInTheDocument()
       expect(screen.queryByText(/Ask Anything/)).not.toBeInTheDocument()
       expect(screen.getByText('Drag to Reposition')).toBeInTheDocument()
       expect(screen.getByText('Right-click the capsule for more options')).toBeInTheDocument()
@@ -97,7 +98,7 @@ describe('DoneStep', () => {
     },
   )
 
-  it('does not show Ask Anything guidance when the shortcut is disabled', () => {
+  it('hides edit guidance when its binding is disabled', () => {
     Object.assign(mockConfig, {
       ask_hotkey: '',
     })
@@ -105,6 +106,7 @@ describe('DoneStep', () => {
     render(<DoneStep />)
 
     expect(screen.getByText('Press Fn')).toBeInTheDocument()
+    expect(screen.queryByText(/settings.editShortcut/)).not.toBeInTheDocument()
     expect(screen.queryByText(/Ask Anything/)).not.toBeInTheDocument()
   })
 

@@ -7,6 +7,9 @@ export type PipelineErrorPayload =
     }
 
 export type CapsuleErrorKey =
+  | 'edit_failed'
+  | 'edit_selection_required'
+  | 'edit_selection_unavailable'
   | 'stt_timeout'
   | 'stt_invalid_key'
   | 'stt_failed'
@@ -30,6 +33,9 @@ export function pipelineErrorDetailsFromPayload(payload: PipelineErrorPayload): 
 }
 
 const structuredCapsuleErrorKeys = new Set<CapsuleErrorKey>([
+  'edit_failed',
+  'edit_selection_unavailable',
+  'edit_selection_required',
   'stt_timeout',
   'stt_invalid_key',
   'stt_failed',
@@ -57,6 +63,9 @@ export function capsuleErrorKeyFromPayload(payload: PipelineErrorPayload): Capsu
   }
 
   const normalized = payload.trim().toLowerCase()
+
+  if (normalized === 'edit_selection_required' || normalized === 'edit_selection_unavailable')
+    return normalized
 
   if (payload === 'ACCESSIBILITY_REQUIRED' || normalized.includes('accessibility_required')) {
     return 'accessibility_required'

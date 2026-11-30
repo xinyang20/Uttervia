@@ -8,8 +8,6 @@ export type PipelineState =
   | 'transcribing'
   | 'polishing'
   | 'outputting'
-  | 'ask_recording'
-  | 'ask_thinking'
 
 export type VoiceMode = 'dictate' | 'ask' | 'translate'
 
@@ -121,7 +119,7 @@ export interface HistoryEntry {
   context_icon_key: string
   context_family: ContextFamily
   browser_access_status: BrowserAccessStatus
-  provider_kind: 'managed_cloud' | 'byok' | 'local'
+  provider_kind: 'managed_cloud' | 'byok' | 'system' | 'local'
   raw_text: string
   polished_text: string
   language: string | null
@@ -293,7 +291,15 @@ export interface RecordingDeadlineSnapshot {
   effectiveMaxSeconds: number
 }
 
+export interface EditNotice {
+  id: string
+  word: string | null
+  remembered: boolean
+}
+
 interface AppState {
+  editNotice: EditNotice | null
+  editingSelection: boolean
   // Pipeline
   pipelineState: PipelineState
   setPipelineState: (state: PipelineState) => void
@@ -836,6 +842,8 @@ const defaultConfig: AppConfig = {
 }
 
 export const useAppStore = create<AppState>((set) => ({
+  editNotice: null,
+  editingSelection: false,
   pipelineState: 'idle',
   setPipelineState: (pipelineState) => set({ pipelineState }),
   activeVoiceMode: null,

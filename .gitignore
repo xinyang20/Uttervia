@@ -1,8 +1,9 @@
-# Logs
+# Local reference files, tools and packaged apps
 /reference/
 /work/
 /outputs/
 
+# Logs
 logs
 *.log
 npm-debug.log*
@@ -15,6 +16,7 @@ lerna-debug.log*
 node_modules
 .venv/
 __pycache__/
+*.pyc
 .pnpm-store/
 
 # Build output
@@ -45,6 +47,7 @@ dist-ssr
 
 # OS files
 .DS_Store
+._*
 Thumbs.db
 nul
 
@@ -85,9 +88,6 @@ coverage/
 .pytest_cache/
 .ruff_cache/
 *.tsbuildinfo
-
-# This repository does not use CI/CD
-/.github/workflows/
 
 # Internal design docs (not for public distribution)
 docs/superpowers/

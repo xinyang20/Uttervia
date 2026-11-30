@@ -155,9 +155,6 @@ function getSizeForState(
       return { width: 200, height: 36 }
     case 'outputting':
       return { width: 144, height: 36 }
-    case 'ask_recording':
-    case 'ask_thinking':
-      return { width: 168, height: 36 }
     default:
       return { width: 36, height: 36 }
   }
@@ -165,6 +162,9 @@ function getSizeForState(
 
 export function useCapsuleResize() {
   const pipelineState = useAppStore((s) => s.pipelineState)
+  const editFeedback = useAppStore(
+    (s) => Boolean(s.editNotice) && s.pipelineState === 'idle' && !s.pipelineError,
+  )
   const capsuleExpanded = useAppStore((s) => s.capsuleExpanded)
   const pipelineError = useAppStore((s) => s.pipelineError)
   const contextMenuOpen = useAppStore((s) => s.contextMenuOpen)
@@ -181,23 +181,28 @@ export function useCapsuleResize() {
     const generation = ++effectGeneration.current
     let cancelled = false
     const isCurrent = () => !cancelled && effectGeneration.current === generation
-    const size = getSizeForState(
-      pipelineState,
-      capsuleExpanded,
-      hasError,
-      contextMenuOpen,
-      translationTargetMenuOpen,
-    )
+    const size =
+      editFeedback && !contextMenuOpen
+        ? { width: 340, height: 64 }
+        : getSizeForState(
+            pipelineState,
+            capsuleExpanded,
+            hasError,
+            contextMenuOpen,
+            translationTargetMenuOpen,
+          )
     const windowWidth = size.width + 24
     const windowHeight = size.height + 24
-    const shouldShow = getCapsuleVisibility({
-      capsuleAutoHide,
-      contextMenuOpen,
-      translationTargetMenuOpen,
-      capsuleExpanded,
-      hasError,
-      pipelineState,
-    })
+    const shouldShow =
+      editFeedback ||
+      getCapsuleVisibility({
+        capsuleAutoHide,
+        contextMenuOpen,
+        translationTargetMenuOpen,
+        capsuleExpanded,
+        hasError,
+        pipelineState,
+      })
 
     import('@tauri-apps/api/window')
       .then(
@@ -312,12 +317,7 @@ export function useCapsuleResize() {
                 scale,
               )
 
-              if (
-                pipelineState === 'preparing' ||
-                pipelineState === 'recording' ||
-                pipelineState === 'ask_recording' ||
-                hasError
-              ) {
+              if (pipelineState === 'preparing' || pipelineState === 'recording' || hasError) {
                 const anchor = await anchorMonitor()
                 if (!isCurrent()) return
                 if (
@@ -410,6 +410,7 @@ export function useCapsuleResize() {
       cancelled = true
     }
   }, [
+    editFeedback,
     pipelineState,
     capsuleExpanded,
     hasError,

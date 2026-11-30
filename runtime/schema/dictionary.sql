@@ -3,6 +3,12 @@ CREATE TABLE IF NOT EXISTS dictionary (
     word TEXT NOT NULL,
     pronunciation TEXT
 );
+CREATE TABLE IF NOT EXISTS dictionary_usage (
+    entry_id INTEGER PRIMARY KEY REFERENCES dictionary(id) ON DELETE CASCADE,
+    confirmations INTEGER NOT NULL DEFAULT 0,
+    recent_uses INTEGER NOT NULL DEFAULT 0,
+    last_used INTEGER NOT NULL DEFAULT 0
+);
 CREATE TABLE IF NOT EXISTS correction_rules (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     pattern TEXT NOT NULL,

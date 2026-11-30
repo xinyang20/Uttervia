@@ -268,7 +268,6 @@ import {
   listCustomAppMappings,
   setFamilySceneAssignment,
   setAutoStart,
-  startAskFlow,
   updateConfig,
 } from '../../../lib/tauri'
 import { toast } from '../../../components/toast-service'
@@ -361,13 +360,13 @@ describe('Settings tab 切换', () => {
 
     expect(screen.getByText('settings.hotkey')).toBeDefined()
     expect(screen.getByText('settings.dictationHotkey')).toBeDefined()
-    expect(screen.getByText('settings.askHotkey')).toBeDefined()
+    expect(screen.getByText('settings.editShortcut')).toBeDefined()
     expect(screen.getByText('settings.translateHotkey')).toBeDefined()
     expect(screen.getByText('settings.dictationMode')).toBeDefined()
     expect(screen.getAllByRole('button', { name: 'settings.shortcutAdd' })).toHaveLength(3)
     expect(screen.queryByText('settings.askAnything')).toBeNull()
     expect(screen.queryByText('settings.askAnythingDesc')).toBeNull()
-    expect(screen.getByLabelText('settings.tryAsk')).toBeDefined()
+    expect(screen.queryByLabelText('settings.tryAsk')).toBeNull()
     expect(screen.queryByText('ask.voiceQuestion')).toBeNull()
     expect(screen.getByText('settings.outputMode')).toBeDefined()
     expect(screen.getByText('settings.dictationMode')).toBeDefined()
@@ -378,14 +377,14 @@ describe('Settings tab 切换', () => {
     renderSettings()
 
     expect(screen.getByText('settings.hotkey')).toBeDefined()
-    expect(screen.getByText('settings.askHotkey')).toBeDefined()
+    expect(screen.getByText('settings.editShortcut')).toBeDefined()
     expect(screen.getByText('settings.outputMode')).toBeDefined()
     expect(screen.queryByText('settings.diagnostics')).toBeNull()
     expect(screen.queryByText('settings.restoreClipboardAfterPaste')).toBeNull()
     expect(screen.queryByText('settings.maxRecordingDuration')).toBeNull()
     expect(screen.queryByText('settings.historyPrivacy')).toBeNull()
     expect(screen.queryByRole('button', { name: 'settings.advancedGeneral' })).toBeNull()
-    expect(screen.getAllByText('settings.askHotkey')).toHaveLength(1)
+    expect(screen.getAllByText('settings.editShortcut')).toHaveLength(1)
     expect(screen.getByText('settings.saveHistory')).toBeDefined()
     expect(screen.getByText('settings.launchAtStartup')).toBeDefined()
     expect(screen.queryByText('settings.diagnostics')).toBeNull()
@@ -427,16 +426,6 @@ describe('Settings tab 切换', () => {
     expect(screen.queryByText('settings.waylandHotkeyLimited')).toBeNull()
   })
 
-  it('General pane starts Ask recording from a lightweight Try Ask entry', async () => {
-    renderSettings()
-
-    fireEvent.click(screen.getByLabelText('settings.tryAsk'))
-
-    await waitFor(() => {
-      expect(startAskFlow).toHaveBeenCalledTimes(1)
-    })
-  })
-
   it('General pane leaves macOS Accessibility to the global permission banner', () => {
     const originalPlatform = window.navigator.platform
     Object.defineProperty(window.navigator, 'platform', {
@@ -465,7 +454,7 @@ describe('Settings tab 切换', () => {
   it('edits startup and history preferences directly', () => {
     renderSettings()
 
-    expect(screen.getAllByText('settings.askHotkey')).toHaveLength(1)
+    expect(screen.getAllByText('settings.editShortcut')).toHaveLength(1)
     expect(screen.getByText('settings.launchAtStartup')).toBeDefined()
     expect(screen.getByText('settings.saveHistory')).toBeDefined()
     expect(screen.getByText('settings.startMinimized')).toBeDefined()
@@ -744,7 +733,7 @@ describe('Settings tab 切换', () => {
 
     clickSidebarItem('settings.general')
     expect(screen.getByText('settings.hotkey')).toBeDefined()
-    expect(screen.getByLabelText('settings.tryAsk')).toBeDefined()
+    expect(screen.queryByLabelText('settings.tryAsk')).toBeNull()
 
     clickSidebarItem('settings.scenes')
 

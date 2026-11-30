@@ -52,7 +52,7 @@ describe('LocalModelsPane', () => {
       .updateConfig({ stt_provider: 'apple-speech', local_models: { ...DEFAULT_LOCAL_MODELS } })
     render(<LocalModelsPane />)
     expect(screen.getByText('speech download')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('radio', { name: 'Writing and questions' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Writing and selection editing' }))
     expect(screen.getByText('writing download')).toBeInTheDocument()
   })
   it('scans the configured directory, prefers Qwen 1.7B, and requires saving before loading', async () => {
@@ -116,7 +116,7 @@ describe('LocalModelsPane', () => {
     vi.mocked(loadLocalModels).mockResolvedValue(unloaded)
     render(<LocalModelsPane />)
     expect(screen.getByRole('button', { name: 'Load models' })).toBeDisabled()
-    fireEvent.click(screen.getByRole('radio', { name: 'Writing and questions' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Writing and selection editing' }))
     fireEvent.click(screen.getByRole('button', { name: 'Load models' }))
     await waitFor(() => expect(loadLocalModels).toHaveBeenCalledWith('writing'))
   })

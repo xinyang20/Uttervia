@@ -279,7 +279,13 @@ pub fn find_term_hints(
     chosen
         .into_iter()
         .map(|((start, end), mut hits)| {
-            hits.sort_by_key(|hit| (hit.rank, Reverse(hit.entry.id)));
+            hits.sort_by_key(|hit| {
+                (
+                    hit.rank,
+                    Reverse(hit.entry.usage_weight),
+                    Reverse(hit.entry.id),
+                )
+            });
             let mut seen = HashSet::new();
             TermHint {
                 source: text[start..end].to_string(),
@@ -296,7 +302,14 @@ pub fn find_term_hints(
 
 pub fn relevant_public_words(text: &str, public: &PublicTerms, limit: usize) -> Vec<String> {
     let mut hits = matches(text, &public.entries, true, Some(&public.keys));
-    hits.sort_by_key(|hit| (hit.start, hit.rank, Reverse(hit.entry.id)));
+    hits.sort_by_key(|hit| {
+        (
+            hit.start,
+            hit.rank,
+            Reverse(hit.entry.usage_weight),
+            Reverse(hit.entry.id),
+        )
+    });
     let mut seen = HashSet::new();
     hits.into_iter()
         .filter(|hit| seen.insert(hit.entry.word.clone()))
@@ -305,13 +318,33 @@ pub fn relevant_public_words(text: &str, public: &PublicTerms, limit: usize) -> 
         .collect()
 }
 
+pub(crate) fn contains_term(text: &str, word: &str) -> bool {
+    if word.is_empty() {
+        return false;
+    }
+    text.match_indices(word)
+        .any(|(i, _)| term_boundaries_match(text, word, i))
+}
+
+pub(crate) fn term_boundaries_match(text: &str, word: &str, i: usize) -> bool {
+    let ascii_word = |c: char| c.is_ascii_alphanumeric() || c == '_';
+    !(word.starts_with(ascii_word) && text[..i].ends_with(ascii_word)
+        || word.ends_with(ascii_word) && text[i + word.len()..].starts_with(ascii_word))
+}
+
 pub fn relevant_words(text: &str, entries: &[DictionaryEntry], limit: usize) -> Vec<String> {
     let matched: HashSet<_> = matches(text, entries, false, None)
         .into_iter()
         .map(|hit| hit.entry.id)
         .collect();
     let mut entries: Vec<_> = entries.iter().collect();
-    entries.sort_by_key(|entry| (!matched.contains(&entry.id), Reverse(entry.id)));
+    entries.sort_by_key(|entry| {
+        (
+            !matched.contains(&entry.id),
+            Reverse(entry.usage_weight),
+            Reverse(entry.id),
+        )
+    });
     entries
         .into_iter()
         .take(limit)
@@ -325,6 +358,7 @@ mod tests {
 
     fn entry(id: i64, word: &str, pronunciation: Option<&str>) -> DictionaryEntry {
         DictionaryEntry {
+            usage_weight: 0,
             id,
             word: word.to_string(),
             pronunciation: pronunciation.map(str::to_string),

@@ -61,12 +61,18 @@ fn observe_window<R: Runtime>(window: &tauri::WebviewWindow<R>, state: &MainWind
 
 pub fn restore_and_track<R: Runtime>(window: &tauri::WebviewWindow<R>) {
     let handle = window.app_handle();
-    let saved = handle.store("settings.json").ok().and_then(|store| {
-        store
-            .get("window_state")
-            .and_then(|value| serde_json::from_value::<WindowState>(value).ok())
-            .filter(WindowState::valid)
-    });
+    let saved = handle
+        .path()
+        .app_data_dir()
+        .ok()
+        .and_then(|dir| crate::storage::read_settings_config(&dir.join("settings.json")).ok())
+        .and_then(|_| handle.store("settings.json").ok())
+        .and_then(|store| {
+            store
+                .get("window_state")
+                .and_then(|value| serde_json::from_value::<WindowState>(value).ok())
+                .filter(WindowState::valid)
+        });
     if let Some(saved) = &saved {
         let _ = window.set_position(tauri::PhysicalPosition::new(saved.x, saved.y));
         let _ = window.set_size(tauri::PhysicalSize::new(saved.width, saved.height));
@@ -110,6 +116,7 @@ pub fn save_main_window_state<R: Runtime>(handle: &tauri::AppHandle<R>) {
         return;
     };
     let result = (|| -> anyhow::Result<()> {
+        crate::storage::read_settings_config(&handle.path().app_data_dir()?.join("settings.json"))?;
         let store = handle.store("settings.json")?;
         store.set("window_state", serde_json::to_value(current)?);
         store.save()?;

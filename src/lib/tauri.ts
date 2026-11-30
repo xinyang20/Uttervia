@@ -431,86 +431,10 @@ export async function resumeHotkey(): Promise<void> {
   return invoke('resume_hotkey')
 }
 
-// Ask Anything
-export async function askAnything(question: string): Promise<string> {
-  return invoke('ask_anything', { question: question.trim() })
-}
+export type OutputPreview = { kind: 'text' | 'error'; text: string }
 
-export async function showAskWindow(): Promise<void> {
-  return invoke('show_ask_window')
-}
-
-export async function startAskFlow(): Promise<void> {
-  return invoke('start_ask_flow')
-}
-
-export type VoiceIntentKind =
-  | 'dictate_insert'
-  | 'draft_insert'
-  | 'rewrite_selection'
-  | 'translate_insert'
-  | 'translate_selection'
-  | 'ask_selection'
-  | 'open_question'
-  | 'search'
-
-export type VoiceOutputPlacement =
-  | 'insert_at_cursor'
-  | 'replace_selection'
-  | 'popup_answer'
-  | 'open_url'
-
-export type VoiceExecutionFallbackReason =
-  | 'feature_disabled'
-  | 'empty_output'
-  | 'target_changed'
-  | 'selection_lost'
-  | 'focus_restore_failed'
-  | 'output_failed'
-
-export type AskResultOutput = 'popupAnswer' | 'openedSearch' | 'insertedText' | 'copiedFallback'
-
-export interface AskDictationResult {
-  question: string
-  answer: string
-  intent: VoiceIntentKind
-  output: AskResultOutput
-  usedSelectedText: boolean
-  selectedTextTruncated: boolean
-  searchProvider: string | null
-  requestedPlacement: VoiceOutputPlacement
-  actualPlacement: VoiceOutputPlacement | null
-  fallbackReason: VoiceExecutionFallbackReason | null
-}
-
-export interface AskDictationStartResult {
-  usedSelectedText: boolean
-  selectedTextTruncated: boolean
-}
-
-export type PendingAskMessage =
-  | { kind: 'result'; payload: AskDictationResult }
-  | { kind: 'recordingStarted'; payload: AskDictationStartResult }
-  | { kind: 'error'; payload: string }
-
-export async function startAskDictation(): Promise<AskDictationStartResult> {
-  return invoke('start_ask_dictation')
-}
-
-export async function stopAskDictation(): Promise<AskDictationResult> {
-  return invoke('stop_ask_dictation')
-}
-
-export async function stopAskFlow(): Promise<void> {
-  return invoke('stop_ask_flow')
-}
-
-export async function abortAskDictation(): Promise<void> {
-  return invoke('abort_ask_dictation')
-}
-
-export async function takePendingAskMessage(): Promise<PendingAskMessage | null> {
-  return invoke('take_pending_ask_message')
+export function takeOutputPreview(): Promise<OutputPreview | null> {
+  return invoke('take_output_preview')
 }
 
 // History
@@ -704,14 +628,10 @@ export async function waitForAccessibilityPermission({
 
 // Onboarding persistence via tauri-plugin-store
 export async function loadOnboardingCompleted(): Promise<boolean> {
-  try {
-    const { load } = await import('@tauri-apps/plugin-store')
-    const store = await load('settings.json')
-    const val = await store.get<boolean>('onboarding_completed')
-    return val === true
-  } catch {
-    return false
-  }
+  const { load } = await import('@tauri-apps/plugin-store')
+  const store = await load('settings.json')
+  const val = await store.get<boolean>('onboarding_completed')
+  return val === true
 }
 
 export async function saveOnboardingCompleted(): Promise<void> {

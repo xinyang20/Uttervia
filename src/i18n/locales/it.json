@@ -4,9 +4,9 @@
     "tagline": "Input vocale AI"
   },
   "writingSetup": {
-    "hint": "Al primo utilizzo della revisione locale o delle domande locali, Uttervia scarica i componenti mancanti (circa 150 MB) e il modello di testo (4,37 GB). Poi puoi usare entrambe le funzioni offline.",
-    "preparing": "Preparazione della revisione locale e delle domande…",
-    "ready": "Revisione e domande disponibili offline.",
+    "hint": "Al primo utilizzo della revisione locale, Uttervia scarica i componenti mancanti (circa 150 MB) e il modello di testo (4,37 GB). Poi puoi usare entrambe le funzioni offline.",
+    "preparing": "Preparazione della revisione locale…",
+    "ready": "Revisione disponibili offline.",
     "failed": "Impossibile completare la preparazione.",
     "retry": "Riprova"
   },
@@ -18,7 +18,6 @@
   "nav": {
     "statistics": "Statistiche di inserimento",
     "home": "Home",
-    "ask": "Chiedi",
     "settings": "Impostazioni",
     "history": "Cronologia",
     "account": "Account",
@@ -27,43 +26,18 @@
     "mainNavigation": "Navigazione principale",
     "personalization": "Personal style"
   },
-  "ask": {
-    "title": "Chiedi",
-    "voiceQuestion": "Domanda vocale",
-    "voiceQuestionDesc": "Pronuncia la domanda. Ferma la registrazione per ricevere la risposta.",
-    "ready": "Pronto per chiedere",
-    "listening": "In ascolto",
-    "thinking": "Sto pensando",
-    "transcriptLabel": "Trascrizione della domanda",
-    "answerLabel": "Risposta",
-    "errorLabel": "Errore",
-    "manualFallback": "Scrivi invece",
-    "placeholder": "Scrivi una domanda o usa la capsula sopra.",
-    "recordQuestion": "Registra domanda",
-    "stopAndAsk": "Ferma e chiedi",
-    "copyAnswer": "Copia risposta",
-    "copied": "Copiato",
-    "questionLabel": "Domanda",
-    "usingSelectedText": "Uso del testo selezionato",
-    "usingSelectedTextTruncated": "Uso del testo selezionato troncato",
-    "targetChanged": "Destinazione cambiata; risultato copiato",
-    "copiedInstead": "Copiato invece di inserito",
-    "routeDisabled": "Questa funzione è disattivata",
-    "searchOpened": "Ricerca {{provider}} aperta",
-    "send": "Chiedi"
-  },
   "errors": {
     "stt_timeout": "Il riconoscimento vocale è scaduto. Riprova.",
     "stt_invalid_key": "L'accesso vocale cloud non è riuscito. Accedi di nuovo o controlla la tua chiave API.",
     "stt_failed": "Il riconoscimento vocale non è riuscito. {{details}}",
-    "stt_quota_exceeded": "La quota di riconoscimento vocale cloud è esaurita. Passa a Pro o usa la modalità BYOK.",
+    "stt_quota_exceeded": "La quota di riconoscimento vocale cloud è esaurita. Scegli un modello locale o un altro fornitore nelle impostazioni.",
     "stt_no_speech_detected": "Nessun parlato rilevato. Riprova.",
     "output_fallback_clipboard": "L'output del testo non è riuscito. Il risultato è stato copiato negli appunti. {{details}}",
     "output_wayland_unsupported": "La digitazione diretta non è disponibile in questa sessione Wayland. Il risultato è stato copiato negli appunti.",
     "accessibility_required": "Manca l'autorizzazione di accessibilità. Il risultato è stato copiato negli appunti.",
     "output_streaming_partial": "L'inserimento in streaming si è interrotto in anticipo. Il testo inserito è stato mantenuto. {{details}}",
     "llm_failed": "La rifinitura con IA non è riuscita. È stato generato il testo originale. {{details}}",
-    "llm_quota_exceeded": "La quota IA cloud è esaurita. Passa a Pro o usa la modalità BYOK.",
+    "llm_quota_exceeded": "La quota IA cloud è esaurita. Scegli un modello locale o un altro fornitore nelle impostazioni.",
     "output_wayland_clipboard_copy_only": "Copiato negli appunti. Incolla manualmente su Wayland."
   },
   "cloudRecovery": {
@@ -200,8 +174,6 @@
       "rightClickMenu": "Menu tasto destro",
       "rightClickMenuSub": "Clicca con il tasto destro sulla capsula per più opzioni",
       "restoreCapsuleSub": "Usa il tray o le Impostazioni per mantenere la capsula visibile quando è inattiva.",
-      "askAnything": "Ask Anything",
-      "askAnythingSub": "Usa il tasto rapido Ask per registrare una domanda; ferma per ricevere una risposta.",
       "accessibilityRequired": "L'autorizzazione di accessibilità è necessaria per l'output da tastiera",
       "grantPermission": "Concedi autorizzazione",
       "grantLater": "Concedi dopo",
@@ -275,7 +247,10 @@
       "audio_failed": "Micro fallito",
       "output_failed": "Output fallito",
       "unknown": "Errore",
-      "output_wayland_clipboard_copy_only": "Copiato"
+      "output_wayland_clipboard_copy_only": "Copiato",
+      "edit_selection_required": "Seleziona prima il testo in un campo",
+      "edit_failed": "Modifica della selezione non completata",
+      "edit_selection_unavailable": "Qui non puoi modificare la selezione"
     },
     "menu": {
       "hideWhenIdle": "Nascondi capsula quando inattiva",
@@ -287,6 +262,13 @@
       "upgrade": "Aggiorna",
       "exit": "Esci"
     },
+    "editSelection": "Modifica selezione",
+    "edited": "Modificato",
+    "rememberedEdit": "Salvato",
+    "rememberWord": "Salva termine",
+    "rememberCase": "Salva esempio",
+    "undoEdit": "Annulla",
+    "closeEdit": "Chiudi",
     "listeningPreview": "Listening… recognized text appears here."
   },
   "settings": {
@@ -299,7 +281,6 @@
     "about": "Informazioni",
     "hotkey": "Tasto rapido",
     "dictationHotkey": "Dettatura",
-    "askHotkey": "Ask Anything",
     "translateHotkey": "Scorciatoia di traduzione",
     "shortcutAdd": "Aggiungi scorciatoia",
     "shortcutRemove": "Rimuovi scorciatoia",
@@ -310,7 +291,6 @@
     "shortcutPrimary": "Principale",
     "shortcutMax": "Fino a tre scorciatoie",
     "shortcutRollback": "Sono state ripristinate le scorciatoie precedenti.",
-    "disableAskHotkey": "Disattiva scorciatoia Ask",
     "pressKeyCombination": "Premi una combinazione di tasti...",
     "clickToConfirm": "Clicca di nuovo per confermare, o premi un'altra combinazione",
     "holdToTalk": "Tieni premuto per parlare",
@@ -341,9 +321,6 @@
     "provider": "Provider",
     "cloudSttPro": "STT Cloud (Pro)",
     "cloudLlmPro": "LLM Cloud (Pro)",
-    "askAnything": "Ask Anything",
-    "askAnythingDesc": "Domanda vocale, risposta singola. Nessuna cronologia chat.",
-    "tryAsk": "Prova Ask",
     "sttSignInHint": "Accedi e abbonati a Pro per usare parole cloud/mese ufficiali.",
     "sttUpgradeHint": "Aggiorna a Pro per parole cloud/mese in 99 lingue. Nessuna chiave API necessaria.",
     "sttProActive": "Pro attivo — STT in millisecondi, 99 lingue. Nessuna chiave API necessaria.",
@@ -402,8 +379,9 @@
     "polishStyleProfessional": "Professionale",
     "translationMode": "Modalità traduzione",
     "translationModeDesc": "Traduce ogni registrazione nella lingua di destinazione.",
-    "selectedTextContext": "Contesto del testo selezionato",
-    "selectedTextContextDesc": "Se abilitato, il testo selezionato nell'app in primo piano verrà catturato tramite Ctrl+C simulato e inviato all'LLM come contesto.",
+    "spokenEditDesc": "Seleziona il testo e descrivi la modifica. Le riscritture libere usano il modello locale. Dopo la modifica puoi salvare termini ed esempi.",
+    "selectedTextContext": "Traduci selezione",
+    "selectedTextContextDesc": "Consenti alla scorciatoia di traduzione di leggere la selezione.",
     "targetLanguage": "Traduci in",
     "manageTranslationTargets": "Gestisci lingue",
     "translationTarget": "Lingua di destinazione",
@@ -412,7 +390,7 @@
     "removeTranslationTarget": "Rimuovi lingua di destinazione",
     "moveTranslationTargetUp": "Sposta la lingua di destinazione in alto",
     "moveTranslationTargetDown": "Sposta la lingua di destinazione in basso",
-    "aboutDescription": "Detta in cinese o in inglese nelle app che già usi. Uttervia può trascrivere e rifinire il testo sul tuo dispositivo.",
+    "aboutDescription": "Uttervia è un'app gratuita e open source per la dettatura in cinese e inglese. Detta nelle app che già usi e rifinisci il testo sul tuo dispositivo.",
     "thirdPartyNotices": "Note di terze parti",
     "license": "Licenza",
     "github": "GitHub",
@@ -433,7 +411,7 @@
     "llmModelPlaceholder": "es: gpt-4o-mini",
     "waylandHotkeyLimited": "Le scorciatoie globali sono limitate su Wayland. Usa l’area di notifica o il pulsante dell’app se questa scorciatoia non risponde.",
     "hotkeyRegistrationFailed": "Impossibile registrare la scorciatoia in questa sessione.",
-    "hotkeyConflict": "Le scorciatoie di dettatura e Ask non possono essere uguali.",
+    "hotkeyConflict": "Le scorciatoie di dettatura e Modifica selezione non possono essere uguali.",
     "hotkeyInvalid": "Una scorciatoia non è valida. Registra una nuova combinazione di tasti.",
     "waylandClipboardCopyOnly": "Su Wayland, la modalità appunti copia solo il testo. Incolla manualmente per evitare richieste di autorizzazione del sistema.",
     "diagnostics": "Diagnostics",
@@ -486,14 +464,15 @@
     "mappingResetConfirm": "Eliminare tutte le associazioni delle app salvate solo su questo dispositivo?",
     "mappingResetConfirmAction": "Reimposta associazioni",
     "mappingNoMappings": "Nessuna associazione personalizzata delle app",
-    "dictationMode": "Modalita dettatura",
+    "dictationMode": "Modalità di registrazione",
     "chooseOwnProvider": "Choose your own provider. Uttervia does not offer a managed subscription service.",
     "appleSpeechDescription": "Apple Speech processing depends on language and system support. It may use Apple online services when on-device recognition is unavailable.",
     "appleSpeechLanguageHint": "Apple Speech uses the selected recognition language instead of automatic language detection. Chinese is the default for Chinese-led speech with English terms. Select English for English-led speech.",
     "appleSpeechLiveHint": "With AI cleanup off, supported text fields update as you speak. Other fields use a live preview and receive the final text when you stop. AI cleanup and translation insert the completed result after processing.",
     "localModels": "Local models",
     "localModelProviderHint": "Uses local models managed by Uttervia without an external API key. Select and load weights in Local models.",
-    "openLocalModels": "Open local model settings"
+    "openLocalModels": "Open local model settings",
+    "editShortcut": "Modifica selezione"
   },
   "contextFamilies": {
     "email": "Email",
@@ -674,6 +653,7 @@
     "failedToCreateCorrection": "Impossibile creare la correzione",
     "needsBrowserAccess": "serve accesso al browser",
     "providers": {
+      "system": "Apple Speech (sistema)",
       "managed_cloud": "Cloud",
       "byok": "BYOK",
       "local": "Locale"
@@ -924,7 +904,7 @@
     "loadError": "Could not list microphones. Refresh to try again.",
     "missing": "The fixed microphone is disconnected. Reconnect it or choose another microphone; recording will not switch to a different device.",
     "empty": "No microphone is currently available.",
-    "scope": "Applies only to dictation, translation and voice questions in Uttervia. Save changes to apply them to the next recording.",
+    "scope": "Applies only to dictation, translation and selection editing in Uttervia. Save changes to apply them to the next recording.",
     "output": "Microphone and speakers are independent. This setting does not change the system's input, output, volume or other apps' device choices.",
     "bluetooth": "For Bluetooth playback, use the Mac's built-in or a USB microphone to avoid activating the headset's call mode. Using a Bluetooth microphone can still reduce playback quality."
   },
@@ -950,5 +930,8 @@
     "addTerm": "Add {{word}} to personal dictionary",
     "addPersonal": "Add to personal dictionary",
     "added": "Added {{word}} to your personal dictionary."
+  },
+  "preview": {
+    "copy": "Copia risultato"
   }
 }

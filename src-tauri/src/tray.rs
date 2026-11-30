@@ -159,9 +159,12 @@ fn get_tray_labels(lang: &str) -> TrayLabels {
 }
 
 fn app_config_value(app: &tauri::AppHandle) -> Option<serde_json::Value> {
-    app.store("settings.json")
-        .ok()
-        .and_then(|store| store.get("app_config"))
+    if let Some(store) = app.get_store("settings.json") {
+        return store.get("app_config");
+    }
+    crate::storage::read_settings_config(&app.path().app_data_dir().ok()?.join("settings.json"))
+        .ok()?;
+    app.store("settings.json").ok()?.get("app_config")
 }
 
 fn tray_language(app: &tauri::AppHandle) -> String {

@@ -162,7 +162,7 @@ export function LocalModelsPane() {
             checked={writing}
             onChange={() => setDownloadKind('writing')}
           />
-          {text('文字整理与提问', 'Writing and questions')}
+          {text('文字整理与选区修改', 'Writing and selection editing')}
         </label>
       </fieldset>
       <ModelDownload writing={writing} onBusy={setDownloading} />

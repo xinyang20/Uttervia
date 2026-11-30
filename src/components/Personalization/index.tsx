@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { listen } from '@tauri-apps/api/event'
 import { Trash2 } from 'lucide-react'
 import {
   clearPersonalizationSamples,
@@ -39,6 +40,15 @@ export function PersonalizationPage() {
 
   useEffect(() => {
     void load()
+    const subscription = listen<PersonalizationState['samples']>(
+      'personalization:samples',
+      ({ payload }) => {
+        setState((current) => current && { ...current, samples: payload })
+      },
+    ).catch(() => null)
+    return () => {
+      void subscription.then((unlisten) => unlisten?.())
+    }
   }, [load])
 
   const save = async () => {

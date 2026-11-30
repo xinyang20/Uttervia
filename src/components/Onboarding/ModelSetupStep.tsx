@@ -185,8 +185,8 @@ export function ModelSetupStep({
       )}
       <p className="text-text-secondary">
         {text(
-          '日常听写只需语音模型。首次启用本地文字整理或使用本地提问时，Uttervia 会自动下载所需组件和文字模型，之后可离线使用。',
-          'Dictation only needs the speech model. When you first enable local cleanup or ask a local question, Uttervia downloads the components and writing model for offline use.',
+          '日常听写只需语音模型。首次启用本地文字整理或使用自由改写时，Uttervia 会自动下载所需组件和文字模型，之后可离线使用。',
+          'Dictation only needs the speech model. When you first enable local cleanup or rewrite a selection, Uttervia downloads the components and writing model for offline use.',
         )}
       </p>
     </div>

@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { useAppStore } from '../../stores/appStore'
 import { useRecording } from '../../hooks/useRecording'
 import { useCapsuleResize } from '../../hooks/useCapsuleResize'
-import { stopAskFlow } from '../../lib/tauri'
+import { EditFeedback } from './EditFeedback'
 import { CapsuleIdle } from './CapsuleIdle'
 import { CapsulePreparing } from './CapsulePreparing'
 import { CapsuleRecording } from './CapsuleRecording'
@@ -12,8 +12,6 @@ import { CapsulePolishing } from './CapsulePolishing'
 import { CapsuleComplete } from './CapsuleComplete'
 import { CapsuleError } from './CapsuleError'
 import { CapsuleContextMenu } from './CapsuleContextMenu'
-import { CapsuleAskRecording } from './CapsuleAskRecording'
-import { CapsuleAskThinking } from './CapsuleAskThinking'
 import { TranslateTargetMenu } from './TranslateTargetChip'
 
 const DRAG_THRESHOLD = 5
@@ -27,13 +25,12 @@ function getCapsuleShellSize(capsuleState: string) {
   switch (capsuleState) {
     case 'idle':
       return { width: 36, height: 36 }
+    case 'edited':
+      return { width: 340, height: 64 }
     case 'preparing':
       return { width: 180, height: 36 }
     case 'outputting':
       return { width: 144, height: 36 }
-    case 'ask_recording':
-    case 'ask_thinking':
-      return { width: 168, height: 36 }
     case 'recording':
       return { width: 340, height: 88 }
     case 'transcribing':
@@ -61,8 +58,12 @@ export function Capsule() {
 
   useCapsuleResize()
 
+  const notice = useAppStore((s) => s.editNotice)
   const hasError = pipelineError !== null
-  const capsuleState = getCapsuleState(pipelineState, hasError)
+  const capsuleState = getCapsuleState(
+    pipelineState === 'idle' && notice ? 'edited' : pipelineState,
+    hasError,
+  )
   const capsuleShellSize = getCapsuleShellSize(capsuleState)
 
   const handlePointerDown = useCallback((e: React.PointerEvent) => {
@@ -98,15 +99,11 @@ export function Capsule() {
       }
       dragStart.current = null
 
-      if (pipelineState === 'ask_recording') {
-        void stopAskFlow().catch((error) => {
-          console.error('Failed to stop Ask flow:', error)
-        })
-      } else if (isRecording) {
+      if (isRecording) {
         stopRecording()
       }
     },
-    [isRecording, pipelineState, stopRecording],
+    [isRecording, stopRecording],
   )
 
   const handleContextMenu = (e: React.MouseEvent) => {
@@ -162,14 +159,15 @@ export function Capsule() {
             exit={{ opacity: 0, filter: 'blur(2px)' }}
             transition={{ duration: 0.12, ease: [0.2, 0, 0, 1] }}
           >
+            {capsuleState === 'edited' && notice && (
+              <EditFeedback key={notice.id} notice={notice} />
+            )}
             {capsuleState === 'idle' && <CapsuleIdle />}
             {capsuleState === 'preparing' && <CapsulePreparing />}
             {capsuleState === 'recording' && <CapsuleRecording />}
             {capsuleState === 'transcribing' && <CapsuleProcessing />}
             {capsuleState === 'polishing' && <CapsulePolishing />}
             {capsuleState === 'outputting' && <CapsuleComplete />}
-            {capsuleState === 'ask_recording' && <CapsuleAskRecording />}
-            {capsuleState === 'ask_thinking' && <CapsuleAskThinking />}
             {capsuleState === 'error' && <CapsuleError />}
           </motion.div>
         </AnimatePresence>

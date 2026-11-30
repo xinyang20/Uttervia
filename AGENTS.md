@@ -1,13 +1,16 @@
 # Uttervia 开发约定
 
 - 用户沟通默认简体中文；代码沿用现有 TypeScript/Rust 风格。
-- 版本固定 `0.0.1`，除非用户明确要求，不自动升级版本、不提交或推送 Git。
+- 当前版本为 `0.0.1`。只有用户明确要求迭代版本时才更新版本号，并同步前端、Tauri 和 Cargo 的版本。除非用户明确要求，不提交或推送 Git。
+- `Release V<主版本>.<次版本>.<修订号>` 是正式发布专用的提交标题。普通开发提交不得使用。仅在用户明确要求发布时，以已确认的版本填写标题（例如 `Release V0.0.1`），正文写给下载用户，说明本版变更。发布请求本身不授权递增版本号。
+- 发布提交推送到 `main` 后，GitHub Actions 为该提交构建 Apple Silicon 安装包。Release 名称使用提交标题，说明使用完整提交消息，附件固定为 `Uttervia.dmg`，供官网的 `releases/latest/download/Uttervia.dmg` 链接使用。
 - Node 使用 pnpm；使用 `pnpm run`、`pnpm exec`，保留 `pnpm-lock.yaml`，不用 npm/npx。
 - Python 只使用 uv 高层命令，不直接调用 python/pip，不操作系统 Python 环境。开发测试使用 `runtime/` 已有的独立 uv 环境。Mac 包仅附文字处理脚本和固定版本清单，首次启用本地文字功能时由应用自动安装专用环境，此后通过 `uv run --locked --offline` 启动。普通听写应独立工作。
 - `reference/` 保持只读。`work/` 用于本地工具链和中间文件。这两个目录不提交。
-- 应用按独立商业产品开发。分发时保留 LICENSE、THIRD_PARTY_NOTICES.md 和各组件适用许可。
+- Uttervia 是免费开源的中英文语音输入软件，以 Typeless 等工具的听写和编辑体验为对标目标。应用功能免费提供，不设置付费订阅或增值功能。用户可自行接入第三方服务，费用由服务商收取。
+- 项目源码采用 GNU GPL 第 3 版（GPL-3.0-only）。分发时保留 LICENSE、THIRD_PARTY_NOTICES.md 和各组件适用许可。
 - 先满足中英文日常语音写作和个人风格需求；不为罕见、低影响情况增加复杂架构。
 - 个性化仅从用户明确保存的修改学习，数据本地保存；启用云端润色时明确说明相关样例会发送至所选服务商。
 - 交付需要核验前端检查、Rust检查、版本一致性和可启动的Mac包；区分自动验证与尚未实测的语音识别质量。
 - UI 使用青绿色主色、低对比表面、圆角控件和左对齐表单。常用选项直接显示，次要设置使用带文字的按钮和尾部线形折角，长篇明细按需打开。折叠入口不使用实心三角。
-- 开发试用 `.app` 保留在本项目 `outputs/`，不复制到 Applications。
+- Mac 开发试用包固定为 `outputs/Uttervia.app`。使用 `pnpm run desktop:build` 打包，新包通过签名和压缩包校验后自动覆盖同名旧包。构建完成后，项目内只保留这一份 Uttervia 应用，不在构建目录保留副本，也不复制到 Applications。

@@ -1,5 +1,4 @@
 pub mod app_mappings;
-pub mod ask;
 pub mod backup;
 pub mod config;
 pub mod credentials;
@@ -9,6 +8,7 @@ pub mod history;
 pub mod llm;
 pub mod local_models;
 pub mod misc;
+pub mod output_preview;
 pub mod personalization;
 pub mod stt;
 pub mod term_packs;

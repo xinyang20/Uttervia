@@ -7,6 +7,7 @@ import { useAuthStore } from '../stores/authStore'
 import { usePipelineFailureStore } from '../stores/pipelineFailureStore'
 import type {
   AppConfig,
+  EditNotice,
   HistoryEntry,
   ContextProfileSummary,
   InsertResult,
@@ -14,6 +15,7 @@ import type {
   RecordingDeadlineSnapshot,
   VoiceMode,
 } from '../stores/appStore'
+import { getDictionary } from '../lib/tauri'
 import { toast } from '../components/toast-service'
 import {
   capsuleErrorKeyFromPayload,
@@ -92,13 +94,31 @@ export function useTauriEvents(withHistory = true) {
         })
     }
 
+    if (withHistory) {
+      addListener('dictionary:changed', () => {
+        void getDictionary()
+          .then((entries) => {
+            if (!cancelled) useAppStore.getState().setDictionary(entries)
+          })
+          .catch(console.error)
+      })
+    } else {
+      addListener<EditNotice>('edit:completed', (editNotice) =>
+        useAppStore.setState({ editNotice }),
+      )
+      addListener<boolean>('edit:selection', (editingSelection) =>
+        useAppStore.setState({ editingSelection }),
+      )
+    }
     addListener<number>('audio:volume', setAudioVolume)
     addListener<string>('stt:partial', setPartialTranscript)
     addListener<string>('stt:final', setFinalTranscript)
     addListener<string>('llm:chunk', appendPolishedChunk)
     addListener<PipelineState>('pipeline:state', (state) => {
       setPipelineState(state)
-      if (state === 'preparing' || state === 'recording' || state === 'ask_recording') {
+      if (state === 'preparing') useAppStore.setState({ editNotice: null, editingSelection: false })
+      if (state === 'idle') useAppStore.setState({ editingSelection: false })
+      if (state === 'preparing' || state === 'recording') {
         setLastInsertResult(null)
         const config = useAppStore.getState().config
         managedRunActive =
@@ -108,7 +128,7 @@ export function useTauriEvents(withHistory = true) {
       if (state === 'preparing' || state === 'idle') {
         setRecordingDeadline(null)
       }
-      if (state === 'preparing' || state === 'recording' || state === 'ask_recording') {
+      if (state === 'preparing' || state === 'recording') {
         // Clear any previous error when starting a new pipeline run
         setPipelineError(null)
         useCloudServiceStore.getState().clearIncident()

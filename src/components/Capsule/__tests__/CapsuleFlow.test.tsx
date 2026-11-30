@@ -3,8 +3,13 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { invoke } from '@tauri-apps/api/core'
 import { useAppStore } from '../../../stores/appStore'
-import { setActiveTranslationTarget, stopAskFlow } from '../../../lib/tauri'
+import { setActiveTranslationTarget } from '../../../lib/tauri'
 import { Capsule } from '../index'
+
+const { startDragging } = vi.hoisted(() => ({
+  startDragging: vi.fn().mockResolvedValue(undefined),
+}))
+vi.mock('@tauri-apps/api/window', () => ({ getCurrentWindow: () => ({ startDragging }) }))
 
 vi.mock('framer-motion', () => ({
   AnimatePresence: ({ children }: { children: React.ReactNode }) => <>{children}</>,
@@ -112,30 +117,38 @@ describe('Capsule flow states', () => {
     expect(invoke).not.toHaveBeenCalledWith('start_recording')
   })
 
-  it('renders Ask recording in the capsule and stops Ask when clicked', () => {
-    useAppStore.setState({ pipelineState: 'ask_recording' })
-
+  it('labels a dedicated edit recording', () => {
+    useAppStore.setState({ pipelineState: 'recording', editingSelection: true })
     render(<Capsule />)
-
-    expect(screen.getByText('ask.title')).toBeInTheDocument()
-    expect(screen.getByText('ask.title')).toHaveClass('whitespace-nowrap')
-    expect(screen.getByText('00:00')).toBeInTheDocument()
-
-    const pointerUp = new Event('pointerup', { bubbles: true })
-    Object.defineProperty(pointerUp, 'button', { value: 0 })
-    fireEvent(screen.getByText('ask.title'), pointerUp)
-
-    expect(stopAskFlow).toHaveBeenCalledTimes(1)
+    expect(screen.getByText('capsule.editSelection')).toBeInTheDocument()
   })
 
-  it('renders Ask thinking in the capsule', () => {
-    useAppStore.setState({ pipelineState: 'ask_thinking' })
-
+  it('only drags the edit notice from its background or text', async () => {
+    const notice = { id: 'edited', word: '王立', remembered: false }
+    useAppStore.setState({ editNotice: notice })
     render(<Capsule />)
+    const status = screen.getByRole('status')
+    const button = screen.getByRole('button', { name: 'capsule.rememberWord' })
+    function pointer(target: Element, type: string, clientX: number) {
+      fireEvent(target, new MouseEvent(type, { bubbles: true, button: 0, clientX }))
+    }
 
-    expect(screen.getByText('ask.title')).toBeInTheDocument()
-    expect(screen.getByText('ask.title')).toHaveClass('whitespace-nowrap')
-    expect(screen.getByText('ask.thinking')).toBeInTheDocument()
+    pointer(status, 'pointerdown', 20)
+    pointer(status, 'pointermove', 22)
+    pointer(status, 'pointerup', 22)
+    fireEvent.click(status)
+    expect(useAppStore.getState().editNotice).toEqual(notice)
+    expect(invoke).not.toHaveBeenCalled()
+    expect(startDragging).not.toHaveBeenCalled()
+
+    pointer(button, 'pointerdown', 20)
+    pointer(status, 'pointermove', 40)
+    pointer(status, 'pointerup', 40)
+    pointer(status, 'pointerdown', 20)
+    pointer(status, 'pointermove', 40)
+    await waitFor(() => expect(startDragging).toHaveBeenCalledTimes(1))
+    pointer(status, 'pointerup', 40)
+    expect(invoke).not.toHaveBeenCalled()
   })
 
   it('shows the language chip only while Translate is recording', () => {

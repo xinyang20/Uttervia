@@ -4,10 +4,10 @@
     "tagline": "AI音声入力"
   },
   "writingSetup": {
-    "hint": "ローカルでの文章整理を初めて有効にするか、初めてローカルで質問すると、Uttervia が不足している実行コンポーネント（約 150 MB）と文章モデル（4.37 GB）をダウンロードします。準備後はどちらもオフラインで使用できます。",
-    "preparing": "ローカルの文章整理と質問を準備中…",
-    "ready": "文章整理と質問をオフラインで使用できます。",
-    "failed": "文章整理と質問の準備を完了できませんでした。",
+    "hint": "ローカルでの文章整理を初めて有効にすると、Uttervia が不足している実行コンポーネント（約 150 MB）と文章モデル（4.37 GB）をダウンロードします。準備後はどちらもオフラインで使用できます。",
+    "preparing": "ローカルの文章整理を準備中…",
+    "ready": "文章整理をオフラインで使用できます。",
+    "failed": "文章整理の準備を完了できませんでした。",
     "retry": "再試行"
   },
   "glass": {
@@ -18,7 +18,6 @@
   "nav": {
     "statistics": "入力統計",
     "home": "ホーム",
-    "ask": "質問",
     "settings": "設定",
     "history": "履歴",
     "account": "アカウント",
@@ -27,43 +26,18 @@
     "mainNavigation": "メインナビゲーション",
     "personalization": "Personal style"
   },
-  "ask": {
-    "title": "質問",
-    "voiceQuestion": "音声で質問",
-    "voiceQuestionDesc": "質問を話してください。停止すると回答します。",
-    "ready": "質問できます",
-    "listening": "聞いています",
-    "thinking": "考えています",
-    "transcriptLabel": "質問の文字起こし",
-    "answerLabel": "回答",
-    "errorLabel": "エラー",
-    "manualFallback": "入力でも可",
-    "placeholder": "質問を入力するか、上のカプセルを使ってください。",
-    "recordQuestion": "質問を録音",
-    "stopAndAsk": "停止して質問",
-    "copyAnswer": "回答をコピー",
-    "copied": "コピーしました",
-    "questionLabel": "質問",
-    "usingSelectedText": "選択テキストを使用中",
-    "usingSelectedTextTruncated": "切り詰めた選択テキストを使用中",
-    "targetChanged": "対象が変わったため結果をコピーしました",
-    "copiedInstead": "挿入せずにコピーしました",
-    "routeDisabled": "この機能は無効です",
-    "searchOpened": "{{provider}} 検索を開きました",
-    "send": "質問"
-  },
   "errors": {
     "stt_timeout": "音声認識がタイムアウトしました。もう一度お試しください。",
     "stt_invalid_key": "クラウド音声アクセスに失敗しました。再度サインインするか、APIキーを確認してください。",
     "stt_failed": "音声認識に失敗しました。{{details}}",
-    "stt_quota_exceeded": "クラウド音声認識の利用枠を超えました。Proにアップグレードするか、BYOKモードに切り替えてください。",
+    "stt_quota_exceeded": "クラウド音声認識の利用枠を超えました。設定でローカルモデルまたは別のサービスを選んでください。",
     "stt_no_speech_detected": "音声が検出されませんでした。もう一度お試しください。",
     "output_fallback_clipboard": "テキスト出力に失敗しました。代わりに結果をクリップボードにコピーしました。{{details}}",
     "output_wayland_unsupported": "現在のWaylandセッションでは直接入力できません。結果をクリップボードにコピーしました。",
     "accessibility_required": "アクセシビリティ権限がありません。結果をクリップボードにコピーしました。",
     "output_streaming_partial": "ストリーミング挿入が途中で停止しました。挿入済みのテキストは保持されました。{{details}}",
     "llm_failed": "AIによる整形に失敗しました。代わりに元のテキストを出力しました。{{details}}",
-    "llm_quota_exceeded": "クラウドAIの利用枠を超えました。Proにアップグレードするか、BYOKモードに切り替えてください。",
+    "llm_quota_exceeded": "クラウドAIの利用枠を超えました。設定でローカルモデルまたは別のサービスを選んでください。",
     "output_wayland_clipboard_copy_only": "クリップボードにコピーしました。Wayland では手動で貼り付けてください。"
   },
   "cloudRecovery": {
@@ -200,8 +174,6 @@
       "rightClickMenu": "右クリックメニュー",
       "rightClickMenuSub": "カプセルを右クリックでその他のオプション",
       "restoreCapsuleSub": "トレイまたは設定から、待機中もカプセルを表示したままにできます。",
-      "askAnything": "Ask Anything",
-      "askAnythingSub": "Askのホットキーで質問を録音し、停止すると1回だけ回答します。",
       "accessibilityRequired": "テキスト出力にはアクセシビリティ権限が必要です",
       "grantPermission": "権限を付与",
       "grantLater": "後で付与",
@@ -275,7 +247,10 @@
       "audio_failed": "マイク失敗",
       "output_failed": "出力失敗",
       "unknown": "エラー",
-      "output_wayland_clipboard_copy_only": "コピーしました"
+      "output_wayland_clipboard_copy_only": "コピーしました",
+      "edit_selection_required": "先に入力欄のテキストを選択してください",
+      "edit_failed": "選択範囲の編集を完了できませんでした",
+      "edit_selection_unavailable": "ここでは選択範囲を編集できません"
     },
     "menu": {
       "hideWhenIdle": "待機中はカプセルを非表示",
@@ -287,6 +262,13 @@
       "upgrade": "アップグレード",
       "exit": "終了"
     },
+    "editSelection": "選択範囲を編集中",
+    "edited": "編集済み",
+    "rememberedEdit": "保存済み",
+    "rememberWord": "単語を保存",
+    "rememberCase": "用例を保存",
+    "undoEdit": "元に戻す",
+    "closeEdit": "閉じる",
     "listeningPreview": "Listening… recognized text appears here."
   },
   "settings": {
@@ -299,7 +281,6 @@
     "about": "バージョン情報",
     "hotkey": "ホットキー",
     "dictationHotkey": "ディクテーション",
-    "askHotkey": "Ask Anything",
     "translateHotkey": "翻訳ショートカット",
     "shortcutAdd": "ショートカットを追加",
     "shortcutRemove": "ショートカットを削除",
@@ -310,7 +291,6 @@
     "shortcutPrimary": "メイン",
     "shortcutMax": "ショートカットは最大3つ",
     "shortcutRollback": "以前のショートカットを復元しました。",
-    "disableAskHotkey": "Askショートカットを無効化",
     "pressKeyCombination": "キーの組み合わせを押してください...",
     "clickToConfirm": "もう一度クリックして確認、または別の組み合わせを押してください",
     "holdToTalk": "長押しで話す",
@@ -341,9 +321,6 @@
     "provider": "プロバイダー",
     "cloudSttPro": "クラウドSTT (Pro)",
     "cloudLlmPro": "クラウドLLM (Pro)",
-    "askAnything": "Ask Anything",
-    "askAnythingDesc": "音声で質問し、1回だけ回答します。チャット履歴は使いません。",
-    "tryAsk": "Ask を試す",
     "sttSignInHint": "サインインしてProに登録すると、公式クラウド words/月を利用できます。",
     "sttUpgradeHint": "Proにアップグレードして、99言語対応のクラウド words/月を利用できます。APIキー不要。",
     "sttProActive": "Pro有効 — ミリ秒STT、99言語対応。APIキー不要。",
@@ -402,8 +379,9 @@
     "polishStyleProfessional": "プロ",
     "translationMode": "翻訳モード",
     "translationModeDesc": "すべての録音を対象言語に翻訳します。",
-    "selectedTextContext": "選択テキストコンテキスト",
-    "selectedTextContextDesc": "有効にすると、前面アプリの選択テキストがCtrl+Cのシミュレーションで取得され、LLMにコンテキストとして送信されます。",
+    "spokenEditDesc": "テキストを選択して変更内容を話します。自由な書き換えにはローカルの文章モデルを使用します。編集後に単語や用例を保存できます。",
+    "selectedTextContext": "選択範囲を翻訳",
+    "selectedTextContextDesc": "翻訳ショートカットで選択中のテキストを読み取ります。",
     "targetLanguage": "翻訳先",
     "manageTranslationTargets": "言語を管理",
     "translationTarget": "翻訳先",
@@ -412,7 +390,7 @@
     "removeTranslationTarget": "翻訳先を削除",
     "moveTranslationTargetUp": "翻訳先を上へ移動",
     "moveTranslationTargetDown": "翻訳先を下へ移動",
-    "aboutDescription": "Uttervia は、普段使うアプリで中国語と英語の音声入力ができるアプリです。文字起こしと文章の整理は端末内でも行えます。",
+    "aboutDescription": "Uttervia は、中国語と英語に対応した無料のオープンソース音声入力アプリです。普段使うアプリに音声で入力でき、文字起こしや文章の整理は端末内でも行えます。",
     "thirdPartyNotices": "第三者に関する表記",
     "license": "ライセンス",
     "github": "GitHub",
@@ -433,7 +411,7 @@
     "llmModelPlaceholder": "例: gpt-4o-mini",
     "waylandHotkeyLimited": "Wayland ではグローバルショートカットが制限されます。反応しない場合はトレイまたはアプリ内のボタンを使ってください。",
     "hotkeyRegistrationFailed": "このセッションではショートカットを登録できませんでした。",
-    "hotkeyConflict": "音声入力と Ask のショートカットは同じにできません。",
+    "hotkeyConflict": "音声入力と 選択範囲を編集 のショートカットは同じにできません。",
     "hotkeyInvalid": "無効なショートカットがあります。新しいキーの組み合わせを記録してください。",
     "waylandClipboardCopyOnly": "Wayland のクリップボードモードではテキストのみコピーします。システムの権限確認を避けるため、手動で貼り付けてください。",
     "diagnostics": "Diagnostics",
@@ -486,14 +464,15 @@
     "mappingResetConfirm": "この端末だけに保存されたアプリの対応設定をすべて削除しますか？",
     "mappingResetConfirmAction": "対応設定をリセット",
     "mappingNoMappings": "カスタムのアプリ対応設定はありません",
-    "dictationMode": "ディクテーションモード",
+    "dictationMode": "録音の開始・停止方法",
     "chooseOwnProvider": "Choose your own provider. Uttervia does not offer a managed subscription service.",
     "appleSpeechDescription": "Apple Speech processing depends on language and system support. It may use Apple online services when on-device recognition is unavailable.",
     "appleSpeechLanguageHint": "Apple Speech uses the selected recognition language instead of automatic language detection. Chinese is the default for Chinese-led speech with English terms. Select English for English-led speech.",
     "appleSpeechLiveHint": "With AI cleanup off, supported text fields update as you speak. Other fields use a live preview and receive the final text when you stop. AI cleanup and translation insert the completed result after processing.",
     "localModels": "Local models",
     "localModelProviderHint": "Uses local models managed by Uttervia without an external API key. Select and load weights in Local models.",
-    "openLocalModels": "Open local model settings"
+    "openLocalModels": "Open local model settings",
+    "editShortcut": "選択範囲を編集"
   },
   "contextFamilies": {
     "email": "メールアドレス",
@@ -674,6 +653,7 @@
     "failedToCreateCorrection": "修正ルールの作成に失敗しました",
     "needsBrowserAccess": "ブラウザアクセスが必要",
     "providers": {
+      "system": "Apple Speech（システム）",
       "managed_cloud": "クラウド",
       "byok": "BYOK",
       "local": "ローカル"
@@ -924,7 +904,7 @@
     "loadError": "Could not list microphones. Refresh to try again.",
     "missing": "The fixed microphone is disconnected. Reconnect it or choose another microphone; recording will not switch to a different device.",
     "empty": "No microphone is currently available.",
-    "scope": "Applies only to dictation, translation and voice questions in Uttervia. Save changes to apply them to the next recording.",
+    "scope": "Applies only to dictation, translation and selection editing in Uttervia. Save changes to apply them to the next recording.",
     "output": "Microphone and speakers are independent. This setting does not change the system's input, output, volume or other apps' device choices.",
     "bluetooth": "For Bluetooth playback, use the Mac's built-in or a USB microphone to avoid activating the headset's call mode. Using a Bluetooth microphone can still reduce playback quality."
   },
@@ -950,5 +930,8 @@
     "addTerm": "Add {{word}} to personal dictionary",
     "addPersonal": "Add to personal dictionary",
     "added": "Added {{word}} to your personal dictionary."
+  },
+  "preview": {
+    "copy": "結果をコピー"
   }
 }

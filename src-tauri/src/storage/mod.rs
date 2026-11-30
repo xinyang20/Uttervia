@@ -1184,6 +1184,20 @@ pub(crate) fn config_with_native_managed_state(
     incoming
 }
 
+pub(crate) fn read_settings_config(path: &std::path::Path) -> Result<Option<AppConfig>> {
+    let bytes = match std::fs::read(path) {
+        Ok(bytes) => bytes,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(e.into()),
+    };
+    let data: serde_json::Map<String, serde_json::Value> = serde_json::from_slice(&bytes)?;
+    data.get("app_config")
+        .cloned()
+        .map(AppConfig::from_stored_value)
+        .transpose()
+        .map_err(Into::into)
+}
+
 impl ConfigManager {
     pub fn new(app_handle: tauri::AppHandle) -> Self {
         Self {
@@ -1197,14 +1211,9 @@ impl ConfigManager {
             return Ok(config);
         }
 
-        let mut config = match self.app_handle.store("settings.json") {
-            Ok(store) => match store.get("app_config") {
-                Some(val) => AppConfig::from_stored_value(val.clone())
-                    .unwrap_or_else(|_| AppConfig::new_install_default()),
-                None => AppConfig::new_install_default(),
-            },
-            Err(_) => AppConfig::new_install_default(),
-        };
+        let path = self.app_handle.path().app_data_dir()?.join("settings.json");
+        let mut config =
+            read_settings_config(&path)?.unwrap_or_else(AppConfig::new_install_default);
 
         self.migrate_legacy_config_secrets_on_load(&mut config);
 
@@ -1222,9 +1231,8 @@ impl ConfigManager {
                 "Migrated legacy config credentials before saving settings"
             );
         }
-        *self.cache.lock().unwrap_or_else(|e| e.into_inner()) = Some(config.clone());
-
         self.persist_config(&config)?;
+        *self.cache.lock().unwrap_or_else(|e| e.into_inner()) = Some(config);
 
         Ok(())
     }
@@ -1271,6 +1279,7 @@ impl ConfigManager {
     }
 
     fn persist_config(&self, config: &AppConfig) -> Result<()> {
+        read_settings_config(&self.app_handle.path().app_data_dir()?.join("settings.json"))?;
         let store = self
             .app_handle
             .store("settings.json")
@@ -1333,6 +1342,7 @@ pub struct HistoryEntry {
 pub enum HistoryProviderKind {
     ManagedCloud,
     Byok,
+    System,
     Local,
 }
 
@@ -1341,6 +1351,7 @@ impl HistoryProviderKind {
         match self {
             Self::ManagedCloud => "managed_cloud",
             Self::Byok => "byok",
+            Self::System => "system",
             Self::Local => "local",
         }
     }
@@ -1349,6 +1360,7 @@ impl HistoryProviderKind {
         match value {
             "managed_cloud" => Self::ManagedCloud,
             "byok" => Self::Byok,
+            "system" => Self::System,
             _ => Self::Local,
         }
     }
@@ -1379,7 +1391,7 @@ pub struct HistoryStore {
 impl HistoryStore {
     pub fn new(db_path: PathBuf) -> Result<Self> {
         let conn = Connection::open(&db_path)?;
-        conn.execute_batch("PRAGMA journal_mode=WAL;")?;
+        conn.execute_batch("PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;")?;
         conn.execute_batch(include_str!("../../../runtime/schema/history.sql"))?;
         ensure_history_optional_columns(&conn)?;
         migrate_legacy_history_context(&conn)?;
@@ -1894,6 +1906,8 @@ pub struct DictionaryEntry {
     pub id: i64,
     pub word: String,
     pub pronunciation: Option<String>,
+    #[serde(skip)]
+    pub usage_weight: i64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -1911,7 +1925,7 @@ pub struct DictionaryStore {
 impl DictionaryStore {
     pub fn new(db_path: PathBuf) -> Result<Self> {
         let conn = Connection::open(&db_path)?;
-        conn.execute_batch("PRAGMA journal_mode=WAL;")?;
+        conn.execute_batch("PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;")?;
         conn.execute_batch(include_str!("../../../runtime/schema/dictionary.sql"))?;
         Ok(Self {
             conn: Mutex::new(conn),
@@ -1967,12 +1981,15 @@ impl DictionaryStore {
     pub async fn list(&self) -> Result<Vec<DictionaryEntry>> {
         let conn = self.conn.lock().unwrap_or_else(|e| e.into_inner());
         let mut stmt =
-            conn.prepare("SELECT id, word, pronunciation FROM dictionary ORDER BY id ASC")?;
+            conn.prepare("SELECT d.id, d.word, d.pronunciation,
+                coalesce(min(u.confirmations, 5) * 4 + max(0, u.recent_uses - (unixepoch() - u.last_used) / 86400), 0)
+                FROM dictionary d LEFT JOIN dictionary_usage u ON u.entry_id = d.id ORDER BY 4 DESC, d.id ASC")?;
         let rows = stmt.query_map([], |row| {
             Ok(DictionaryEntry {
                 id: row.get(0)?,
                 word: row.get(1)?,
                 pronunciation: row.get(2)?,
+                usage_weight: row.get(3)?,
             })
         })?;
         let mut entries = Vec::new();
@@ -1980,6 +1997,71 @@ impl DictionaryStore {
             entries.push(row?);
         }
         Ok(entries)
+    }
+
+    /// A spoken confirmation and its dictionary entry are saved together.
+    pub fn remember_word(&self, word: &str, heard: &str) -> Result<()> {
+        let word = validate_dictionary_text(word, 100, "dictionary_word")?;
+        let identity = normalized_dictionary_identity(&word);
+        let mut conn = self.conn.lock().unwrap_or_else(|e| e.into_inner());
+        let tx = conn.transaction()?;
+        let existing = {
+            let mut stmt = tx.prepare("SELECT id, word FROM dictionary")?;
+            let mut rows = stmt.query([])?;
+            let mut id = None;
+            while let Some(row) = rows.next()? {
+                if normalized_dictionary_identity(&row.get::<_, String>(1)?) == identity {
+                    id = Some(row.get::<_, i64>(0)?);
+                    break;
+                }
+            }
+            id
+        };
+        let alias =
+            (heard != word && !heard.is_empty() && heard.chars().count() <= 100).then_some(heard);
+        let id = match existing {
+            Some(id) => {
+                tx.execute("UPDATE dictionary SET word=?1, pronunciation=coalesce(pronunciation,?2) WHERE id=?3",rusqlite::params![word,alias,id])?;
+                id
+            }
+            None => {
+                tx.execute(
+                    "INSERT INTO dictionary(word, pronunciation) VALUES (?1, ?2)",
+                    rusqlite::params![word, alias],
+                )?;
+                tx.last_insert_rowid()
+            }
+        };
+        tx.execute("INSERT INTO dictionary_usage(entry_id, confirmations, last_used) VALUES (?1,1,unixepoch())
+            ON CONFLICT(entry_id) DO UPDATE SET confirmations=min(confirmations+1,5),
+            recent_uses=max(0,recent_uses-(unixepoch()-last_used)/86400), last_used=unixepoch()", [id])?;
+        tx.commit()?;
+        Ok(())
+    }
+
+    pub fn record_word_usage(&self, raw: &str, final_text: &str) -> Result<()> {
+        let mut conn = self.conn.lock().unwrap_or_else(|e| e.into_inner());
+        let tx = conn.transaction()?;
+        let ids = {
+            let mut stmt = tx.prepare("SELECT id, word FROM dictionary")?;
+            let mut rows = stmt.query([])?;
+            let mut ids = Vec::new();
+            while let Some(row) = rows.next()? {
+                let word: String = row.get(1)?;
+                if crate::term_match::contains_term(raw, &word)
+                    && crate::term_match::contains_term(final_text, &word)
+                {
+                    ids.push(row.get::<_, i64>(0)?);
+                }
+            }
+            ids
+        };
+        for id in ids {
+            tx.execute("INSERT INTO dictionary_usage(entry_id,recent_uses,last_used) VALUES (?1,1,unixepoch())
+                ON CONFLICT(entry_id) DO UPDATE SET recent_uses=min(50,max(0,recent_uses-(unixepoch()-last_used)/86400)+1),last_used=unixepoch()", [id])?;
+        }
+        tx.commit()?;
+        Ok(())
     }
 
     pub async fn words(&self) -> Vec<String> {
@@ -3347,6 +3429,61 @@ mod tests {
         DictionaryStore::new(path).unwrap()
     }
 
+    #[tokio::test]
+    async fn confirmed_words_keep_usage_without_creating_replacement_rules() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("test.db");
+        let store = DictionaryStore::new(path.clone()).unwrap();
+        store.add("cat", None).await.unwrap();
+        store.remember_word("王立", "王力").unwrap();
+        store
+            .record_word_usage("王立的 catalog", "王立的 catalog")
+            .unwrap();
+        store.record_word_usage("无匹配", "王立").unwrap();
+        drop(store);
+        let store = DictionaryStore::new(path).unwrap();
+        let entries = store.list().await.unwrap();
+        assert_eq!(
+            (entries[0].word.as_str(), entries[0].usage_weight),
+            ("王立", 5)
+        );
+        assert_eq!(entries[0].pronunciation.as_deref(), Some("王力"));
+        assert_eq!(entries[1].usage_weight, 0);
+        assert!(store.enabled_correction_rules().await.is_empty());
+        store.remember_word("王立", "王力").unwrap();
+        assert_eq!(store.list().await.unwrap().len(), 2);
+        store.remove(entries[0].id).await.unwrap();
+        assert_eq!(
+            store
+                .conn
+                .lock()
+                .unwrap()
+                .query_row("SELECT count(*) FROM dictionary_usage", [], |r| r
+                    .get::<_, i64>(0))
+                .unwrap(),
+            0
+        );
+    }
+
+    #[test]
+    fn damaged_settings_are_distinct_from_new_install() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("settings.json");
+        assert!(read_settings_config(&path).unwrap().is_none());
+        for invalid in [
+            "{",
+            "null",
+            r#"{"app_config":null}"#,
+            r#"{"app_config":{"polish_enabled":"yes"}}"#,
+        ] {
+            std::fs::write(&path, invalid).unwrap();
+            assert!(read_settings_config(&path).is_err());
+            assert_eq!(std::fs::read_to_string(&path).unwrap(), invalid);
+        }
+        std::fs::write(&path, r#"{"app_config":{"polish_enabled":false}}"#).unwrap();
+        assert!(!read_settings_config(&path).unwrap().unwrap().polish_enabled);
+    }
+
     fn temp_backup_stores(name: &str) -> (HistoryStore, DictionaryStore) {
         let path = std::env::temp_dir().join(format!(
             "uttervia-backup-test-{}-{}.sqlite",
@@ -3457,11 +3594,13 @@ mod tests {
                 ]),
                 Some(vec![
                     DictionaryEntry {
+                        usage_weight: 0,
                         id: 20,
                         word: "OpenTypeless".to_string(),
                         pronunciation: None,
                     },
                     DictionaryEntry {
+                        usage_weight: 0,
                         id: 21,
                         word: " opentypeless ".to_string(),
                         pronunciation: Some("duplicate".to_string()),
@@ -3504,6 +3643,7 @@ mod tests {
             .restore_backup_data(
                 Some(vec![test_history_entry(2, "2026-07-02T00:00:00")]),
                 Some(vec![DictionaryEntry {
+                    usage_weight: 0,
                     id: 2,
                     word: "x".repeat(101),
                     pronunciation: None,
