@@ -142,11 +142,11 @@ h3 { font-size: 18px; font-weight: 650; line-height: 1.45; }
 
 .modes { padding-block: clamp(64px, 8vw, 104px); background: var(--surface); border-block: 1px solid #dde6df; }
 .modes .stage { background: #dde7e0; }
-.tabs { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-top: 32px; padding: 4px; background: #e1e9e3; border-radius: 12px; }
-.tabs button { display: inline-flex; align-items: baseline; gap: 10px; min-height: 40px; padding: 0 16px; font-size: 15px; font-weight: 600; color: var(--muted); background: transparent; border: 0; border-radius: 9px; cursor: pointer; }
+.tabs { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; margin-top: 32px; padding: 4px; background: #e1e9e3; border-radius: 12px; }
+.tabs button { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 48px; padding: 7px 14px; font-size: 14.5px; font-weight: 600; line-height: 1.25; color: var(--muted); background: transparent; border: 0; border-radius: 9px; cursor: pointer; }
 .tabs button:hover { color: var(--ink); }
 .tabs button[aria-selected="true"] { color: var(--ink); background: #fff; box-shadow: 0 1px 3px rgb(20 50 40 / 12%); }
-.tab-keys { font-family: var(--mono); font-size: 12px; font-weight: 500; color: var(--faint); }
+.tab-keys { font-family: var(--mono); font-size: 11px; font-weight: 500; line-height: 1.2; color: var(--faint); }
 .panel { display: grid; grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr); gap: clamp(32px, 5vw, 72px); align-items: center; margin-top: 36px; }
 .panel-text h3 { font-size: 24px; margin-bottom: 14px; }
 .panel-text p { font-size: 15.5px; line-height: 1.9; color: var(--muted); }
@@ -244,9 +244,8 @@ details p + p { margin-top: 8px; }
   .actions .button { flex: 1 1 160px; }
   .stage { border-radius: 16px; }
   .mail-body, .note-body, .chat { font-size: 14px; }
-  .tabs { display: flex; }
-  .tabs button { flex: 1; justify-content: center; padding: 0 10px; }
-  .tab-keys { display: none; }
+  .tabs { display: grid; }
+  .tabs button { padding: 7px 8px; }
   .panel-text h3 { font-size: 21px; }
   .facts > div { grid-template-columns: 1fr; gap: 4px; }
   .detail-grid { grid-template-columns: minmax(0, 1fr); }
