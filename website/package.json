@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "node scripts/serve.mjs public",
     "build": "node scripts/build.mjs",
+    "fonts": "node scripts/fonts.mjs",
     "preview": "node scripts/serve.mjs dist"
   }
 }

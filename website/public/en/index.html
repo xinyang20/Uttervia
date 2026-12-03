@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Free, open-source voice typing for Mac in Chinese and English. Dictate into any text field, edit selected text by voice, and translate as you speak. Recognition and cleanup run on your Mac by default.">
+  <title>Uttervia · Free, open-source voice typing for Mac</title>
+  <link rel="canonical" href="https://uttervia.xinyang20.cn/en/">
+  <link rel="alternate" hreflang="zh-CN" href="https://uttervia.xinyang20.cn/">
+  <link rel="alternate" hreflang="en" href="https://uttervia.xinyang20.cn/en/">
+  <link rel="alternate" hreflang="x-default" href="https://uttervia.xinyang20.cn/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Uttervia">
+  <meta property="og:title" content="Uttervia · Free, open-source voice typing for Mac">
+  <meta property="og:description" content="Dictate into any text field, edit selected text by voice, and translate as you speak. Recognition and cleanup run on your Mac by default.">
+  <meta property="og:url" content="https://uttervia.xinyang20.cn/en/">
+  <meta property="og:image" content="https://uttervia.xinyang20.cn/assets/og-en.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Uttervia: Just talk, in any text field.">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="zh_CN">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="../assets/uttervia.svg">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="preload" href="../fonts/noto-serif-sc.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../release.js"></script>
+  <script defer src="../demo.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19h14"/></symbol>
+    <symbol id="replay" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v4h4"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="mic" viewBox="0 0 24 24"><rect x="8.5" y="3" width="7" height="11" rx="3.5" fill="currentColor" stroke="none"/><path d="M7 13.5a5 5 0 0 0 10 0M12 18.5V21m-2.5 0h5"/></symbol>
+  </svg>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="./index.html" aria-label="Uttervia home"><img src="../assets/uttervia.svg" width="32" height="32" alt="">Uttervia</a>
+      <nav aria-label="Main">
+        <a href="#modes">How it works</a>
+        <a href="#local">On your Mac</a>
+        <a href="#install">Install</a>
+        <a href="#faq">FAQ</a>
+        <a class="lang-link" href="../index.html" hreflang="zh-CN" lang="zh-CN">中文</a>
+        <a class="repo-link" href="https://github.com/xinyang20/Uttervia">GitHub<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero wrap" aria-labelledby="headline">
+      <div class="intro">
+        <p class="meta-line">Free · Open source under GPL-3.0<span data-release hidden> · <a data-release-link href="https://github.com/xinyang20/Uttervia/releases/latest">Latest version <span data-release-version></span></a><span data-release-date></span></span></p>
+        <h1 id="headline">Just talk,<br>in any text field.</h1>
+        <p class="lede">Press <span class="keys"><kbd>⌃</kbd><kbd>⇧</kbd><kbd>Space</kbd></span> and start talking. Press it again, and your words appear at the cursor. Works with Chinese, English, and a mix of both. Recognition and cleanup run on your Mac by default.</p>
+        <div class="actions">
+          <a class="button primary" href="https://github.com/xinyang20/Uttervia/releases/latest/download/Uttervia.dmg"><svg class="icon" aria-hidden="true"><use href="#download"/></svg>Download for macOS</a>
+          <a class="button secondary" href="https://github.com/xinyang20/Uttervia">View source</a>
+        </div>
+        <p class="compat">For Apple Silicon Macs (macOS 13.3 or later). The installer is <span data-dmg-size>about 37 MB</span>, and the speech model downloads on first use.<a href="https://github.com/xinyang20/Uttervia/releases/latest">Release notes<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a></p>
+      </div>
+
+      <figure class="stage hero-stage" data-scene="hero" aria-label="Demo: dictating a paragraph in an email. The Uttervia capsule shows the text as it is recognized, then the full sentence is typed into the message.">
+        <div class="window">
+          <div class="titlebar"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span class="title">New Message</span></div>
+          <div class="mail">
+            <div class="field"><span>To</span>Design team</div>
+            <div class="field"><span>Subject</span>Friday review</div>
+            <div class="mail-body">
+              <p>Hi all,</p>
+              <p><span data-slot="output">Let's walk through the designs together on Friday at 3 PM. Please bring your Figma links.</span><i class="caret" aria-hidden="true"></i></p>
+              <p class="faint">Thanks</p>
+            </div>
+          </div>
+        </div>
+        <div class="capsule" data-state="idle" aria-hidden="true">
+          <div class="cap-part cap-idle"><svg class="icon"><use href="#mic"/></svg></div>
+          <div class="cap-part cap-rec">
+            <div class="cap-row"><b class="pulse"></b><span class="bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="grow"></span><span class="timer">0:00</span><svg class="icon"><use href="#close"/></svg></div>
+            <p class="cap-preview">Listening… recognized text appears here.</p>
+          </div>
+          <div class="cap-part cap-busy"><span class="spinner"></span><span class="cap-busy-text">Transcribing…</span></div>
+          <div class="cap-part cap-done"><svg class="icon"><use href="#check"/></svg>Done</div>
+        </div>
+        <figcaption><button class="replay" type="button" data-play hidden><svg class="icon" aria-hidden="true"><use href="#replay"/></svg>Replay demo</button></figcaption>
+      </figure>
+    </section>
+
+    <section class="modes" id="modes" aria-labelledby="modes-title">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="modes-title">Three shortcuts</h2>
+          <p>Dictation, voice editing, and translation each have their own shortcut. You can change them, or switch to push-to-talk: hold to speak, release to finish.</p>
+        </div>
+
+        <div class="tabs" role="tablist" aria-label="Modes">
+          <button type="button" role="tab" id="tab-dictate" aria-controls="panel-dictate" aria-selected="true">Dictate<span class="tab-keys">⌃⇧Space</span></button>
+          <button type="button" role="tab" id="tab-edit" aria-controls="panel-edit" aria-selected="false" tabindex="-1">Voice edit<span class="tab-keys">⌃⇧.</span></button>
+          <button type="button" role="tab" id="tab-translate" aria-controls="panel-translate" aria-selected="false" tabindex="-1">Translate<span class="tab-keys">⌃⇧/</span></button>
+        </div>
+
+        <div class="panel" role="tabpanel" id="panel-dictate" aria-labelledby="tab-dictate">
+          <div class="panel-text">
+            <h3>Your words go wherever the cursor is</h3>
+            <p>Dictate into email, documents, browsers, chat apps, and the terminal. A floating capsule previews what you say, and the full sentence is typed in when you finish.</p>
+            <p>Mix Chinese and English without switching languages. Even after a long passage, the text appears as soon as you stop.</p>
+            <label class="switch"><input type="checkbox" data-polish><span class="track" aria-hidden="true"></span>AI cleanup</label>
+            <p class="note">By default, Uttervia types exactly what it recognized. With AI cleanup on, a local AI model removes filler words, fixes punctuation, and corrects names and terms using your personal dictionary.</p>
+          </div>
+          <figure class="stage" data-scene="dictate" aria-label="Demo: dictating a note in Notes, comparing the result with AI cleanup on and off.">
+            <div class="window">
+              <div class="titlebar"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span class="title">Notes</span></div>
+              <div class="note-body">
+                <p class="note-title">Weekly sync</p>
+                <p>1. Design review on Friday</p>
+                <p>2. <span data-slot="output">Um, so let's move tomorrow's standup to 10:30, and I'll, uh, finish reviewing the PR tonight.</span><i class="caret" aria-hidden="true"></i></p>
+              </div>
+            </div>
+            <div class="capsule" data-state="idle" aria-hidden="true">
+              <div class="cap-part cap-idle"><svg class="icon"><use href="#mic"/></svg></div>
+              <div class="cap-part cap-rec">
+                <div class="cap-row"><b class="pulse"></b><span class="bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="grow"></span><span class="timer">0:00</span><svg class="icon"><use href="#close"/></svg></div>
+                <p class="cap-preview">Listening… recognized text appears here.</p>
+              </div>
+              <div class="cap-part cap-busy"><span class="spinner"></span><span class="cap-busy-text">Transcribing…</span></div>
+              <div class="cap-part cap-done"><svg class="icon"><use href="#check"/></svg>Done</div>
+            </div>
+            <figcaption><button class="replay" type="button" data-play hidden><svg class="icon" aria-hidden="true"><use href="#replay"/></svg>Play demo</button></figcaption>
+          </figure>
+        </div>
+
+        <div class="panel" role="tabpanel" id="panel-edit" aria-labelledby="tab-edit" hidden>
+          <div class="panel-text">
+            <h3>Select text and say what to change</h3>
+            <p>Say “change Jon to John with an H” for a precise replacement. Say “make this shorter” or “make it more formal,” and a local AI model rewrites the selection.</p>
+            <p>Undo from the capsule with one click, or choose Remember word (or just say “remember this name”) to add it to your personal dictionary, so it comes out right next time.</p>
+          </div>
+          <figure class="stage" data-scene="edit" aria-label="Demo: after selecting “Jon” and saying the change, the text becomes “John”, and the capsule offers Remember word and Undo edit.">
+            <div class="window">
+              <div class="titlebar"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span class="title">Document</span></div>
+              <div class="note-body">
+                <p class="note-title">Quote follow-up</p>
+                <p>Confirm the quote with <span class="selection" data-slot="name">Jon</span> this afternoon and send him the contract by Thursday.</p>
+                <p class="faint">The quote is attached.</p>
+              </div>
+            </div>
+            <div class="capsule" data-state="idle">
+              <div class="cap-part cap-idle" aria-hidden="true"><svg class="icon"><use href="#mic"/></svg></div>
+              <div class="cap-part cap-rec" aria-hidden="true">
+                <div class="cap-row"><b class="pulse"></b><span class="cap-label">Editing selection</span><span class="grow"></span><span class="timer">0:00</span><svg class="icon"><use href="#close"/></svg></div>
+                <p class="cap-preview">Listening… recognized text appears here.</p>
+              </div>
+              <div class="cap-part cap-busy" aria-hidden="true"><span class="spinner"></span><span class="cap-busy-text">Transcribing…</span></div>
+              <div class="cap-part cap-edit">
+                <span class="cap-status" role="status" data-edit-status>Edited · John</span>
+                <button type="button" data-edit="remember">Remember word</button>
+                <button type="button" data-edit="undo">Undo edit</button>
+                <button type="button" data-edit="dismiss" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button>
+              </div>
+            </div>
+            <figcaption>
+              <button class="replay" type="button" data-play hidden><svg class="icon" aria-hidden="true"><use href="#replay"/></svg>Play demo</button>
+              <span class="dictionary" aria-label="Personal dictionary">Personal dictionary<b>Uttervia</b><b>Qwen3-ASR</b><b data-dict-new hidden>John</b></span>
+            </figcaption>
+          </figure>
+        </div>
+
+        <div class="panel" role="tabpanel" id="panel-translate" aria-labelledby="tab-translate" hidden>
+          <div class="panel-text">
+            <h3>Speak one language, type another</h3>
+            <p>Press the translation shortcut and start talking. The translation is typed into the text field. Switch the target language from the capsule at any time, with Chinese, English, Japanese, Korean, French, German, and more.</p>
+            <p class="note">Translation runs on a local AI model by default. The first time you turn it on, the app walks you through the download.</p>
+          </div>
+          <figure class="stage" data-scene="translate" aria-label="Demo: speaking English in a chat box types the Chinese translation.">
+            <div class="window">
+              <div class="titlebar"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span class="title">#product-launch</span></div>
+              <div class="chat">
+                <div class="msg"><b>李娜</b><p>导出功能下周还能按时上线吗？</p></div>
+                <div class="composer"><span data-slot="output">没问题，下周就上线。有任何问题随时告诉我。</span><i class="caret" aria-hidden="true"></i></div>
+              </div>
+            </div>
+            <div class="capsule" data-state="idle" aria-hidden="true">
+              <div class="cap-part cap-idle"><svg class="icon"><use href="#mic"/></svg></div>
+              <div class="cap-part cap-rec">
+                <div class="cap-row"><b class="pulse"></b><span class="bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="chip">zh</span><span class="grow"></span><span class="timer">0:00</span><svg class="icon"><use href="#close"/></svg></div>
+                <p class="cap-preview">Listening… recognized text appears here.</p>
+              </div>
+              <div class="cap-part cap-busy"><span class="spinner"></span><span class="cap-busy-text">Thinking…</span></div>
+              <div class="cap-part cap-done"><svg class="icon"><use href="#check"/></svg>Done</div>
+            </div>
+            <figcaption><button class="replay" type="button" data-play hidden><svg class="icon" aria-hidden="true"><use href="#replay"/></svg>Play demo</button></figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="local wrap" id="local" aria-labelledby="local-title">
+      <div class="section-head">
+        <h2 id="local-title">Your voice and text stay on your Mac by default</h2>
+        <p>Recognition and cleanup run locally by default. No account is needed, and once the models are downloaded, it works offline. See the <a href="./privacy.html">privacy page</a> for when each feature goes online and what it sends.</p>
+      </div>
+      <dl class="facts">
+        <div><dt>Speech recognition</dt><dd>Uses Qwen3-ASR locally by default. You can switch to Fun-ASR-Nano or the Apple Speech engine built into macOS. If your Mac can't recognize the selected language offline, Apple Speech may send the audio to Apple.</dd></div>
+        <div><dt>AI cleanup and translation</dt><dd>Gemma 4 E2B runs locally for cleanup, translation, and rewriting. With AI cleanup off, dictation only runs speech recognition and never starts the AI model.</dd></div>
+        <div><dt>Privacy and offline use</dt><dd>No sign-up or login. Audio and text aren't uploaded by default. The app collects no usage analytics or crash reports and doesn't check for updates automatically.</dd></div>
+        <div><dt>Local data</dt><dd>Your personal dictionary, dictation history, and saved edits are stored on your Mac, and you can delete them at any time. Recordings are not kept after recognition.</dd></div>
+        <div><dt>Third-party services</dt><dd>You can connect your own cloud speech or LLM API if you want, and the provider bills you directly. With a cloud LLM, the transcript, your dictionary terms, and any text you select for voice editing are sent to that provider. With personal style on, your style notes and related examples are sent as well.</dd></div>
+      </dl>
+    </section>
+
+    <section class="details" aria-labelledby="details-title">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="details-title">More details</h2>
+        </div>
+        <div class="detail-grid">
+          <article><h3>Personal dictionary</h3><p>Add the names, product names, and terms you use often. AI cleanup corrects them to your spelling, and frequently used entries move to the top.</p></article>
+          <article><h3>Personal style</h3><p>Learns only from edits you explicitly save in your history, so polishing matches how you write. Turn it off or delete it at any time.</p></article>
+          <article><h3>Copy-only apps</h3><p>Set an app to copy only, and results go to the clipboard for you to paste with <kbd>⌘V</kbd>. Nothing is typed automatically, and the selection is never read.</p></article>
+          <article><h3>History and stats</h3><p>Review the raw transcript and cleaned-up text of every dictation, with daily, weekly, and monthly stats for words, time, and speaking speed.</p></article>
+          <article><h3>Microphone choice</h3><p>Follow the system input or pick a dedicated microphone, without changing the macOS default audio device or volume.</p></article>
+          <article><h3>Interface and shortcuts</h3><p>The interface defaults to Simplified Chinese and can be switched to English in Settings. Every global shortcut can be customized.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="install wrap" id="install" aria-labelledby="install-title">
+      <div class="section-head">
+        <h2 id="install-title">Install and get started</h2>
+        <p>Follow the in-app guide, and you'll be dictating in a few minutes.</p>
+      </div>
+      <div class="install-grid">
+        <ol class="steps">
+          <li><h3>Download and install</h3><p>Open <code>Uttervia.dmg</code> and drag <code>Uttervia.app</code> into Applications.</p></li>
+          <li><h3>Grant permissions</h3><p>Follow the prompts to allow microphone and Accessibility access.</p></li>
+          <li><h3>Download the speech model</h3><p>Download the default speech model, Qwen3-ASR (about 2.52 GB). Interrupted downloads resume where they left off.</p></li>
+          <li><h3>Start dictating</h3><p>In any text field, press <span class="keys"><kbd>⌃</kbd><kbd>⇧</kbd><kbd>Space</kbd></span>, speak, and press it again to finish.</p></li>
+        </ol>
+        <aside class="spec" aria-label="System requirements and download sizes">
+          <h3>System requirements</h3>
+          <table>
+            <tr><th scope="row">Chip</th><td>Apple Silicon (M series)</td></tr>
+            <tr><th scope="row">Local dictation</th><td>macOS 13.3 or later</td></tr>
+            <tr><th scope="row">Local AI cleanup and translation</th><td>macOS 14 or later</td></tr>
+          </table>
+          <h3>Download sizes</h3>
+          <table>
+            <tr><th scope="row">Installer</th><td data-dmg-size>about 37 MB</td></tr>
+            <tr><th scope="row">Speech model</th><td>about 2.52 GB</td></tr>
+            <tr><th scope="row">AI runtime</th><td>about 150 MB (installed automatically the first time you turn on AI cleanup or translation)</td></tr>
+            <tr><th scope="row">Local AI model</th><td>about 4.37 GB (an existing copy can be reused)</td></tr>
+          </table>
+        </aside>
+      </div>
+    </section>
+
+    <section class="faq wrap" id="faq" aria-labelledby="faq-title">
+      <div class="section-head">
+        <h2 id="faq-title">FAQ</h2>
+        <p>Still have questions? Join the conversation on <a href="https://github.com/xinyang20/Uttervia/issues">GitHub Issues</a>.</p>
+      </div>
+      <div class="questions">
+        <details open><summary>Is it really free?</summary><div><p>Yes. Every feature is free, with no subscription or paid tier, and the source code is open under the GNU GPL version 3 (GPL-3.0). You only pay if you connect a third-party cloud API yourself, under that provider's pricing.</p></div></details>
+        <details><summary>How is it different from Typeless and similar tools?</summary><div><p>Uttervia takes the cross-app dictation and voice editing experience of these tools as its reference. Every feature is free, the source code is public, and recognition and cleanup run on your Mac by default. It is currently available only for Apple Silicon Macs and is still being improved. Uttervia is an independent open-source project and is not affiliated with Typeless.</p></div></details>
+        <details><summary>How accurate is recognition?</summary><div><p>By default, Uttervia runs Qwen3-ASR locally, which handles Chinese, English, and mixed speech well. You can also switch to Fun-ASR-Nano or Apple Speech, or connect a cloud recognition service. A personal dictionary makes names and technical terms more reliable. Results still vary with accents and surroundings, so please report anything it gets wrong.</p></div></details>
+        <details><summary>macOS blocked the app the first time I opened it. What should I do?</summary><div><p>The app is not yet notarized by Apple, so macOS shows a security warning the first time you open it. Go to System Settings → Privacy &amp; Security, scroll to the bottom, and click Open Anyway. You won't see the warning again.</p></div></details>
+        <details><summary>What is Accessibility access used for?</summary><div><p>Only to type results at the cursor and, for voice editing, to read the text you've selected. Uttervia checks the active window before typing so it doesn't write into the wrong place. It never reads selections in password fields or in apps set to copy only.</p></div></details>
+        <details><summary>Does it work on Intel Macs or Windows?</summary><div><p>Not yet. Uttervia is currently available only for Macs with Apple Silicon (M-series chips).</p></div></details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <a class="brand" href="./index.html"><img src="../assets/uttervia.svg" width="26" height="26" alt="">Uttervia</a>
+        <p>Free, open-source voice typing in Chinese and English, licensed under the GNU GPL v3.</p>
+      </div>
+      <nav class="footer-links" aria-label="Footer">
+        <a href="https://github.com/xinyang20/Uttervia">Source code</a>
+        <a href="https://github.com/xinyang20/Uttervia/releases/latest">Release notes</a>
+        <a href="https://github.com/xinyang20/Uttervia/issues">Feedback</a>
+        <a href="./privacy.html">Privacy</a>
+        <a href="https://github.com/xinyang20/Uttervia/blob/main/THIRD_PARTY_NOTICES.md">Third-party notices</a>
+        <a href="../LICENSE.txt">GPL-3.0 license</a>
+      </nav>
+      <p class="legal">Apple, Mac, macOS, and Apple Silicon are trademarks of Apple Inc. Typeless, Figma, Qwen, Gemma, and other names mentioned on this site belong to their respective owners. Uttervia is an independent open-source project and is not affiliated with, partnered with, or endorsed by these companies.</p>
+    </div>
+  </footer>
+</body>
+</html>

@@ -33,6 +33,10 @@ The inherited third-party app-logo bitmaps have been removed. App categories now
 
 The complete installed dependency inventory is licenses/dependency-inventory.json; license texts are in licenses/DEPENDENCIES.txt and supplementary upstream files in licenses/upstream/. It includes development and other-platform dependencies, not just those linked into this macOS build. MPL-2.0 components remain under MPL-2.0; corresponding source versions are available at the repository and crates.io links in the inventory. These third-party sources are not modified by Uttervia.
 
+## Website font
+
+The website in `website/` is not part of the application package. It serves a subset of Noto Serif SC, copyright 2017-2024 Adobe, licensed under the SIL Open Font License 1.1: https://github.com/notofonts/noto-cjk . The subset keeps the copyright and license fields in the font file and is accompanied by the full license in `website/public/fonts/OFL.txt`.
+
 ## Personal dictionary pronunciation matching
 
 - pinyin 0.11.0, released 2026-01-01, MIT: https://docs.rs/crate/pinyin/0.11.0 and https://github.com/mozillazg/rust-pinyin/tree/v0.11.0 . Uttervia enables only `plain` and `with_tone_num_end`, uses the default reading of each character, and does not enumerate polyphonic readings. The upstream license is preserved in `licenses/upstream/pinyin--0.11.0.txt` and `licenses/DEPENDENCIES.txt`.

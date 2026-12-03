@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="When Uttervia connects to the internet, what it sends, and which data stays on your Mac.">
+  <title>Privacy · Uttervia</title>
+  <link rel="canonical" href="https://uttervia.xinyang20.cn/en/privacy.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://uttervia.xinyang20.cn/privacy.html">
+  <link rel="alternate" hreflang="en" href="https://uttervia.xinyang20.cn/en/privacy.html">
+  <link rel="alternate" hreflang="x-default" href="https://uttervia.xinyang20.cn/privacy.html">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Uttervia">
+  <meta property="og:title" content="Privacy · Uttervia">
+  <meta property="og:description" content="When Uttervia connects to the internet, what it sends, and which data stays on your Mac.">
+  <meta property="og:url" content="https://uttervia.xinyang20.cn/en/privacy.html">
+  <meta property="og:image" content="https://uttervia.xinyang20.cn/assets/og-en.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Uttervia: Just talk, in any text field.">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="zh_CN">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="../assets/uttervia.svg">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="preload" href="../fonts/noto-serif-sc.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
+  </svg>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="./index.html" aria-label="Uttervia home"><img src="../assets/uttervia.svg" width="32" height="32" alt="">Uttervia</a>
+      <nav aria-label="Main">
+        <a href="./index.html">Home</a>
+        <a class="lang-link" href="../privacy.html" hreflang="zh-CN" lang="zh-CN">中文</a>
+        <a class="repo-link" href="https://github.com/xinyang20/Uttervia">GitHub<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="doc wrap">
+    <h1>Privacy</h1>
+    <p class="updated">Updated December 3, 2026. Applies to Uttervia 0.0.1 for macOS and this website.</p>
+
+    <h2>Summary</h2>
+    <p>Uttervia doesn't require an account. It doesn't collect usage analytics, crash reports, or advertising identifiers, and it doesn't check for updates automatically. We don't run any server that receives your voice or text. With the default settings, speech recognition and text cleanup both happen on your Mac.</p>
+    <p>The app only goes online to download models, to set up the local text-processing environment the first time, or when you choose a cloud service yourself. Each case is described below.</p>
+
+    <h2>What stays on your Mac</h2>
+    <ul>
+      <li><strong>Recordings</strong> are processed in memory and are not saved after recognition. With Fun-ASR-Nano, the audio is written to a temporary file readable only by your user account and deleted when recognition finishes.</li>
+      <li><strong>Dictation history</strong> is on by default. It records the time, app name and type, raw transcript, cleaned-up text, language, and duration, and keeps up to 5,000 entries. You can turn it off in Settings or clear it from the History page.</li>
+      <li><strong>Your personal dictionary, correction rules, and saved edit examples</strong> contain only what you add or save yourself. You can delete them one by one or all at once.</li>
+      <li><strong>API keys</strong> are stored in the macOS Keychain.</li>
+    </ul>
+    <p>This data lives in <code>~/Library/Application Support/com.uttervia.desktop/</code>, and the Keychain items are named Uttervia. You can delete that folder when you uninstall the app.</p>
+
+    <h2>When the app connects to the internet</h2>
+    <dl class="facts">
+      <div><dt>Model downloads</dt><dd>Connects to the source you choose: Hugging Face, ModelScope, or the independent third-party mirror hf-mirror.com. Only ordinary file download requests are sent, never your voice or text. Downloads start when you click Download in Settings or onboarding. If you use a local text feature for the first time and no text model is on your Mac, it is downloaded automatically.</dd></div>
+      <div><dt>Local text-processing setup</dt><dd>The first time you turn on AI cleanup, translation, or rewriting, the app downloads uv and pinned Python packages from PyPI (pypi.org and files.pythonhosted.org), and uv downloads a Python runtime published by Astral on GitHub. After setup, it runs offline.</dd></div>
+      <div><dt>Cloud speech recognition</dt><dd>Off by default. When enabled, the app sends the recorded audio, model name, and language setting to the provider you choose.</dd></div>
+      <div><dt>Cloud LLMs</dt><dd>Off by default. When enabled, the app sends the transcript, your personal dictionary terms, correction rules, cleanup and scene prompts, the text you selected for voice editing, and the app category (such as email or chat, but not the app name or window title) to the provider you choose. With personal style turned on, it also sends your style notes and up to two related edit examples.</dd></div>
+      <div><dt>Apple Speech</dt><dd>An optional recognition engine that is not used by default. If your Mac can't recognize the selected language offline, macOS may send the audio to Apple for processing, under Apple's privacy policy.</dd></div>
+      <div><dt>Connection tests</dt><dd>When you test a cloud service or load its model list in Settings, the app contacts that provider with your API key.</dd></div>
+      <div><dt>Opening links</dt><dd>Links such as model pages open in your default browser.</dd></div>
+    </dl>
+    <p>You choose cloud services and supply your own API keys. Requests go directly to the provider, not through any Uttervia server. The provider's terms and privacy policy govern how your data is handled, and the provider bills you directly.</p>
+
+    <h2>Accessibility and the clipboard</h2>
+    <ul>
+      <li><strong>Accessibility access</strong> is used to type results at the cursor and to read the selected text for voice editing. The selection is only read for voice editing or when you turn on the related setting, and never in password fields or apps set to copy only.</li>
+      <li><strong>The clipboard</strong> is used briefly when text is inserted by pasting, and your previous text is restored afterward. For apps set to copy only, the result stays on the clipboard for you to paste.</li>
+    </ul>
+
+    <h2>This website</h2>
+    <p>This site uses no cookies, analytics, or advertising scripts, and serves its own fonts without calling a third-party font service. When a page loads, your browser asks GitHub (api.github.com) for the latest version number and installer size and caches the result for the current browser session. The installer and source code are hosted on GitHub, and those requests are covered by GitHub's privacy statement. The server hosting this site may keep standard access logs.</p>
+
+    <h2>Contact and changes</h2>
+    <p>If you have questions, please open an issue on <a href="https://github.com/xinyang20/Uttervia/issues">GitHub Issues</a>. This page is updated whenever the app's network behavior changes.</p>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <a class="brand" href="./index.html"><img src="../assets/uttervia.svg" width="26" height="26" alt="">Uttervia</a>
+        <p>Free, open-source voice typing in Chinese and English, licensed under the GNU GPL v3.</p>
+      </div>
+      <nav class="footer-links" aria-label="Footer">
+        <a href="https://github.com/xinyang20/Uttervia">Source code</a>
+        <a href="https://github.com/xinyang20/Uttervia/releases/latest">Release notes</a>
+        <a href="https://github.com/xinyang20/Uttervia/issues">Feedback</a>
+        <a href="./privacy.html" aria-current="page">Privacy</a>
+        <a href="https://github.com/xinyang20/Uttervia/blob/main/THIRD_PARTY_NOTICES.md">Third-party notices</a>
+        <a href="../LICENSE.txt">GPL-3.0 license</a>
+      </nav>
+      <p class="legal">Apple, Mac, macOS, and Apple Silicon are trademarks of Apple Inc. Typeless, Figma, Qwen, Gemma, and other names mentioned on this site belong to their respective owners. Uttervia is an independent open-source project and is not affiliated with, partnered with, or endorsed by these companies.</p>
+    </div>
+  </footer>
+</body>
+</html>

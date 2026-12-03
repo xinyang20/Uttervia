@@ -1,5 +1,54 @@
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 const cancelled = Symbol('cancelled')
+const copy = document.documentElement.lang.startsWith('en')
+  ? {
+      transcribing: 'Transcribing…',
+      thinking: 'Thinking…',
+      hero: {
+        text: "Let's walk through the designs together on Friday at 3 PM. Please bring your Figma links.",
+        chunks: ["Let's", ' walk through', ' the designs', ' together', ' on Friday', ' at 3 PM', ' please', ' bring', ' your Figma', ' links'],
+      },
+      dictate: {
+        raw: "Um, so let's move tomorrow's standup to 10:30, and I'll, uh, finish reviewing the PR tonight.",
+        polished: "Let's move tomorrow's standup to 10:30. I'll finish reviewing the PR tonight.",
+        chunks: ['Um, so', " let's move", " tomorrow's", ' standup', ' to 10:30,', " and I'll,", ' uh,', ' finish reviewing', ' the PR', ' tonight'],
+      },
+      edit: {
+        before: 'Jon',
+        after: 'John',
+        chunks: ['Change', ' Jon', ' to John', ' with', ' an H'],
+        edited: 'Edited · John',
+        remembered: 'Remembered · John',
+      },
+      translate: {
+        text: '没问题，下周就上线。有任何问题随时告诉我。',
+        chunks: ['Yes,', ' it ships', ' next week.', ' Let me know', ' if anything', ' comes up'],
+      },
+    }
+  : {
+      transcribing: '转录中…',
+      thinking: '思考中…',
+      hero: {
+        text: '周五下午三点，我们一起过一遍设计稿。记得带上 Figma 链接。',
+        chunks: ['周五', '下午', '三点', '我们', '一起', '过一遍', '设计稿，', '记得', '带上', ' Figma ', '链接'],
+      },
+      dictate: {
+        raw: '嗯，那个明天的 standup 改到十点半吧，然后 PR 我今晚 review 完。',
+        polished: '明天的 standup 改到十点半，PR 我今晚 review 完。',
+        chunks: ['嗯，', '那个', '明天的', ' standup ', '改到', '十点半吧，', '然后', ' PR ', '我今晚', ' review ', '完'],
+      },
+      edit: {
+        before: '王力',
+        after: '王立',
+        chunks: ['把', '王力的', '力', '改成', '立春的', '立'],
+        edited: '已修改 · 王立',
+        remembered: '已记住 · 王立',
+      },
+      translate: {
+        text: 'Yes, it ships next week. Let me know if anything comes up.',
+        chunks: ['对，', '下周', '上线，', '有什么', '问题', '随时', '跟我说'],
+      },
+    }
 
 function flash(element) {
   element.classList.remove('flash')
@@ -87,14 +136,14 @@ function createScene(root, script, reset) {
 }
 
 const hero = document.querySelector('[data-scene="hero"]')
-const heroText = '周五下午三点，我们一起过一遍设计稿。记得带上 Figma 链接。'
+const heroText = copy.hero.text
 const heroScene = createScene(
   hero,
   async (ctx, id) => {
     ctx.output.textContent = ''
     await ctx.wait(500, id)
-    await ctx.record(id, ['周五', '下午', '三点', '我们', '一起', '过一遍', '设计稿，', '记得', '带上', ' Figma ', '链接'])
-    await ctx.busy(id, '转录中…', 700)
+    await ctx.record(id, copy.hero.chunks)
+    await ctx.busy(id, copy.transcribing, 700)
     ctx.output.textContent = heroText
     flash(ctx.output)
     await ctx.finish(id)
@@ -106,18 +155,15 @@ const heroScene = createScene(
 
 const dictate = document.querySelector('[data-scene="dictate"]')
 const polish = dictate.closest('.panel').querySelector('[data-polish]')
-const dictateText = () =>
-  polish.checked
-    ? '明天的 standup 改到十点半，PR 我今晚 review 完。'
-    : '嗯，那个明天的 standup 改到十点半吧，然后 PR 我今晚 review 完。'
+const dictateText = () => (polish.checked ? copy.dictate.polished : copy.dictate.raw)
 const dictateScene = createScene(
   dictate,
   async (ctx, id) => {
     ctx.output.textContent = ''
     await ctx.wait(400, id)
-    await ctx.record(id, ['嗯，', '那个', '明天的', ' standup ', '改到', '十点半吧，', '然后', ' PR ', '我今晚', ' review ', '完'])
-    await ctx.busy(id, '转录中…', 600)
-    if (polish.checked) await ctx.busy(id, '思考中…', 1000)
+    await ctx.record(id, copy.dictate.chunks)
+    await ctx.busy(id, copy.transcribing, 600)
+    if (polish.checked) await ctx.busy(id, copy.thinking, 1000)
     ctx.output.textContent = dictateText()
     flash(ctx.output)
     await ctx.finish(id)
@@ -137,19 +183,19 @@ const editStatus = edit.querySelector('[data-edit-status]')
 const rememberButton = edit.querySelector('[data-edit="remember"]')
 const newTerm = edit.querySelector('[data-dict-new]')
 const selectOriginal = () => {
-  name.textContent = '王力'
+  name.textContent = copy.edit.before
   name.classList.add('selection')
 }
 const editScene = createScene(
   edit,
   async (ctx, id) => {
     await ctx.wait(400, id)
-    await ctx.record(id, ['把', '王力的', '力', '改成', '立春的', '立'])
-    await ctx.busy(id, '转录中…', 500)
-    name.textContent = '王立'
+    await ctx.record(id, copy.edit.chunks)
+    await ctx.busy(id, copy.transcribing, 500)
+    name.textContent = copy.edit.after
     name.classList.remove('selection')
     flash(name)
-    editStatus.textContent = '已修改 · 王立'
+    editStatus.textContent = copy.edit.edited
     rememberButton.hidden = !newTerm.hidden
     ctx.setState('edit')
     ctx.root.classList.remove('is-typing')
@@ -159,7 +205,7 @@ const editScene = createScene(
 edit.querySelector('.cap-edit').addEventListener('click', (event) => {
   const action = event.target.closest('[data-edit]')?.dataset.edit
   if (action === 'remember') {
-    editStatus.textContent = '已记住 · 王立'
+    editStatus.textContent = copy.edit.remembered
     rememberButton.hidden = true
     newTerm.hidden = false
     flash(newTerm)
@@ -171,14 +217,14 @@ edit.querySelector('.cap-edit').addEventListener('click', (event) => {
 })
 
 const translate = document.querySelector('[data-scene="translate"]')
-const translation = 'Yes, it ships next week. Let me know if anything comes up.'
+const translation = copy.translate.text
 const translateScene = createScene(
   translate,
   async (ctx, id) => {
     ctx.output.textContent = ''
     await ctx.wait(400, id)
-    await ctx.record(id, ['对，', '下周', '上线，', '有什么', '问题', '随时', '跟我说'])
-    await ctx.busy(id, '思考中…', 1100)
+    await ctx.record(id, copy.translate.chunks)
+    await ctx.busy(id, copy.thinking, 1100)
     ctx.output.textContent = translation
     flash(ctx.output)
     await ctx.finish(id)

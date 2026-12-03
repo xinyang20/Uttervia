@@ -1,5 +1,6 @@
 const releaseApi = 'https://api.github.com/repos/xinyang20/Uttervia/releases/latest'
 const cacheKey = 'uttervia-latest-dmg-release'
+const english = document.documentElement.lang.startsWith('en')
 
 async function latestRelease() {
   const cached = sessionStorage.getItem(cacheKey)
@@ -19,12 +20,12 @@ latestRelease()
     document.querySelector('[data-release-version]').textContent = release.tag
     document.querySelector('[data-release-link]').href = release.url
     if (release.date) {
-      const date = new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' }).format(new Date(release.date))
-      document.querySelector('[data-release-date]').textContent = '，' + date + '发布'
+      const date = new Intl.DateTimeFormat(english ? 'en-US' : 'zh-CN', { year: 'numeric', month: 'long', day: 'numeric' }).format(new Date(release.date))
+      document.querySelector('[data-release-date]').textContent = english ? ', released ' + date : '，' + date + '发布'
     }
     document.querySelector('[data-release]').hidden = false
     if (release.size) {
-      const size = '约 ' + Math.round(release.size / 1e6) + ' MB'
+      const size = (english ? 'about ' : '约 ') + Math.round(release.size / 1e6) + ' MB'
       for (const element of document.querySelectorAll('[data-dmg-size]')) element.textContent = size
     }
   })

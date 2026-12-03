@@ -13,12 +13,15 @@ const types = {
   '.txt': 'text/plain; charset=utf-8',
   '.webp': 'image/webp',
   '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.xml': 'application/xml; charset=utf-8',
+  '.woff2': 'font/woff2',
 }
 
 const server = createServer(async (request, response) => {
   const pathname = (request.url ?? '/').split('?')[0]
-  const asset = pathname === '/' ? '/index.html' : pathname
-  if (!/^\/(?:assets\/)?[\w-]+\.[\w]+$/.test(asset) || !['GET', 'HEAD'].includes(request.method)) {
+  const asset = pathname.endsWith('/') ? pathname + 'index.html' : pathname
+  if (!/^\/(?:en\/)?(?:(?:assets|fonts)\/)?[\w-]+\.[\w]+$/.test(asset) || !['GET', 'HEAD'].includes(request.method)) {
     response.writeHead(404).end()
     return
   }
