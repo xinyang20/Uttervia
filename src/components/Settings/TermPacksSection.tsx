@@ -14,6 +14,7 @@ import {
   type TermPackSearchEntry,
 } from '../../lib/tauri'
 import { useAppStore } from '../../stores/appStore'
+import { Switch } from './shared/Switch'
 
 export function TermPacksSection() {
   const { t } = useTranslation()
@@ -163,15 +164,13 @@ export function TermPacksSection() {
                 />
               </button>
               <label className="flex shrink-0 items-center gap-1.5 text-[12px] text-text-secondary">
-                <input
-                  type="checkbox"
-                  role="switch"
+                <Switch
+                  size="sm"
                   checked={pack.enabled}
                   disabled={busy}
                   aria-label={t('termPacks.enable', { name: pack.name })}
-                  className="h-4 w-4"
-                  onChange={(event) => {
-                    void change(() => setTermPackEnabled(pack.id, event.target.checked))
+                  onChange={(enabled) => {
+                    void change(() => setTermPackEnabled(pack.id, enabled))
                   }}
                 />
                 {t('termPacks.enabled')}

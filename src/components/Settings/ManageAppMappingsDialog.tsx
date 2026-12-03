@@ -8,6 +8,7 @@ import {
   setCustomAppMappingEnabled,
 } from '../../lib/tauri'
 import { AppLogo } from '../AppLogo'
+import { Switch } from './shared/Switch'
 
 interface ManageAppMappingsDialogProps {
   mappings: CustomAppMappingView[]
@@ -128,23 +129,13 @@ export function ManageAppMappingsDialog({
                   </p>
                   <p className="truncate text-[11px] text-text-tertiary">{mapping.displayValue}</p>
                 </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={mapping.enabled}
+                <Switch
+                  size="sm"
+                  checked={mapping.enabled}
                   aria-label={t('settings.mappingEnabled')}
                   disabled={busyId === mapping.id}
-                  onClick={() => void setEnabled(mapping)}
-                  className={`relative h-5 w-9 flex-none rounded-full border-none transition-colors disabled:opacity-40 ${
-                    mapping.enabled ? 'bg-accent' : 'bg-border'
-                  }`}
-                >
-                  <span
-                    className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${
-                      mapping.enabled ? 'translate-x-[18px]' : 'translate-x-0.5'
-                    }`}
-                  />
-                </button>
+                  onChange={() => void setEnabled(mapping)}
+                />
                 <button
                   type="button"
                   onClick={() => onEdit(mapping)}
