@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { RefreshCw } from 'lucide-react'
 import { useAppStore } from '../../stores/appStore'
 import { getAudioInputDevices, type AudioInputDevices } from '../../lib/audioDevices'
+import { Select } from '../Select'
 
 export function MicrophoneSelect() {
   const { t } = useTranslation()
@@ -53,36 +54,38 @@ export function MicrophoneSelect() {
         {t('microphone.title')}
       </label>
       <div className="flex items-center gap-2">
-        <select
-          id="audio-input-device"
-          value={selected?.id ?? ''}
-          disabled={loading && !inventory}
-          onChange={(event) => {
-            const device = inventory?.devices.find((item) => item.id === event.target.value)
-            if (event.target.value === '') updateConfig({ audio_input_device: null })
-            else if (device)
-              updateConfig({ audio_input_device: { id: device.id, name: device.name } })
-          }}
-          className="min-w-0 flex-1 rounded-[8px] border border-border bg-bg-secondary px-3 py-2 text-[13px] text-text-primary"
-          aria-describedby="microphone-routing-help"
-        >
-          <option value="">
-            {defaultName
-              ? t('microphone.systemWithDevice', { name: defaultName })
-              : t('microphone.system')}
-          </option>
-          {selected && (!inventory || missing) && (
-            <option value={selected.id}>
-              {selected.name}
-              {missing ? ` — ${t('microphone.disconnected')}` : ''}
-            </option>
-          )}
-          {inventory?.devices.map((device) => (
-            <option key={device.id} value={device.id}>
-              {device.name}
-            </option>
-          ))}
-        </select>
+        <div className="min-w-0 flex-1">
+          <Select
+            id="audio-input-device"
+            value={selected?.id ?? ''}
+            disabled={loading && !inventory}
+            aria-describedby="microphone-routing-help"
+            options={[
+              {
+                value: '',
+                label: defaultName
+                  ? t('microphone.systemWithDevice', { name: defaultName })
+                  : t('microphone.system'),
+              },
+              ...(selected && (!inventory || missing)
+                ? [
+                    {
+                      value: selected.id,
+                      label: `${selected.name}${missing ? ` — ${t('microphone.disconnected')}` : ''}`,
+                    },
+                  ]
+                : []),
+              ...(inventory?.devices.map((device) => ({ value: device.id, label: device.name })) ??
+                []),
+            ]}
+            onChange={(id) => {
+              const device = inventory?.devices.find((item) => item.id === id)
+              if (id === '') updateConfig({ audio_input_device: null })
+              else if (device)
+                updateConfig({ audio_input_device: { id: device.id, name: device.name } })
+            }}
+          />
+        </div>
         <button
           type="button"
           onClick={() => void refresh()}

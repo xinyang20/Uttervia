@@ -24,7 +24,9 @@
     "upgrade": "Atualizar",
     "pro": "Pro",
     "mainNavigation": "Navegação principal",
-    "personalization": "Personal style"
+    "personalization": "Personal style",
+    "dictionary": "Dicionário",
+    "scenes": "Cenas"
   },
   "errors": {
     "stt_timeout": "O reconhecimento de fala expirou. Tente novamente.",
@@ -365,9 +367,6 @@
     "baseUrl": "URL Base",
     "enableAiPolish": "Ativar Polimento por IA",
     "enableAiPolishDesc": "Limpa, formata e melhora automaticamente sua fala antes da saída.",
-    "contextAdaptation": "Adaptar a escrita ao aplicativo atual",
-    "contextAdaptationHint": "Usa uma categoria privada de aplicativo determinada localmente para ajustar o estilo de escrita.",
-    "contextAdaptationApps": "Aplicativos adaptados ao contexto",
     "lastDictationContext": "Último contexto de ditado",
     "browserAccessHint": "Permita acesso ao navegador para usar modos do Gmail, Docs e Slack Web.",
     "allowBrowserAccess": "Permitir",
@@ -441,8 +440,6 @@
     "customPolishInstructions": "Instruções de refinamento personalizadas",
     "customPolishInstructionsPlaceholder": "Opcional: manter um tom conciso, preservar termos especializados ou seguir o estilo da sua equipe.",
     "customPolishInstructionsCount": "{{count}} / 2000 caracteres",
-    "activeScene": "Cena ativa: {{name}}",
-    "clearActiveScene": "Desativar cena",
     "appStyleMenu": "Estilo de escrita do aplicativo",
     "useDifferentWritingStyle": "Usar outro estilo de escrita",
     "manageAppMappings": "Gerenciar associações de aplicativos",
@@ -487,6 +484,7 @@
     "general": "Geral"
   },
   "dictionary": {
+    "pageDescription": "Names, pronunciation hints, and corrections are used during recognition and polishing. Everything stays on this device.",
     "word": "Palavra",
     "pronunciation": "Pronúncia",
     "pronunciationOptional": "Pronúncia (opcional)",
@@ -530,107 +528,12 @@
     "exportFailed": "Falha ao exportar dicionário"
   },
   "scenes": {
-    "signInToBrowse": "Entre para navegar pelos pacotes de cenas.",
-    "failedToLoad": "Falha ao carregar cenas.",
-    "retry": "Tentar novamente",
-    "noScenes": "Nenhum pacote de cenas disponível ainda.",
-    "all": "Todos",
-    "pro": "PRO",
-    "upgradeToUse": "Atualize para Pro para usar este pacote de cenas.",
-    "promptTemplate": "Modelo de Prompt",
-    "copyPrompt": "Copiar prompt",
-    "copied": "Copiado",
-    "dictionaryTerms": "Termos do Dicionário ({{count}})",
-    "moreTerms": "+{{count}} mais",
-    "mergeIntoDictionary": "Mesclar no dicionário",
-    "addedTerms": "{{count}} termos adicionados",
-    "failedToMerge": "Falha ao mesclar termos",
-    "myScenes": "Minhas cenas",
-    "noCustomScenes": "Ainda não há cenas personalizadas",
-    "noCustomScenesDesc": "Crie uma cena local para salvar uma instrução reutilizável de refinamento com IA.",
-    "newScene": "Nova cena",
-    "builtInScenes": "Cenas integradas",
-    "cloudPacks": "Pacotes na nuvem",
-    "refresh": "Atualizar",
-    "noCloudPacks": "Ainda não há pacotes de cenas na nuvem. Você pode continuar criando cenas locais personalizadas acima.",
-    "failedToSave": "Não foi possível salvar a cena.",
-    "export": "Exportar",
-    "import": "Importar",
     "importedScenes": "{{count}} cenas importadas",
     "importSkippedInvalid": "{{count}} inválidas",
     "importSkippedLimit": "{{count}} acima do limite",
     "importRenamedConflicts": "{{count}} renomeadas",
     "importFailed": "Não foi possível importar as cenas.",
-    "importNothing": "Nenhuma cena válida encontrada.",
-    "sceneName": "Nome da cena",
-    "sceneDescription": "Descrição",
-    "saveAndActivate": "Salvar e ativar",
-    "activeScene": "Cena ativa: {{name}}",
-    "clearActive": "Limpar",
-    "active": "Ativa",
-    "activate": "Ativar",
-    "duplicate": "Duplicar",
-    "edit": "Editar",
-    "delete": "Excluir",
-    "deleteConfirm": "Excluir esta cena?",
-    "copyName": "Cópia de {{name}}",
-    "builtin": {
-      "cleanDictation": {
-        "name": "Ditado limpo",
-        "description": "Limpar levemente a transcrição, preservando o significado."
-      },
-      "meetingNotes": {
-        "name": "Notas de reunião",
-        "description": "Transformar o ditado em tópicos estruturados, decisões e tarefas."
-      },
-      "professionalEmail": {
-        "name": "E-mail profissional",
-        "description": "Reescrever notas faladas como um e-mail profissional e conciso."
-      },
-      "supportReply": {
-        "name": "Resposta de suporte",
-        "description": "Transformar o ditado em uma resposta útil de atendimento ao cliente."
-      },
-      "technicalExplanation": {
-        "name": "Explicação técnica",
-        "description": "Organizar notas faladas em uma explicação técnica clara."
-      },
-      "codeComment": {
-        "name": "Comentário de código",
-        "description": "Escrever um comentário conciso de revisão de código ou uma nota técnica."
-      },
-      "productSpecNotes": {
-        "name": "Notas de especificação do produto",
-        "description": "Organizar o ditado em objetivos, requisitos e perguntas em aberto."
-      }
-    },
-    "appWritingModes": "Modos de escrita por app",
-    "appWritingModesDesc": "Cada tipo de app tem um modo de escrita padrão. Você pode trocar por uma cena personalizada.",
-    "appWritingScene": "Cena de escrita",
-    "appModeDescriptions": {
-      "email": "Apps de email como Gmail, Outlook e Mail.",
-      "work_chat": "Chats de trabalho como Slack, Lark, Teams e DingTalk.",
-      "personal_chat": "Chats pessoais como WeChat, Messages e WhatsApp.",
-      "document": "Documentos e notas como Google Docs, Notion, Word e Yuque.",
-      "project_management": "Ferramentas de projeto como Linear, Jira e Confluence.",
-      "developer_collaboration": "Colaboração de desenvolvimento como GitHub e GitLab.",
-      "prompt_or_code": "Ferramentas de prompt e código como Cursor, VS Code e JetBrains.",
-      "support": "Ferramentas de suporte como Zendesk e Intercom.",
-      "social": "Apps sociais como X e LinkedIn."
-    },
-    "systemModes": {
-      "email": "Formato de email",
-      "work_chat": "Chat de trabalho",
-      "personal_chat": "Chat pessoal",
-      "document": "Notas de documento",
-      "project_management": "Atualização de projeto",
-      "developer_collaboration": "Nota de engenharia",
-      "prompt_or_code": "Pedido de prompt / código",
-      "support": "Resposta de suporte",
-      "social": "Post social"
-    },
-    "systemSceneDescription": "Modo de escrita padrão. Você pode editar ou restaurar o padrão.",
-    "resetSystemScene": "Restaurar padrão"
+    "importNothing": "Nenhuma cena válida encontrada."
   },
   "history": {
     "title": "Histórico",

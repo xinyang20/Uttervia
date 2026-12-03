@@ -43,8 +43,7 @@ fn validate_optional_scene_id(
     let Some(scene_id) = scene_id else {
         return Ok(None);
     };
-    crate::storage::scene_prompt_for_id(config, &scene_id)
-        .is_some()
+    (scene_id == crate::scenes::NO_SCENE_ID || crate::storage::scene_exists(config, &scene_id))
         .then_some(Some(scene_id))
         .ok_or_else(|| "custom_app_mapping_scene_not_found".to_string())
 }
@@ -183,27 +182,24 @@ pub async fn set_family_scene_assignment(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::storage::{ActiveScene, CustomScene};
+    use crate::storage::CustomScene;
 
-    #[test]
-    fn mapping_scene_validation_accepts_known_scenes_only() {
+    fn config_with_scene() -> AppConfig {
         let mut config = AppConfig::default();
         config.custom_scenes.push(CustomScene {
             id: "custom_focus".to_string(),
             name: "Focus".to_string(),
-            description: String::new(),
-            prompt_template: "Use short bullets.".to_string(),
-            created_at: String::new(),
-            updated_at: String::new(),
+            ..CustomScene::default()
         });
+        config
+    }
+
+    #[test]
+    fn mapping_scene_validation_accepts_known_scenes_only() {
+        let config = config_with_scene();
 
         assert_eq!(
-            validate_optional_scene_id(&config, Some("  builtin_professional_email  ".to_string()))
-                .unwrap(),
-            Some("builtin_professional_email".to_string())
-        );
-        assert_eq!(
-            validate_optional_scene_id(&config, Some("custom_focus".to_string())).unwrap(),
+            validate_optional_scene_id(&config, Some("  custom_focus  ".to_string())).unwrap(),
             Some("custom_focus".to_string())
         );
         assert_eq!(
@@ -211,59 +207,35 @@ mod tests {
             None
         );
         assert_eq!(
-            validate_optional_scene_id(&config, Some("missing".to_string())).unwrap_err(),
+            validate_optional_scene_id(&config, Some("builtin_professional_email".to_string()))
+                .unwrap_err(),
             "custom_app_mapping_scene_not_found"
         );
     }
 
     #[test]
     fn family_assignment_update_is_unique_and_supports_clear() {
-        let mut config = AppConfig {
-            family_scene_assignments: vec![FamilySceneAssignment {
-                family: ContextFamily::Email,
-                scene_id: "builtin_clean_dictation".to_string(),
-            }],
-            ..Default::default()
-        };
+        let mut config = config_with_scene();
+        config.family_scene_assignments = vec![FamilySceneAssignment {
+            family: ContextFamily::Email,
+            scene_id: "old".to_string(),
+        }];
 
         set_family_assignment_value(
             &mut config,
             ContextFamily::Email,
-            Some("builtin_professional_email".to_string()),
+            Some("custom_focus".to_string()),
         )
         .unwrap();
         assert_eq!(
             config.family_scene_assignments,
             vec![FamilySceneAssignment {
                 family: ContextFamily::Email,
-                scene_id: "builtin_professional_email".to_string(),
+                scene_id: "custom_focus".to_string(),
             }]
         );
 
         set_family_assignment_value(&mut config, ContextFamily::Email, None).unwrap();
         assert!(config.family_scene_assignments.is_empty());
-    }
-
-    #[test]
-    fn manual_scene_does_not_block_saving_an_automatic_assignment() {
-        let mut config = AppConfig {
-            active_scene: Some(ActiveScene {
-                id: "builtin_meeting_notes".to_string(),
-                source: "builtin".to_string(),
-                name: "Meeting Notes".to_string(),
-                prompt_template: "Manual scene wins at runtime.".to_string(),
-            }),
-            ..Default::default()
-        };
-
-        set_family_assignment_value(
-            &mut config,
-            ContextFamily::WorkChat,
-            Some("builtin_clean_dictation".to_string()),
-        )
-        .unwrap();
-
-        assert_eq!(config.family_scene_assignments.len(), 1);
-        assert!(config.active_scene.is_some());
     }
 }

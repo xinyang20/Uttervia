@@ -165,6 +165,26 @@ impl UserAppMappingCollection {
         Ok(mapping)
     }
 
+    pub(crate) fn remember_scene(
+        &mut self,
+        candidate: &MappingCandidate,
+        family: ContextFamily,
+        scene_id: Option<String>,
+    ) -> Result<CustomAppMapping, String> {
+        let matcher = normalize_matcher(candidate.matcher.clone())?;
+        if let Some(mapping) = self
+            .mappings
+            .iter_mut()
+            .find(|mapping| mapping.matcher == matcher)
+        {
+            mapping.family = family;
+            mapping.scene_id = sanitize_scene_id(scene_id);
+            mapping.enabled = true;
+            return Ok(mapping.clone());
+        }
+        self.save_candidate(candidate, &candidate.suggested_label, family, scene_id)
+    }
+
     pub(crate) fn update(
         &mut self,
         id: &str,
@@ -525,6 +545,16 @@ impl UserAppMappingStore {
             .map(|mapping| self.mapping_view(&mapping))
     }
 
+    pub(crate) fn remember_scene(
+        &self,
+        candidate: &MappingCandidate,
+        family: ContextFamily,
+        scene_id: Option<String>,
+    ) -> Result<CustomAppMappingView, String> {
+        self.mutate(|collection| collection.remember_scene(candidate, family, scene_id))
+            .map(|mapping| self.mapping_view(&mapping))
+    }
+
     pub fn update(
         &self,
         id: &str,
@@ -633,6 +663,29 @@ mod tests {
             current_family: ContextFamily::General,
             icon_key: "general".to_string(),
         }
+    }
+
+    #[test]
+    fn remember_scene_creates_then_updates_one_mapping_per_app() {
+        let mut collection = UserAppMappingCollection::default();
+        let candidate = web_candidate(1, "mail.example.com");
+
+        let created = collection
+            .remember_scene(
+                &candidate,
+                ContextFamily::Email,
+                Some("preset_email".into()),
+            )
+            .unwrap();
+        assert_eq!(created.scene_id.as_deref(), Some("preset_email"));
+
+        let updated = collection
+            .remember_scene(&candidate, ContextFamily::General, None)
+            .unwrap();
+        assert_eq!(updated.id, created.id);
+        assert_eq!(updated.family, ContextFamily::General);
+        assert_eq!(updated.scene_id, None);
+        assert_eq!(collection.mappings().len(), 1);
     }
 
     #[test]

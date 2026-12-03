@@ -201,6 +201,7 @@ export function History() {
                           time={entry.created_at.split('T')[1]?.slice(0, 5) || ''}
                           providerKind={entry.provider_kind}
                           browserAccessStatus={entry.browser_access_status}
+                          sceneName={entry.active_scene_name}
                         />
                         {entry.output_status && outputStatusLabel(entry.output_status) && (
                           <p className="text-[11px] text-warning mt-1 leading-snug break-words">

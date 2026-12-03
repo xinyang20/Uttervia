@@ -1,137 +1,42 @@
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Check, ChevronDown, Copy, Download, Pencil, Plus, Trash2, Upload } from 'lucide-react'
+import { ChevronDown, Download, Plus, RotateCcw, Trash2, Upload } from 'lucide-react'
 import {
   useAppStore,
   type AppConfig,
   type ContextFamily,
   type CustomScene,
-  type FamilySceneAssignment,
-  type SystemSceneOverride,
+  type SceneFormatting,
+  type SceneReplacement,
+  type SceneStyle,
 } from '../../stores/appStore'
-import { setFamilySceneAssignment, updateConfig as persistConfig } from '../../lib/tauri'
+import {
+  getDefaultPresetScene,
+  previewScene,
+  restorePresetScenes,
+  setFamilySceneAssignment,
+  updateConfig as persistConfig,
+} from '../../lib/tauri'
 import { importCustomScenesJson, serializeCustomScenes } from '../../lib/scenes/sceneImportExport'
+import {
+  SCENE_FAMILIES,
+  SCENE_REPLACEMENTS_MAX,
+  invalidRegex,
+  normalizeSceneFormatting,
+  normalizeSceneStyle,
+  sceneSummary,
+  useSceneCopy,
+  type SceneCopy,
+} from '../../lib/scenes/sceneOptions'
 import { AppLogo } from '../AppLogo'
+import { Select } from '../Select'
+import { SegmentedControl } from './shared/SegmentedControl'
+import { AppSceneRules } from './AppSceneRules'
 
-interface EditorState {
-  mode: 'create' | 'edit' | 'system'
-  id: string | null
-  name: string
-  description: string
-  promptTemplate: string
-}
-
-const APP_WRITING_MODES: Array<{
-  family: Exclude<ContextFamily, 'general'>
-  systemSceneId: string
-  icons: Array<{ label: string; iconKey: string }>
-}> = [
-  {
-    family: 'email',
-    systemSceneId: 'system_email',
-    icons: [
-      { label: 'Gmail', iconKey: 'gmail' },
-      { label: 'Apple Mail', iconKey: 'apple-mail' },
-    ],
-  },
-  {
-    family: 'work_chat',
-    systemSceneId: 'system_work_chat',
-    icons: [
-      { label: 'Slack', iconKey: 'slack' },
-      { label: 'Lark', iconKey: 'lark' },
-    ],
-  },
-  {
-    family: 'personal_chat',
-    systemSceneId: 'system_personal_chat',
-    icons: [
-      { label: 'WeChat', iconKey: 'wechat' },
-      { label: 'WhatsApp', iconKey: 'whatsapp' },
-    ],
-  },
-  {
-    family: 'document',
-    systemSceneId: 'system_document',
-    icons: [
-      { label: 'Google Docs', iconKey: 'google-docs' },
-      { label: 'Notion', iconKey: 'notion' },
-    ],
-  },
-  {
-    family: 'project_management',
-    systemSceneId: 'system_project_management',
-    icons: [
-      { label: 'Linear', iconKey: 'linear' },
-      { label: 'Jira', iconKey: 'jira' },
-    ],
-  },
-  {
-    family: 'developer_collaboration',
-    systemSceneId: 'system_developer_collaboration',
-    icons: [
-      { label: 'GitHub', iconKey: 'github' },
-      { label: 'GitLab', iconKey: 'gitlab' },
-    ],
-  },
-  {
-    family: 'prompt_or_code',
-    systemSceneId: 'system_prompt_or_code',
-    icons: [
-      { label: 'Cursor', iconKey: 'cursor' },
-      { label: 'VS Code', iconKey: 'vscode' },
-    ],
-  },
-  {
-    family: 'support',
-    systemSceneId: 'system_support',
-    icons: [
-      { label: 'Zendesk', iconKey: 'zendesk' },
-      { label: 'Intercom', iconKey: 'intercom' },
-    ],
-  },
-  {
-    family: 'social',
-    systemSceneId: 'system_social',
-    icons: [
-      { label: 'X', iconKey: 'x' },
-      { label: 'LinkedIn', iconKey: 'linkedin' },
-    ],
-  },
-]
-
-const SYSTEM_SCENE_PROMPTS: Record<string, string> = {
-  system_email:
-    'Email system mode: produce an email body when there is enough content. Use a greeting when the recipient is spoken, concise body paragraphs, and a light closing when appropriate. Do not generate a subject unless explicitly requested.',
-  system_work_chat:
-    'Work chat system mode: keep it casual and concise. Use short sentences or simple line breaks when helpful. No greeting or sign-off.',
-  system_personal_chat:
-    "Personal chat system mode: keep the user's casual voice and short-message rhythm; do not turn it into business writing.",
-  system_document:
-    'Document system mode: use coherent paragraphs. Use short headings or bullet points when the spoken structure has sections, takeaways, or multiple items.',
-  system_project_management:
-    'Project update system mode: format as a compact update with bullets for progress, blockers, and next steps when spoken. Do not invent owners, deadlines, or ticket fields.',
-  system_developer_collaboration:
-    'Engineering note system mode: format as a concise review or engineering note. Use bullets for issue, impact, and suggestion when helpful. Preserve technical identifiers exactly.',
-  system_prompt_or_code:
-    'Prompt/code system mode: make the spoken request explicit and usable. Use compact bullets for goal, constraints, and output shape when implied, but never invent code or unstated requirements.',
-  system_support:
-    'Support reply system mode: write a clear, empathetic reply. Use short paragraphs or numbered steps when next actions are spoken. Do not invent policy, refund, or resolution claims.',
-  system_social:
-    "Social post system mode: keep the user's voice and make it readable as a short post. No hashtags, emoji, or calls to action unless spoken.",
-}
-
-function systemFamilyForId(id: string): Exclude<ContextFamily, 'general'> {
-  return APP_WRITING_MODES.find((mode) => mode.systemSceneId === id)?.family ?? 'email'
-}
-
-const emptyEditor = (): EditorState => ({
-  mode: 'create',
-  id: null,
-  name: '',
-  description: '',
-  promptTemplate: '',
-})
+const inputClass =
+  'w-full px-3 py-2 rounded-[8px] border border-border bg-bg-primary text-[13px] text-text-primary outline-none focus:border-border-focus'
+const quietButtonClass =
+  'flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] border border-border bg-transparent text-text-secondary text-[12px] cursor-pointer hover:text-text-primary hover:border-border-focus transition-colors disabled:opacity-45 disabled:cursor-not-allowed'
 
 function createSceneId() {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
@@ -142,6 +47,33 @@ function createSceneId() {
 
 function nowIso() {
   return new Date().toISOString()
+}
+
+function choices<T extends string>(labels: Record<T, string>) {
+  return (Object.entries(labels) as Array<[T, string]>).map(([value, label]) => ({ value, label }))
+}
+
+function emptyScene(): CustomScene {
+  const timestamp = nowIso()
+  return {
+    id: '',
+    name: '',
+    description: '',
+    prompt_template: '',
+    created_at: timestamp,
+    updated_at: timestamp,
+    preset_id: '',
+    style: normalizeSceneStyle(null),
+    formatting: normalizeSceneFormatting(null),
+  }
+}
+
+function withOptions(scene: CustomScene): CustomScene {
+  return {
+    ...scene,
+    style: normalizeSceneStyle(scene.style),
+    formatting: normalizeSceneFormatting(scene.formatting),
+  }
 }
 
 function readFileText(file: File): Promise<string> {
@@ -159,18 +91,21 @@ function readFileText(file: File): Promise<string> {
 
 export function ScenesPane() {
   const { t } = useTranslation()
+  const copy = useSceneCopy()
   const config = useAppStore((s) => s.config)
   const setConfig = useAppStore((s) => s.setConfig)
   const setSavedConfig = useAppStore((s) => s.setSavedConfig)
   const applyPersistedConfigPatch = useAppStore((s) => s.applyPersistedConfigPatch)
 
-  const [copiedId, setCopiedId] = useState<string | null>(null)
-  const [mergeMsg, setMergeMsg] = useState<string | null>(null)
-  const [mergeOk, setMergeOk] = useState(false)
-  const [editor, setEditor] = useState<EditorState | null>(null)
-  const [saveError, setSaveError] = useState<string | null>(null)
+  const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null)
+  const [editor, setEditor] = useState<CustomScene | null>(null)
   const [deleteCandidateId, setDeleteCandidateId] = useState<string | null>(null)
   const importInputRef = useRef<HTMLInputElement | null>(null)
+
+  const flash = (text: string, ok: boolean) => {
+    setMessage({ text, ok })
+    if (ok) setTimeout(() => setMessage(null), 3000)
+  }
 
   const saveConfigPatch = async (patch: Partial<AppConfig>): Promise<boolean> => {
     const previousConfig = useAppStore.getState().config
@@ -178,7 +113,7 @@ export function ScenesPane() {
     const nextConfig = { ...previousConfig, ...patch }
     const nextPersistedConfig = { ...(previousSavedConfig ?? previousConfig), ...patch }
     setConfig(nextConfig)
-    setSaveError(null)
+    setMessage(null)
     try {
       await persistConfig(nextPersistedConfig)
       if (previousSavedConfig) applyPersistedConfigPatch(patch)
@@ -186,141 +121,84 @@ export function ScenesPane() {
       return true
     } catch {
       setConfig(previousConfig)
-      setSaveError(t('scenes.failedToSave'))
+      flash(copy.saveError, false)
       return false
     }
   }
 
-  const sceneOptions = config.custom_scenes.map((scene) => ({ id: scene.id, name: scene.name }))
+  const sceneChoices = [
+    { value: '', label: copy.noScene },
+    ...config.custom_scenes.map((scene) => ({ value: scene.id, label: scene.name })),
+  ]
+
+  const familiesFor = (sceneId: string) =>
+    config.family_scene_assignments
+      .filter((assignment) => assignment.scene_id === sceneId)
+      .map((assignment) => assignment.family)
 
   const handleFamilySceneChange = async (family: ContextFamily, sceneId: string) => {
-    setSaveError(null)
+    setMessage(null)
     try {
       const assignments = await setFamilySceneAssignment(family, sceneId || null)
       applyPersistedConfigPatch({ family_scene_assignments: assignments })
     } catch {
-      setSaveError(t('scenes.failedToSave'))
+      flash(copy.saveError, false)
     }
-  }
-
-  const handleStartCreate = () => {
-    setEditor(emptyEditor())
-  }
-
-  const handleClearActiveScene = async () => {
-    await saveConfigPatch({ active_scene: null })
-  }
-
-  const handleStartEdit = (scene: CustomScene) => {
-    setEditor({
-      mode: 'edit',
-      id: scene.id,
-      name: scene.name,
-      description: scene.description,
-      promptTemplate: scene.prompt_template,
-    })
-  }
-
-  const systemOverrideFor = (id: string) =>
-    config.system_scene_overrides.find((scene) => scene.id === id)
-
-  const handleStartEditSystem = (id: string) => {
-    setEditor({
-      mode: 'system',
-      id,
-      name: t(`scenes.systemModes.${systemFamilyForId(id)}`),
-      description: t('scenes.systemSceneDescription'),
-      promptTemplate: systemOverrideFor(id)?.prompt_template ?? SYSTEM_SCENE_PROMPTS[id] ?? '',
-    })
   }
 
   const handleSaveEditor = async () => {
-    if (!editor) return
-    const name = editor.name.trim()
-    const description = editor.description.trim()
-    const promptTemplate = editor.promptTemplate.trim()
-    if (!name || !promptTemplate) return
-
+    if (!editor || !editor.name.trim()) return
     const timestamp = nowIso()
-    if (editor.mode === 'system' && editor.id) {
-      const nextOverride: SystemSceneOverride = {
-        id: editor.id,
-        prompt_template: promptTemplate,
-      }
-      const nextOverrides = [
-        ...config.system_scene_overrides.filter((scene) => scene.id !== editor.id),
-        nextOverride,
-      ]
-      if (await saveConfigPatch({ system_scene_overrides: nextOverrides })) {
-        setEditor(null)
-      }
-      return
+    const saved: CustomScene = {
+      ...withOptions(editor),
+      id: editor.id || createSceneId(),
+      name: editor.name.trim(),
+      description: editor.description.trim(),
+      prompt_template: editor.prompt_template.trim(),
+      updated_at: timestamp,
     }
-
-    let nextScenes: CustomScene[]
-    let savedScene: CustomScene
-
-    if (editor.mode === 'edit' && editor.id) {
-      const existing = config.custom_scenes.find((scene) => scene.id === editor.id)
-      savedScene = {
-        id: editor.id,
-        name,
-        description,
-        prompt_template: promptTemplate,
-        created_at: existing?.created_at ?? timestamp,
-        updated_at: timestamp,
-      }
-      nextScenes = config.custom_scenes.map((scene) =>
-        scene.id === editor.id ? savedScene : scene,
-      )
-    } else {
-      savedScene = {
-        id: createSceneId(),
-        name,
-        description,
-        prompt_template: promptTemplate,
-        created_at: timestamp,
-        updated_at: timestamp,
-      }
-      nextScenes = [...config.custom_scenes, savedScene]
-    }
-
+    const exists = config.custom_scenes.some((scene) => scene.id === saved.id)
+    const nextScenes = exists
+      ? config.custom_scenes.map((scene) => (scene.id === saved.id ? saved : scene))
+      : [...config.custom_scenes, saved]
     if (await saveConfigPatch({ custom_scenes: nextScenes })) setEditor(null)
   }
 
-  const handleDuplicateCustom = async (scene: CustomScene) => {
+  const handleDuplicate = async (scene: CustomScene) => {
     const timestamp = nowIso()
-    const copy: CustomScene = {
-      ...scene,
+    const duplicate: CustomScene = {
+      ...withOptions(scene),
       id: createSceneId(),
-      name: t('scenes.copyName', { name: scene.name }),
+      name: copy.copyName(scene.name),
+      preset_id: '',
       created_at: timestamp,
       updated_at: timestamp,
     }
-    await saveConfigPatch({ custom_scenes: [...config.custom_scenes, copy] })
+    await saveConfigPatch({ custom_scenes: [...config.custom_scenes, duplicate] })
   }
 
-  const handleDeleteCustom = async (scene: CustomScene) => {
+  const handleDelete = async (scene: CustomScene) => {
     const saved = await saveConfigPatch({
       custom_scenes: config.custom_scenes.filter((item) => item.id !== scene.id),
       family_scene_assignments: config.family_scene_assignments.filter(
         (assignment) => assignment.scene_id !== scene.id,
       ),
-      active_scene:
-        config.active_scene?.source === 'custom' && config.active_scene.id === scene.id
-          ? null
-          : config.active_scene,
     })
     if (saved) setDeleteCandidateId(null)
   }
 
-  const handleResetSystemScene = async (id: string) => {
-    await saveConfigPatch({
-      system_scene_overrides: config.system_scene_overrides.filter((scene) => scene.id !== id),
-    })
+  const handleRestorePresets = async () => {
+    setMessage(null)
+    try {
+      const restored = await restorePresetScenes()
+      applyPersistedConfigPatch(restored)
+      flash(copy.restoredPresets, true)
+    } catch {
+      flash(copy.saveError, false)
+    }
   }
 
-  const handleExportCustomScenes = () => {
+  const handleExport = () => {
     const json = serializeCustomScenes(config.custom_scenes)
     const blob = new Blob([json], { type: 'application/json' })
     const url = URL.createObjectURL(blob)
@@ -331,30 +209,23 @@ export function ScenesPane() {
     URL.revokeObjectURL(url)
   }
 
-  const handleImportCustomScenes = async (file: File | undefined) => {
+  const handleImport = async (file: File | undefined) => {
     if (!file) return
-    setSaveError(null)
-    setMergeMsg(null)
-    setMergeOk(false)
-
+    setMessage(null)
     try {
-      const json = await readFileText(file)
-      const result = importCustomScenesJson(json, {
+      const result = importCustomScenesJson(await readFileText(file), {
         existingIds: new Set(config.custom_scenes.map((scene) => scene.id)),
         createId: createSceneId,
         nowIso,
       })
-
       if (result.scenes.length === 0) {
-        setSaveError(t('scenes.importNothing'))
+        flash(t('scenes.importNothing'), false)
         return
       }
-
-      const saved = await saveConfigPatch({
-        custom_scenes: [...config.custom_scenes, ...result.scenes],
-      })
-      if (!saved) return
-      const importNotes = [
+      if (!(await saveConfigPatch({ custom_scenes: [...config.custom_scenes, ...result.scenes] })))
+        return
+      const notes = [
+        t('scenes.importedScenes', { count: result.scenes.length }),
         result.report.skippedInvalid > 0
           ? t('scenes.importSkippedInvalid', { count: result.report.skippedInvalid })
           : null,
@@ -365,452 +236,622 @@ export function ScenesPane() {
           ? t('scenes.importRenamedConflicts', { count: result.report.renamedConflicts })
           : null,
       ].filter(Boolean)
-      setMergeOk(true)
-      setMergeMsg(
-        [
-          t('scenes.importedScenes', { count: result.scenes.length }),
-          importNotes.length > 0 ? importNotes.join(' · ') : null,
-        ]
-          .filter(Boolean)
-          .join(' · '),
-      )
-      setTimeout(() => {
-        setMergeMsg(null)
-        setMergeOk(false)
-      }, 3000)
+      flash(notes.join(' · '), true)
     } catch {
-      setSaveError(t('scenes.importFailed'))
-    }
-  }
-
-  const handleCopyPrompt = async (id: string, promptTemplate: string) => {
-    try {
-      await navigator.clipboard.writeText(promptTemplate)
-      setCopiedId(id)
-      setTimeout(() => setCopiedId(null), 2000)
-    } catch {
-      // Clipboard write failed silently
+      flash(t('scenes.importFailed'), false)
     }
   }
 
   return (
     <div className="space-y-6">
-      <section className="space-y-3">
-        <div>
-          <h3 className="text-[13px] font-semibold text-text-primary">
-            {t('scenes.appWritingModes')}
-          </h3>
-          <p className="mt-1 text-[12px] text-text-tertiary">{t('scenes.appWritingModesDesc')}</p>
-        </div>
-        <AppWritingModes
-          assignments={config.family_scene_assignments}
-          sceneOptions={sceneOptions}
-          onChange={handleFamilySceneChange}
+      <section className="space-y-2">
+        <AppSceneRules
+          label={copy.enabledLabel}
+          onToggle={(enabled) => void saveConfigPatch({ context_adaptation_enabled: enabled })}
         />
-        {config.active_scene && (
-          <div className="flex items-center justify-between gap-3 rounded-[8px] border border-border px-3 py-2.5">
-            <p className="min-w-0 truncate text-[12px] text-text-secondary">
-              {t('scenes.activeScene', { name: config.active_scene.name })}
-            </p>
-            <button
-              type="button"
-              onClick={() => void handleClearActiveScene()}
-              className="flex-none border-none bg-transparent text-[12px] text-accent hover:opacity-80"
-            >
-              {t('scenes.clearActive')}
-            </button>
-          </div>
-        )}
+        <p className="ml-[52px] text-[11px] leading-relaxed text-text-tertiary">
+          {copy.enabledHint}
+          {!config.polish_enabled && ` ${copy.noAiHint}`}
+        </p>
+      </section>
+
+      <section
+        className={`space-y-3 transition-opacity ${config.context_adaptation_enabled ? '' : 'opacity-50'}`}
+      >
+        <div>
+          <h3 className="text-[13px] font-semibold text-text-primary">{copy.categoriesTitle}</h3>
+          <p className="mt-1 text-[12px] leading-relaxed text-text-tertiary">
+            {copy.categoriesHint}
+          </p>
+        </div>
+        <div className="grid grid-cols-1 gap-2 min-[840px]:grid-cols-2">
+          {SCENE_FAMILIES.map((family) => {
+            const selected =
+              config.family_scene_assignments.find((assignment) => assignment.family === family)
+                ?.scene_id ?? ''
+            return (
+              <div
+                key={family}
+                className="flex min-w-0 items-center gap-2.5 rounded-[8px] border border-border px-3 py-2"
+              >
+                <AppLogo iconKey="" family={family} />
+                <span className="min-w-0 flex-1 truncate text-[12px] text-text-primary">
+                  {copy.families[family]}
+                </span>
+                <div className="w-[148px] flex-none">
+                  <Select
+                    size="sm"
+                    aria-label={copy.families[family]}
+                    value={selected}
+                    options={sceneChoices}
+                    onChange={(sceneId) => void handleFamilySceneChange(family, sceneId)}
+                  />
+                </div>
+              </div>
+            )
+          })}
+        </div>
       </section>
 
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-[13px] font-semibold text-text-primary">{t('scenes.myScenes')}</h3>
+          <h3 className="text-[13px] font-semibold text-text-primary">{copy.scenesTitle}</h3>
           <div className="flex flex-wrap items-center gap-2">
             <button
-              onClick={handleExportCustomScenes}
+              type="button"
+              onClick={handleExport}
               disabled={config.custom_scenes.length === 0}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] border border-border bg-transparent text-text-secondary text-[12px] cursor-pointer hover:text-text-primary hover:border-border-focus transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
+              className={quietButtonClass}
             >
               <Download size={13} />
-              {t('scenes.export')}
+              {copy.importExport.export}
             </button>
             <button
+              type="button"
               onClick={() => importInputRef.current?.click()}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] border border-border bg-transparent text-text-secondary text-[12px] cursor-pointer hover:text-text-primary hover:border-border-focus transition-colors"
+              className={quietButtonClass}
             >
               <Upload size={13} />
-              {t('scenes.import')}
+              {copy.importExport.import}
             </button>
             <input
               ref={importInputRef}
               type="file"
               accept="application/json,.json"
-              aria-label={t('scenes.import')}
+              aria-label={copy.importExport.import}
               className="hidden"
               onChange={(event) => {
                 const file = event.target.files?.[0]
                 event.target.value = ''
-                void handleImportCustomScenes(file)
+                void handleImport(file)
               }}
             />
             <button
-              onClick={handleStartCreate}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] border border-border bg-bg-secondary text-text-primary text-[12px] cursor-pointer hover:border-border-focus transition-colors"
+              type="button"
+              onClick={() => void handleRestorePresets()}
+              className={quietButtonClass}
+            >
+              <RotateCcw size={13} />
+              {copy.restorePresets}
+            </button>
+            <button
+              type="button"
+              onClick={() => setEditor(emptyScene())}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] border-none bg-accent text-white text-[12px] cursor-pointer hover:bg-accent-hover transition-colors"
             >
               <Plus size={13} />
-              {t('scenes.newScene')}
+              {copy.newScene}
             </button>
           </div>
         </div>
 
-        {editor && (
+        {editor && !editor.id && (
           <SceneEditor
-            editor={editor}
+            copy={copy}
+            draft={editor}
+            family="general"
+            aiEnabled={config.polish_enabled}
             onChange={setEditor}
             onCancel={() => setEditor(null)}
-            onSave={handleSaveEditor}
+            onSave={() => void handleSaveEditor()}
           />
         )}
 
-        <div className="space-y-2">
-          {APP_WRITING_MODES.map((mode) => {
-            const override = systemOverrideFor(mode.systemSceneId)
-            const promptTemplate =
-              override?.prompt_template ?? SYSTEM_SCENE_PROMPTS[mode.systemSceneId] ?? ''
-            return (
-              <LocalSceneCard
-                key={mode.systemSceneId}
-                id={mode.systemSceneId}
-                name={t(`scenes.systemModes.${mode.family}`)}
-                description={t('scenes.systemSceneDescription')}
-                promptTemplate={promptTemplate}
-                active={false}
-                copied={copiedId === mode.systemSceneId}
-                onCopy={() => handleCopyPrompt(mode.systemSceneId, promptTemplate)}
-                onEdit={() => handleStartEditSystem(mode.systemSceneId)}
-                onReset={override ? () => handleResetSystemScene(mode.systemSceneId) : undefined}
-              />
-            )
-          })}
-        </div>
-
         {config.custom_scenes.length === 0 ? (
-          <div className="rounded-[8px] border border-dashed border-border px-4 py-6 text-center">
-            <p className="text-[13px] text-text-primary font-medium">
-              {t('scenes.noCustomScenes')}
-            </p>
-            <p className="text-[12px] text-text-secondary mt-1">{t('scenes.noCustomScenesDesc')}</p>
-          </div>
+          <p className="rounded-[8px] border border-dashed border-border px-4 py-6 text-center text-[12px] text-text-secondary">
+            {copy.noScenes}
+          </p>
         ) : (
           <div className="space-y-2">
-            {config.custom_scenes.map((scene) => (
-              <LocalSceneCard
-                key={scene.id}
-                id={scene.id}
-                name={scene.name}
-                description={scene.description}
-                promptTemplate={scene.prompt_template}
-                active={
-                  config.active_scene?.source === 'custom' && config.active_scene.id === scene.id
-                }
-                copied={copiedId === scene.id}
-                onCopy={() => handleCopyPrompt(scene.id, scene.prompt_template)}
-                onEdit={() => handleStartEdit(scene)}
-                onDuplicate={() => handleDuplicateCustom(scene)}
-                onDelete={() => setDeleteCandidateId(scene.id)}
-                confirmingDelete={deleteCandidateId === scene.id}
-                onCancelDelete={() => setDeleteCandidateId(null)}
-                onConfirmDelete={() => handleDeleteCustom(scene)}
-              />
-            ))}
+            {config.custom_scenes.map((scene) => {
+              const families = familiesFor(scene.id)
+              return editor?.id === scene.id ? (
+                <SceneEditor
+                  key={scene.id}
+                  copy={copy}
+                  draft={editor}
+                  family={families[0] ?? 'general'}
+                  aiEnabled={config.polish_enabled}
+                  onChange={setEditor}
+                  onCancel={() => setEditor(null)}
+                  onSave={() => void handleSaveEditor()}
+                />
+              ) : (
+                <SceneCard
+                  key={scene.id}
+                  copy={copy}
+                  scene={scene}
+                  families={families}
+                  confirmingDelete={deleteCandidateId === scene.id}
+                  onEdit={() => setEditor(withOptions(scene))}
+                  onDuplicate={() => void handleDuplicate(scene)}
+                  onDelete={() => setDeleteCandidateId(scene.id)}
+                  onCancelDelete={() => setDeleteCandidateId(null)}
+                  onConfirmDelete={() => void handleDelete(scene)}
+                />
+              )
+            })}
           </div>
         )}
       </section>
 
-      {mergeMsg && (
-        <p className={`text-[12px] ${!mergeOk ? 'text-red-500' : 'text-green-500'}`}>{mergeMsg}</p>
+      {message && (
+        <p className={`text-[12px] ${message.ok ? 'text-green-500' : 'text-red-500'}`}>
+          {message.text}
+        </p>
       )}
-      {saveError && <p className="text-[12px] text-red-500">{saveError}</p>}
     </div>
   )
 }
 
-function AppWritingModes({
-  assignments,
-  sceneOptions,
-  onChange,
+function SceneCard({
+  copy,
+  scene,
+  families,
+  confirmingDelete,
+  onEdit,
+  onDuplicate,
+  onDelete,
+  onCancelDelete,
+  onConfirmDelete,
 }: {
-  assignments: FamilySceneAssignment[]
-  sceneOptions: Array<{ id: string; name: string }>
-  onChange: (family: ContextFamily, sceneId: string) => void
+  copy: SceneCopy
+  scene: CustomScene
+  families: ContextFamily[]
+  confirmingDelete: boolean
+  onEdit: () => void
+  onDuplicate: () => void
+  onDelete: () => void
+  onCancelDelete: () => void
+  onConfirmDelete: () => void
 }) {
-  const { t } = useTranslation()
-
+  const summary = sceneSummary(scene, copy)
   return (
-    <div className="space-y-2">
-      {APP_WRITING_MODES.map((mode) => {
-        const selectedSceneId =
-          assignments.find((assignment) => assignment.family === mode.family)?.scene_id ?? ''
-        const label = t(`contextFamilies.${mode.family}`)
-        const selectLabel = `${label} ${t('scenes.appWritingScene')}`
-
-        return (
-          <div
-            key={mode.family}
-            className="grid grid-cols-1 gap-2.5 rounded-[8px] border border-border px-3 py-2.5 min-[840px]:grid-cols-[minmax(0,1fr)_minmax(140px,180px)] min-[840px]:items-center"
+    <div className="rounded-[8px] border border-border px-3 py-2.5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="truncate text-[13px] font-medium text-text-primary">{scene.name}</p>
+          {scene.description && (
+            <p className="mt-0.5 truncate text-[12px] text-text-tertiary">{scene.description}</p>
+          )}
+        </div>
+        <div className="flex flex-none items-center gap-3">
+          <button
+            type="button"
+            onClick={onEdit}
+            className="border-none bg-transparent text-[12px] text-accent hover:opacity-80"
           >
-            <div className="flex min-w-0 items-center gap-3">
-              <div className="flex flex-none items-center gap-1.5">
-                {mode.icons.map((icon) => (
-                  <span
-                    key={icon.iconKey}
-                    role="img"
-                    aria-label={icon.label}
-                    title={icon.label}
-                    className="grid h-6 w-6 place-items-center rounded-[6px] bg-bg-secondary"
-                  >
-                    <AppLogo iconKey={icon.iconKey} family={mode.family} />
-                  </span>
-                ))}
-              </div>
-              <div className="min-w-0">
-                <p className="truncate text-[13px] font-medium text-text-primary">{label}</p>
-                <p className="truncate text-[11px] text-text-tertiary">
-                  {t(`scenes.appModeDescriptions.${mode.family}`)}
-                </p>
-              </div>
-            </div>
-
-            <label className="block min-w-0 text-[11px] text-text-secondary">
-              <span className="sr-only">{selectLabel}</span>
-              <select
-                aria-label={selectLabel}
-                value={selectedSceneId}
-                onChange={(event) => onChange(mode.family, event.target.value)}
-                className="w-full rounded-[8px] border border-border bg-bg-secondary px-3 py-2 text-[12px] text-text-primary outline-none focus:border-border-focus"
-              >
-                <option value="">{t(`scenes.systemModes.${mode.family}`)}</option>
-                {sceneOptions.map((scene) => (
-                  <option key={scene.id} value={scene.id}>
-                    {scene.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            {copy.edit}
+          </button>
+          <button
+            type="button"
+            onClick={onDuplicate}
+            className="border-none bg-transparent text-[12px] text-text-secondary hover:text-text-primary"
+          >
+            {copy.duplicate}
+          </button>
+          <button
+            type="button"
+            onClick={onDelete}
+            aria-label={`${copy.remove} ${scene.name}`}
+            className="border-none bg-transparent text-text-tertiary hover:text-red-500"
+          >
+            <Trash2 size={13} />
+          </button>
+        </div>
+      </div>
+      {summary.length > 0 && (
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {summary.map((item) => (
+            <span
+              key={item}
+              className="rounded-full bg-bg-secondary px-2 py-0.5 text-[11px] text-text-secondary"
+            >
+              {item}
+            </span>
+          ))}
+        </div>
+      )}
+      <p className="mt-2 text-[11px] text-text-tertiary">
+        {families.length > 0
+          ? `${copy.usedBy}：${families.map((family) => copy.families[family]).join('、')}`
+          : copy.notUsed}
+      </p>
+      {confirmingDelete && (
+        <div className="mt-2 rounded-[8px] border border-error/20 bg-error/10 px-3 py-2">
+          <p className="text-[12px] leading-relaxed text-text-secondary">{copy.removeConfirm}</p>
+          <div className="mt-2 flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={onCancelDelete}
+              className="rounded-[7px] border border-border bg-transparent px-2.5 py-1 text-[11px] text-text-secondary hover:text-text-primary"
+            >
+              {copy.cancel}
+            </button>
+            <button
+              type="button"
+              onClick={onConfirmDelete}
+              className="rounded-[7px] border border-error/30 bg-error/15 px-2.5 py-1 text-[11px] font-medium text-error hover:bg-error/20"
+            >
+              {copy.remove}
+            </button>
           </div>
-        )
-      })}
+        </div>
+      )}
     </div>
+  )
+}
+
+function Disclosure({
+  label,
+  defaultOpen,
+  children,
+}: {
+  label: string
+  defaultOpen: boolean
+  children: React.ReactNode
+}) {
+  const [open, setOpen] = useState(defaultOpen)
+  return (
+    <div>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+        className="flex items-center gap-1 border-none bg-transparent p-0 text-[12px] font-medium text-text-secondary hover:text-text-primary"
+      >
+        {label}
+        <ChevronDown size={13} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && <div className="mt-2 space-y-2">{children}</div>}
+    </div>
+  )
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label className="block min-w-0 text-[12px] text-text-secondary">
+      <span className="mb-1 block">{label}</span>
+      {children}
+    </label>
   )
 }
 
 function SceneEditor({
-  editor,
+  copy,
+  draft,
+  family,
+  aiEnabled,
   onChange,
   onCancel,
   onSave,
 }: {
-  editor: EditorState
-  onChange: (editor: EditorState) => void
+  copy: SceneCopy
+  draft: CustomScene
+  family: ContextFamily
+  aiEnabled: boolean
+  onChange: (scene: CustomScene) => void
   onCancel: () => void
   onSave: () => void
 }) {
-  const { t } = useTranslation()
-  const canSave = editor.name.trim().length > 0 && editor.promptTemplate.trim().length > 0
+  const style = normalizeSceneStyle(draft.style)
+  const formatting = normalizeSceneFormatting(draft.formatting, true)
+  const setStyle = (patch: Partial<SceneStyle>) =>
+    onChange({ ...draft, style: { ...style, ...patch } })
+  const setFormatting = (patch: Partial<SceneFormatting>) =>
+    onChange({ ...draft, formatting: { ...formatting, ...patch } })
+  const setRule = (index: number, patch: Partial<SceneReplacement>) =>
+    setFormatting({
+      replacements: formatting.replacements.map((rule, i) =>
+        i === index ? { ...rule, ...patch } : rule,
+      ),
+    })
+
+  const resetPreset = async () => {
+    if (!draft.preset_id) return
+    const preset = await getDefaultPresetScene(draft.preset_id).catch(() => null)
+    if (preset) onChange({ ...withOptions(preset), id: draft.id, created_at: draft.created_at })
+  }
 
   return (
-    <div className="space-y-3 rounded-[8px] border border-border bg-bg-secondary px-3 py-3">
-      {editor.mode === 'system' ? (
-        <p className="text-[13px] font-medium text-text-primary">{editor.name}</p>
-      ) : (
-        <>
-          <label className="block text-[12px] text-text-secondary">
-            <span className="block mb-1">{t('scenes.sceneName')}</span>
-            <input
-              value={editor.name}
-              onChange={(e) => onChange({ ...editor, name: e.target.value })}
-              maxLength={80}
-              className="w-full px-3 py-2 rounded-[8px] border border-border bg-bg-primary text-[13px] text-text-primary outline-none focus:border-border-focus"
+    <div className="space-y-4 rounded-[8px] border border-border-focus bg-bg-secondary px-3 py-3">
+      <div className="grid grid-cols-1 gap-3 min-[720px]:grid-cols-2">
+        <Field label={copy.name}>
+          <input
+            value={draft.name}
+            onChange={(event) => onChange({ ...draft, name: event.target.value })}
+            maxLength={80}
+            className={inputClass}
+          />
+        </Field>
+        <Field label={copy.description}>
+          <input
+            value={draft.description}
+            onChange={(event) => onChange({ ...draft, description: event.target.value })}
+            maxLength={240}
+            className={inputClass}
+          />
+        </Field>
+      </div>
+
+      <div className="space-y-2">
+        <p className="text-[12px] font-medium text-text-primary">
+          {copy.styleTitle}
+          <span className="ml-2 font-normal text-text-tertiary">{copy.styleHint}</span>
+        </p>
+        <div className="grid grid-cols-1 gap-3 min-[720px]:grid-cols-2">
+          <Field label={copy.polishStyle}>
+            <Select
+              aria-label={copy.polishStyle}
+              value={style.polish_style}
+              options={choices(copy.polishStyles)}
+              onChange={(polish_style) => setStyle({ polish_style })}
             />
-          </label>
-          <label className="block text-[12px] text-text-secondary">
-            <span className="block mb-1">{t('scenes.sceneDescription')}</span>
-            <input
-              value={editor.description}
-              onChange={(e) => onChange({ ...editor, description: e.target.value })}
-              maxLength={240}
-              className="w-full px-3 py-2 rounded-[8px] border border-border bg-bg-primary text-[13px] text-text-primary outline-none focus:border-border-focus"
+          </Field>
+          <Field label={copy.format}>
+            <Select
+              aria-label={copy.format}
+              value={style.format}
+              options={choices(copy.formats)}
+              onChange={(format) => setStyle({ format })}
             />
-          </label>
-        </>
-      )}
-      <label className="block text-[12px] text-text-secondary">
-        <span className="block mb-1">{t('scenes.promptTemplate')}</span>
+          </Field>
+        </div>
+        <div className="space-y-1">
+          <span className="block text-[12px] text-text-secondary">{copy.tone}</span>
+          <SegmentedControl
+            value={style.tone}
+            onChange={(value) => setStyle({ tone: value as SceneStyle['tone'] })}
+            options={Object.entries(copy.tones).map(([value, label]) => ({ value, label }))}
+          />
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <p className="text-[12px] font-medium text-text-primary">
+          {copy.textRulesTitle}
+          <span className="ml-2 font-normal text-text-tertiary">{copy.textRulesHint}</span>
+        </p>
+        <label className="flex items-center gap-2 text-[12px] text-text-primary">
+          <input
+            type="checkbox"
+            checked={formatting.drop_trailing_period}
+            onChange={(event) => setFormatting({ drop_trailing_period: event.target.checked })}
+          />
+          {copy.dropTrailingPeriod}
+        </label>
+        <label className="flex items-center gap-2 text-[12px] text-text-primary">
+          <input
+            type="checkbox"
+            checked={formatting.fullwidth_punctuation}
+            onChange={(event) => setFormatting({ fullwidth_punctuation: event.target.checked })}
+          />
+          {copy.fullwidth}
+        </label>
+        <div className="max-w-[320px]">
+          <Field label={copy.cjkSpacing}>
+            <Select
+              aria-label={copy.cjkSpacing}
+              value={formatting.cjk_spacing}
+              options={choices(copy.spacing)}
+              onChange={(cjk_spacing) => setFormatting({ cjk_spacing })}
+            />
+          </Field>
+        </div>
+      </div>
+
+      <Disclosure label={copy.extraTitle} defaultOpen={draft.prompt_template.trim().length > 0}>
+        <p className="text-[11px] leading-relaxed text-text-tertiary">{copy.extraHint}</p>
         <textarea
-          value={editor.promptTemplate}
-          onChange={(e) => onChange({ ...editor, promptTemplate: e.target.value })}
+          aria-label={copy.extraTitle}
+          value={draft.prompt_template}
+          onChange={(event) => onChange({ ...draft, prompt_template: event.target.value })}
           maxLength={4000}
-          rows={5}
-          className="w-full resize-y px-3 py-2 rounded-[8px] border border-border bg-bg-primary text-[13px] text-text-primary outline-none focus:border-border-focus"
+          rows={4}
+          className={`${inputClass} resize-y`}
         />
-      </label>
-      <div className="flex items-center justify-end gap-2">
+      </Disclosure>
+
+      <Disclosure
+        label={`${copy.replacementsTitle}${formatting.replacements.length ? `（${formatting.replacements.length}）` : ''}`}
+        defaultOpen={formatting.replacements.length > 0}
+      >
+        <p className="text-[11px] leading-relaxed text-text-tertiary">{copy.replacementsHint}</p>
+        {formatting.replacements.map((rule, index) => {
+          const broken = rule.regex && invalidRegex(rule.pattern)
+          return (
+            <div key={index} className="space-y-1">
+              <div className="flex items-center gap-2">
+                <input
+                  aria-label={copy.pattern}
+                  placeholder={copy.pattern}
+                  value={rule.pattern}
+                  onChange={(event) => setRule(index, { pattern: event.target.value })}
+                  maxLength={200}
+                  className={`${inputClass} min-w-0 flex-1 ${broken ? 'border-error' : ''}`}
+                />
+                <input
+                  aria-label={copy.replacement}
+                  placeholder={copy.replacement}
+                  value={rule.replacement}
+                  onChange={(event) => setRule(index, { replacement: event.target.value })}
+                  maxLength={200}
+                  className={`${inputClass} min-w-0 flex-1`}
+                />
+                <label className="flex flex-none items-center gap-1 text-[11px] text-text-secondary">
+                  <input
+                    type="checkbox"
+                    checked={rule.regex}
+                    onChange={(event) => setRule(index, { regex: event.target.checked })}
+                  />
+                  {copy.regex}
+                </label>
+                <label className="flex flex-none items-center gap-1 text-[11px] text-text-secondary">
+                  <input
+                    type="checkbox"
+                    checked={rule.enabled}
+                    onChange={(event) => setRule(index, { enabled: event.target.checked })}
+                  />
+                  {copy.ruleEnabled}
+                </label>
+                <button
+                  type="button"
+                  aria-label={copy.removeRule}
+                  onClick={() =>
+                    setFormatting({
+                      replacements: formatting.replacements.filter((_, i) => i !== index),
+                    })
+                  }
+                  className="flex-none border-none bg-transparent text-text-tertiary hover:text-red-500"
+                >
+                  <Trash2 size={13} />
+                </button>
+              </div>
+              {broken && <p className="text-[11px] text-error">{copy.invalidRegex}</p>}
+            </div>
+          )
+        })}
         <button
-          onClick={onCancel}
-          className="px-3 py-1.5 rounded-[8px] border border-border bg-transparent text-[12px] text-text-secondary cursor-pointer hover:text-text-primary transition-colors"
+          type="button"
+          disabled={formatting.replacements.length >= SCENE_REPLACEMENTS_MAX}
+          onClick={() =>
+            setFormatting({
+              replacements: [
+                ...formatting.replacements,
+                { pattern: '', replacement: '', regex: false, enabled: true },
+              ],
+            })
+          }
+          className={quietButtonClass}
         >
-          {t('common.cancel')}
+          <Plus size={13} />
+          {copy.addRule}
         </button>
-        <button
-          onClick={onSave}
-          disabled={!canSave}
-          className="px-3 py-1.5 rounded-[8px] border border-border bg-bg-primary text-[12px] text-text-primary cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          {t('common.save')}
-        </button>
+      </Disclosure>
+
+      <Disclosure label={copy.previewTitle} defaultOpen={false}>
+        <ScenePreview copy={copy} draft={draft} family={family} aiEnabled={aiEnabled} />
+      </Disclosure>
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {draft.preset_id ? (
+          <button
+            type="button"
+            onClick={() => void resetPreset()}
+            className="border-none bg-transparent text-[12px] text-text-tertiary hover:text-text-primary"
+          >
+            {copy.resetPreset}
+          </button>
+        ) : (
+          <span />
+        )}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="px-3 py-1.5 rounded-[8px] border border-border bg-transparent text-[12px] text-text-secondary cursor-pointer hover:text-text-primary"
+          >
+            {copy.cancel}
+          </button>
+          <button
+            type="button"
+            onClick={onSave}
+            disabled={!draft.name.trim()}
+            className="px-3 py-1.5 rounded-[8px] border-none bg-accent text-[12px] text-white cursor-pointer hover:bg-accent-hover disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            {copy.save}
+          </button>
+        </div>
       </div>
     </div>
   )
 }
 
-function LocalSceneCard({
-  id,
-  name,
-  description,
-  promptTemplate,
-  active,
-  copied,
-  onCopy,
-  onEdit,
-  onDuplicate,
-  onDelete,
-  confirmingDelete = false,
-  onCancelDelete,
-  onConfirmDelete,
-  onReset,
+function ScenePreview({
+  copy,
+  draft,
+  family,
+  aiEnabled,
 }: {
-  id: string
-  name: string
-  description: string
-  promptTemplate: string
-  active: boolean
-  copied: boolean
-  onCopy: () => void
-  onEdit?: () => void
-  onDuplicate?: () => void
-  onDelete?: () => void
-  confirmingDelete?: boolean
-  onCancelDelete?: () => void
-  onConfirmDelete?: () => void
-  onReset?: () => void
+  copy: SceneCopy
+  draft: CustomScene
+  family: ContextFamily
+  aiEnabled: boolean
 }) {
-  const { t } = useTranslation()
-  const [expanded, setExpanded] = useState(false)
+  const [text, setText] = useState(copy.previewSample)
+  const [result, setResult] = useState<{ text: string; usedAi: boolean } | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [running, setRunning] = useState(false)
+
+  const run = async () => {
+    setRunning(true)
+    setError(null)
+    try {
+      setResult(await previewScene({ scene: withOptions(draft), family, text, useAi: aiEnabled }))
+    } catch (previewError) {
+      setResult(null)
+      setError(previewError instanceof Error ? previewError.message : String(previewError))
+    } finally {
+      setRunning(false)
+    }
+  }
 
   return (
-    <div className="border border-border rounded-[8px] overflow-hidden">
+    <>
+      <p className="text-[11px] leading-relaxed text-text-tertiary">
+        {copy.previewHint} {!aiEnabled && copy.previewAiOff}
+      </p>
+      <textarea
+        aria-label={copy.previewTitle}
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+        maxLength={2000}
+        rows={3}
+        className={`${inputClass} resize-y`}
+      />
       <button
         type="button"
-        aria-expanded={expanded}
-        onClick={() => setExpanded((value) => !value)}
-        className="w-full flex items-center justify-between gap-3 px-3 py-2.5 bg-transparent border-none text-left cursor-pointer hover:bg-bg-secondary/50 transition-colors"
+        disabled={running || !text.trim()}
+        onClick={() => void run()}
+        className={quietButtonClass}
       >
-        <span className="min-w-0">
-          <span className="flex items-center gap-2">
-            <span className="text-[13px] text-text-primary font-medium truncate">{name}</span>
-            {active && (
-              <span className="text-[10px] text-accent bg-accent/10 px-1.5 py-0.5 rounded-full">
-                {t('scenes.active')}
-              </span>
-            )}
-          </span>
-          {description && (
-            <span className="block text-[12px] text-text-tertiary truncate mt-0.5">
-              {description}
-            </span>
-          )}
-        </span>
-        <ChevronDown
-          size={14}
-          className={`flex-none text-text-tertiary transition-transform ${expanded ? 'rotate-180' : ''}`}
-        />
+        {running ? copy.previewRunning : copy.previewRun}
       </button>
-      {expanded && (
-        <div className="border-t border-border px-3 py-3 space-y-3">
-          <pre className="text-[12px] text-text-primary bg-bg-secondary rounded-[8px] px-3 py-2 whitespace-pre-wrap max-h-[140px] overflow-y-auto leading-relaxed">
-            {promptTemplate}
-          </pre>
-          <div className="flex items-center gap-3 flex-wrap">
-            <button
-              onClick={onCopy}
-              aria-label={`Copy prompt for ${name}`}
-              className="flex items-center gap-1 text-[12px] text-accent bg-transparent border-none cursor-pointer hover:opacity-80"
-            >
-              {copied ? <Check size={12} /> : <Copy size={12} />}
-              {copied ? t('scenes.copied') : t('scenes.copyPrompt')}
-            </button>
-            {onDuplicate && (
-              <button
-                onClick={onDuplicate}
-                className="text-[12px] text-accent bg-transparent border-none cursor-pointer hover:opacity-80"
-              >
-                {t('scenes.duplicate')}
-              </button>
-            )}
-            {onEdit && (
-              <button
-                onClick={onEdit}
-                className="flex items-center gap-1 text-[12px] text-accent bg-transparent border-none cursor-pointer hover:opacity-80"
-              >
-                <Pencil size={12} />
-                {t('scenes.edit')}
-              </button>
-            )}
-            {onReset && (
-              <button
-                onClick={onReset}
-                className="text-[12px] text-text-tertiary bg-transparent border-none cursor-pointer hover:text-text-primary"
-              >
-                {t('scenes.resetSystemScene')}
-              </button>
-            )}
-            {onDelete && !confirmingDelete && (
-              <button
-                onClick={onDelete}
-                className="flex items-center gap-1 text-[12px] text-red-500 bg-transparent border-none cursor-pointer hover:opacity-80"
-              >
-                <Trash2 size={12} />
-                {t('scenes.delete')}
-              </button>
-            )}
-          </div>
-          {confirmingDelete && onCancelDelete && onConfirmDelete && (
-            <div className="rounded-[8px] border border-error/20 bg-error/10 px-3 py-2">
-              <p className="text-[12px] leading-relaxed text-text-secondary">
-                {t('scenes.deleteConfirm')}
-              </p>
-              <div className="mt-2 flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={onCancelDelete}
-                  className="rounded-[7px] border border-border bg-transparent px-2.5 py-1 text-[11px] text-text-secondary hover:text-text-primary"
-                >
-                  {t('common.cancel')}
-                </button>
-                <button
-                  type="button"
-                  onClick={onConfirmDelete}
-                  className="rounded-[7px] border border-error/30 bg-error/15 px-2.5 py-1 text-[11px] font-medium text-error hover:bg-error/20"
-                >
-                  {t('scenes.delete')}
-                </button>
-              </div>
-            </div>
-          )}
+      {result && (
+        <div className="space-y-1">
+          <p className="whitespace-pre-wrap rounded-[8px] bg-bg-primary px-3 py-2 text-[13px] leading-relaxed text-text-primary">
+            {result.text}
+          </p>
+          <p className="text-[11px] text-text-tertiary">
+            {result.usedAi ? copy.previewUsedAi : copy.previewRulesOnly}
+          </p>
         </div>
       )}
-      <span className="sr-only">{id}</span>
-    </div>
+      {error && (
+        <p className="text-[11px] text-error">
+          {copy.previewFailed}：{error}
+        </p>
+      )}
+    </>
   )
 }

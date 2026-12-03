@@ -166,6 +166,30 @@ export interface CorrectionRule {
   enabled: boolean
 }
 
+export type SceneTone = '' | 'casual' | 'neutral' | 'formal'
+export type SceneFormat = '' | 'paragraph' | 'line_breaks' | 'list' | 'markdown'
+export type SceneCjkSpacing = '' | 'add' | 'remove'
+
+export interface SceneStyle {
+  polish_style: PolishStyle | ''
+  tone: SceneTone
+  format: SceneFormat
+}
+
+export interface SceneReplacement {
+  pattern: string
+  replacement: string
+  regex: boolean
+  enabled: boolean
+}
+
+export interface SceneFormatting {
+  drop_trailing_period: boolean
+  cjk_spacing: SceneCjkSpacing
+  fullwidth_punctuation: boolean
+  replacements: SceneReplacement[]
+}
+
 export interface CustomScene {
   id: string
   name: string
@@ -173,6 +197,22 @@ export interface CustomScene {
   prompt_template: string
   created_at: string
   updated_at: string
+  preset_id?: string
+  style?: SceneStyle
+  formatting?: SceneFormatting
+}
+
+export type SceneOrigin = 'session' | 'app' | 'family'
+
+export interface SessionSceneView {
+  enabled: boolean
+  choice: string
+  sceneId: string | null
+  sceneName: string | null
+  origin: SceneOrigin | null
+  autoSceneName: string | null
+  appLabel: string
+  canRemember: boolean
 }
 
 export interface SystemSceneOverride {
@@ -251,6 +291,7 @@ export interface AppConfig {
   system_scene_overrides: SystemSceneOverride[]
   active_scene: ActiveScene | null
   family_scene_assignments: FamilySceneAssignment[]
+  scene_presets_version?: number
   translate_enabled: boolean
   target_lang: string
   translation: TranslationConfig
@@ -389,6 +430,9 @@ interface AppState {
   contextMenuReady: boolean
   setContextMenuReady: (ready: boolean) => void
   translationTargetMenuOpen: boolean
+  sceneMenuOpen: boolean
+  setSceneMenuOpen: (open: boolean) => void
+  sessionScene: SessionSceneView | null
   setTranslationTargetMenuOpen: (open: boolean) => void
 
   // Reset recording state
@@ -799,6 +843,7 @@ const defaultConfig: AppConfig = {
   system_scene_overrides: [],
   active_scene: null,
   family_scene_assignments: [],
+  scene_presets_version: 0,
   translate_enabled: false,
   target_lang: 'en',
   translation: { targets: ['en'], active_target: 'en' },
@@ -924,6 +969,9 @@ export const useAppStore = create<AppState>((set) => ({
   contextMenuReady: false,
   setContextMenuReady: (contextMenuReady) => set({ contextMenuReady }),
   translationTargetMenuOpen: false,
+  sceneMenuOpen: false,
+  setSceneMenuOpen: (sceneMenuOpen) => set({ sceneMenuOpen }),
+  sessionScene: null,
   setTranslationTargetMenuOpen: (translationTargetMenuOpen) => set({ translationTargetMenuOpen }),
 
   resetRecording: () =>

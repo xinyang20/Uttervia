@@ -8,6 +8,8 @@ import type {
   TranslationConfig,
   ContextFamily,
   FamilySceneAssignment,
+  CustomScene,
+  SessionSceneView,
   BrowserAccessStatus,
   BrowserTarget,
 } from '../stores/appStore'
@@ -103,6 +105,34 @@ export async function setFamilySceneAssignment(
   sceneId: string | null,
 ): Promise<FamilySceneAssignment[]> {
   return invoke('set_family_scene_assignment', { input: { family, sceneId } })
+}
+
+export async function setSessionScene(choice: string): Promise<SessionSceneView> {
+  return invoke('set_session_scene', { choice })
+}
+
+export async function rememberSessionScene(): Promise<void> {
+  return invoke('remember_session_scene')
+}
+
+export async function restorePresetScenes(): Promise<{
+  custom_scenes: CustomScene[]
+  family_scene_assignments: FamilySceneAssignment[]
+}> {
+  return invoke('restore_preset_scenes')
+}
+
+export async function getDefaultPresetScene(presetId: string): Promise<CustomScene | null> {
+  return invoke('get_default_preset_scene', { presetId })
+}
+
+export async function previewScene(input: {
+  scene: CustomScene
+  family: ContextFamily
+  text: string
+  useAi: boolean
+}): Promise<{ text: string; usedAi: boolean }> {
+  return invoke('preview_scene', { input })
 }
 
 export async function requestBrowserAccess(target: BrowserTarget): Promise<BrowserAccessStatus> {

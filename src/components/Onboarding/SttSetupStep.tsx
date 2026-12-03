@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useAppStore, type AppConfig } from '../../stores/appStore'
 import { CUSTOM_WHISPER_PROVIDER, ONBOARDING_STT_PROVIDERS } from '../../lib/constants'
 import { testSttConnection } from '../../lib/tauri'
+import { Select } from '../Select'
 import { CheckCircle2, XCircle, Loader2 } from 'lucide-react'
 
 export function SttSetupStep() {
@@ -62,20 +63,18 @@ export function SttSetupStep() {
         </Field>
       ) : (
         <Field label={t('onboarding.stt.serviceLabel')}>
-          <select
+          <Select
+            aria-label={t('onboarding.stt.serviceLabel')}
             value={selectedProvider}
-            onChange={(e) => {
-              updateConfig({ stt_provider: e.target.value as AppConfig['stt_provider'] })
+            options={ONBOARDING_STT_PROVIDERS.map((p) => ({
+              value: p.value,
+              label: t(p.labelKey),
+            }))}
+            onChange={(value) => {
+              updateConfig({ stt_provider: value as AppConfig['stt_provider'] })
               setSttTestStatus('idle')
             }}
-            className="w-full px-3 py-2.5 bg-bg-secondary border border-border rounded-[10px] text-[13px] text-text-primary outline-none focus:border-border-focus transition-colors"
-          >
-            {ONBOARDING_STT_PROVIDERS.map((p) => (
-              <option key={p.value} value={p.value}>
-                {t(p.labelKey)}
-              </option>
-            ))}
-          </select>
+          />
         </Field>
       )}
 

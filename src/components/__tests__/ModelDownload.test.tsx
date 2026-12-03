@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ModelDownload } from '../ModelDownload'
 import { ModelSetupStep } from '../Onboarding/ModelSetupStep'
 import { useAppStore } from '../../stores/appStore'
+import { optionLabels, selectByValue } from '../../test-utils/select'
 import {
   getModelDownloadInfo,
   getModelDownloadStatus,
@@ -46,9 +47,13 @@ describe('recommended model setup', () => {
     fireEvent.click(screen.getByRole('button', { name: '下载设置' }))
     await screen.findByDisplayValue('/data/Uttervia/models')
     expect(screen.getByRole('radio', { name: '下载模型' })).toBeChecked()
-    expect(screen.getByRole('combobox', { name: '下载来源' })).toHaveValue('hugging-face')
-    expect(screen.getByRole('option', { name: 'Hugging Face · 默认方式' })).toBeInTheDocument()
-    expect(screen.getByRole('option', { name: 'ModelScope · 国内推荐' })).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: '下载来源' })).toHaveAttribute(
+      'data-value',
+      'hugging-face',
+    )
+    expect(optionLabels(screen.getByRole('combobox', { name: '下载来源' }))).toEqual(
+      expect.arrayContaining(['Hugging Face · 默认方式', 'ModelScope · 国内推荐']),
+    )
     expect(screen.getByRole('button', { name: /Qwen3-ASR-1.7B/ })).toBeInTheDocument()
     expect(startModelDownload).not.toHaveBeenCalled()
   })
@@ -62,16 +67,17 @@ describe('recommended model setup', () => {
     render(<ModelDownload onBusy={busy} />)
     fireEvent.click(screen.getByRole('button', { name: '下载设置' }))
     await screen.findByDisplayValue('/data/Uttervia/models')
-    fireEvent.change(screen.getByRole('combobox', { name: '下载来源' }), {
-      target: { value: 'modelscope' },
-    })
+    selectByValue(screen.getByRole('combobox', { name: '下载来源' }), 'modelscope')
     fireEvent.change(screen.getByLabelText('模型保存目录'), { target: { value: '/models' } })
     const options = screen.getByRole('button', { name: '下载设置' })
     fireEvent.click(options)
     expect(screen.queryByLabelText('下载来源')).toBeNull()
     fireEvent.click(options)
     expect(screen.getByLabelText('模型保存目录')).toHaveValue('/models')
-    expect(screen.getByRole('combobox', { name: '下载来源' })).toHaveValue('modelscope')
+    expect(screen.getByRole('combobox', { name: '下载来源' })).toHaveAttribute(
+      'data-value',
+      'modelscope',
+    )
     fireEvent.click(screen.getByRole('button', { name: '下载语音模型' }))
     await waitFor(() =>
       expect(startModelDownload).toHaveBeenCalledWith('/models', 'modelscope', false),

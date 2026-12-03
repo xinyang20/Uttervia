@@ -7,6 +7,8 @@ import {
   llmProviderRequiresApiKey,
 } from '../../lib/constants'
 import { testLlmConnection, fetchLlmModels } from '../../lib/tauri'
+import { Select } from '../Select'
+import { SuggestInput } from '../SuggestInput'
 import { CheckCircle2, XCircle, Loader2, RefreshCw } from 'lucide-react'
 
 export function LlmSetupStep() {
@@ -90,10 +92,12 @@ export function LlmSetupStep() {
   return (
     <div className="space-y-5">
       <Field label={t('onboarding.llm.serviceLabel')}>
-        <select
+        <Select
+          aria-label={t('onboarding.llm.serviceLabel')}
           value={selectedProvider}
-          onChange={(e) => {
-            const provider = e.target.value as typeof config.llm_provider
+          options={ONBOARDING_LLM_PROVIDERS.map((p) => ({ value: p.value, label: t(p.labelKey) }))}
+          onChange={(value) => {
+            const provider = value as typeof config.llm_provider
             const defaults = LLM_DEFAULT_CONFIG[provider]
             updateConfig({
               llm_provider: provider,
@@ -103,14 +107,7 @@ export function LlmSetupStep() {
             setLlmTestStatus('idle')
             setModels([])
           }}
-          className="w-full px-3 py-2.5 bg-bg-secondary border border-border rounded-[10px] text-[13px] text-text-primary outline-none focus:border-border-focus transition-colors"
-        >
-          {ONBOARDING_LLM_PROVIDERS.map((p) => (
-            <option key={p.value} value={p.value}>
-              {t(p.labelKey)}
-            </option>
-          ))}
-        </select>
+        />
       </Field>
 
       {requiresApiKey && (
@@ -142,18 +139,14 @@ export function LlmSetupStep() {
       <Field label={t('onboarding.llm.modelLabel')}>
         <div className="flex gap-2">
           <div className="relative flex-1">
-            <input
-              list="onboarding-llm-model-list"
+            <SuggestInput
+              aria-label={t('onboarding.llm.modelLabel')}
               value={config.llm_model}
-              onChange={(e) => updateConfig({ llm_model: e.target.value })}
+              suggestions={models.map((value) => ({ value }))}
+              onChange={(llm_model) => updateConfig({ llm_model })}
               placeholder={t('onboarding.llm.modelPlaceholder')}
               className="w-full px-3 py-2.5 bg-bg-secondary border border-border rounded-[10px] text-[13px] text-text-primary outline-none focus:border-border-focus transition-colors"
             />
-            <datalist id="onboarding-llm-model-list">
-              {models.map((m) => (
-                <option key={m} value={m} />
-              ))}
-            </datalist>
           </div>
           <button
             onClick={() => doFetchModels(config.llm_api_key, selectedProvider, config.llm_base_url)}

@@ -3,7 +3,11 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { invoke } from '@tauri-apps/api/core'
 import { useAppStore } from '../../../stores/appStore'
-import { setActiveTranslationTarget } from '../../../lib/tauri'
+import {
+  rememberSessionScene,
+  setActiveTranslationTarget,
+  setSessionScene,
+} from '../../../lib/tauri'
 import { Capsule } from '../index'
 
 const { startDragging } = vi.hoisted(() => ({
@@ -43,6 +47,8 @@ vi.mock('../../../lib/tauri', () => ({
     active_target: 'ja',
   }),
   setCapsuleAutoHide: vi.fn().mockResolvedValue(undefined),
+  setSessionScene: vi.fn(),
+  rememberSessionScene: vi.fn().mockResolvedValue(undefined),
   stopAskFlow: vi.fn().mockResolvedValue(undefined),
 }))
 
@@ -192,6 +198,88 @@ describe('Capsule flow states', () => {
     expect(invoke).not.toHaveBeenCalledWith('stop_recording')
     expect(invoke).not.toHaveBeenCalledWith('start_recording')
     expect(useAppStore.getState().config.translation.active_target).toBe('ja')
+  })
+
+  it('switches the scene for this dictation and can remember it for the app', async () => {
+    const session = {
+      enabled: true,
+      choice: 'auto',
+      sceneId: 'preset_chat',
+      sceneName: 'Chat messages',
+      origin: 'family' as const,
+      autoSceneName: 'Chat messages',
+      appLabel: 'Slack',
+      canRemember: true,
+    }
+    vi.mocked(setSessionScene).mockResolvedValue({
+      ...session,
+      choice: 'preset_email',
+      sceneId: 'preset_email',
+      sceneName: 'Email',
+      origin: 'session',
+    })
+    useAppStore.setState({
+      pipelineState: 'recording',
+      activeVoiceMode: 'dictate',
+      sessionScene: session,
+      config: {
+        ...useAppStore.getState().config,
+        custom_scenes: [
+          {
+            id: 'preset_chat',
+            name: 'Chat messages',
+            description: '',
+            prompt_template: '',
+            created_at: '',
+            updated_at: '',
+          },
+          {
+            id: 'preset_email',
+            name: 'Email',
+            description: '',
+            prompt_template: '',
+            created_at: '',
+            updated_at: '',
+          },
+        ],
+      },
+    })
+    render(<Capsule />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Scene for this dictation Chat messages' }))
+    expect(
+      screen.getByRole('menuitemradio', { name: 'Automatic (Chat messages)' }),
+    ).toHaveAttribute('aria-checked', 'true')
+    fireEvent.click(screen.getByLabelText('Always use this choice in Slack'))
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Email' }))
+
+    await waitFor(() => expect(rememberSessionScene).toHaveBeenCalledTimes(1))
+    expect(setSessionScene).toHaveBeenCalledWith('preset_email')
+    expect(invoke).not.toHaveBeenCalledWith('stop_recording')
+    expect(useAppStore.getState().sessionScene?.sceneName).toBe('Email')
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(
+      screen.getByRole('button', { name: 'Scene for this dictation Email' }),
+    ).toBeInTheDocument()
+  })
+
+  it('hides the scene chip when scene adaptation is off or while translating', () => {
+    useAppStore.setState({
+      pipelineState: 'recording',
+      activeVoiceMode: 'translate',
+      sessionScene: {
+        enabled: true,
+        choice: 'auto',
+        sceneId: null,
+        sceneName: null,
+        origin: null,
+        autoSceneName: null,
+        appLabel: 'Notes',
+        canRemember: false,
+      },
+    })
+    render(<Capsule />)
+    expect(screen.queryByRole('button', { name: /Scene for this dictation/ })).toBeNull()
   })
 
   it('keeps the recording preview visible and closes the target menu on Escape', async () => {

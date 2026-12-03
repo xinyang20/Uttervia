@@ -1,4 +1,5 @@
-import type { CustomScene } from '../../stores/appStore'
+import type { CustomScene, SceneFormatting, SceneStyle } from '../../stores/appStore'
+import { normalizeSceneFormatting, normalizeSceneStyle } from './sceneOptions'
 
 const MAX_SCENES = 100
 const SCENE_ID_MAX_CHARS = 120
@@ -20,6 +21,8 @@ export interface PortableScene {
   source: 'custom'
   createdAt: string
   updatedAt: string
+  style?: SceneStyle
+  formatting?: SceneFormatting
 }
 
 export interface SceneImportOptions {
@@ -64,6 +67,8 @@ export function serializeCustomScenes(
       source: 'custom',
       createdAt: scene.created_at,
       updatedAt: scene.updated_at,
+      style: normalizeSceneStyle(scene.style),
+      formatting: normalizeSceneFormatting(scene.formatting),
     })),
   }
 
@@ -133,7 +138,7 @@ function portableRecordToCustomScene(
     SCENE_PROMPT_MAX_CHARS,
   )
 
-  if (!name || !promptTemplate) {
+  if (!name) {
     return null
   }
 
@@ -159,6 +164,8 @@ function portableRecordToCustomScene(
       prompt_template: promptTemplate,
       created_at: createdAt,
       updated_at: updatedAt,
+      style: normalizeSceneStyle(record.style),
+      formatting: normalizeSceneFormatting(record.formatting),
     },
     renamedConflict,
   }

@@ -13,6 +13,7 @@ import { CapsuleComplete } from './CapsuleComplete'
 import { CapsuleError } from './CapsuleError'
 import { CapsuleContextMenu } from './CapsuleContextMenu'
 import { TranslateTargetMenu } from './TranslateTargetChip'
+import { SceneMenu } from './SceneChip'
 
 const DRAG_THRESHOLD = 5
 
@@ -50,6 +51,8 @@ export function Capsule() {
   const contextMenuReady = useAppStore((s) => s.contextMenuReady)
   const setContextMenuReady = useAppStore((s) => s.setContextMenuReady)
   const translationTargetMenuOpen = useAppStore((s) => s.translationTargetMenuOpen)
+  const sceneMenuOpen = useAppStore((s) => s.sceneMenuOpen)
+  const setSceneMenuOpen = useAppStore((s) => s.setSceneMenuOpen)
   const setTranslationTargetMenuOpen = useAppStore((s) => s.setTranslationTargetMenuOpen)
   const { stopRecording, isRecording } = useRecording()
 
@@ -110,6 +113,7 @@ export function Capsule() {
     e.preventDefault()
     if (!contextMenuOpen) {
       setTranslationTargetMenuOpen(false)
+      setSceneMenuOpen(false)
       setContextMenuOpen(true)
     }
   }
@@ -127,6 +131,12 @@ export function Capsule() {
       setTranslationTargetMenuOpen(false)
     }
   }, [capsuleState, pipelineState, setTranslationTargetMenuOpen, translationTargetMenuOpen])
+
+  useEffect(() => {
+    if (sceneMenuOpen && (pipelineState !== 'recording' || capsuleState !== 'recording')) {
+      setSceneMenuOpen(false)
+    }
+  }, [capsuleState, pipelineState, sceneMenuOpen, setSceneMenuOpen])
 
   return (
     <div
@@ -180,6 +190,7 @@ export function Capsule() {
         </div>
       )}
       <TranslateTargetMenu />
+      <SceneMenu />
     </div>
   )
 }

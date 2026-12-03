@@ -44,7 +44,7 @@ export function WritingRuntimeNotice({
       </p>
       {status.state === 'preparing' && (
         <progress
-          className="w-full accent-accent"
+          className="w-full"
           max={100}
           value={status.percent}
           aria-label={t('writingSetup.preparing')}

@@ -122,7 +122,7 @@ export function PersonalizationPage() {
                   checked={enabled}
                   onChange={(event) => setEnabled(event.target.checked)}
                   disabled={busy}
-                  className="h-4 w-4 accent-accent"
+                  className="h-4 w-4"
                 />
                 {copy.enabled}
               </label>

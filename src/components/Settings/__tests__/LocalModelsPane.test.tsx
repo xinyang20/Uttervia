@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LocalModelsPane } from '../LocalModelsPane'
 import { DEFAULT_LOCAL_MODELS, useAppStore } from '../../../stores/appStore'
 import { getConfig } from '../../../lib/tauri'
+import { selectByValue } from '../../../test-utils/select'
 import {
   getLocalModelStatus,
   loadLocalModels,
@@ -79,7 +80,8 @@ describe('LocalModelsPane', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Scan directory' }))
     await waitFor(() => expect(scanLocalModels).toHaveBeenCalledWith('/models'))
     await waitFor(() =>
-      expect(screen.getByRole('combobox', { name: 'Speech recognition model' })).toHaveValue(
+      expect(screen.getByRole('combobox', { name: 'Speech recognition model' })).toHaveAttribute(
+        'data-value',
         '/models/qwen17.gguf',
       ),
     )
@@ -88,9 +90,10 @@ describe('LocalModelsPane', () => {
     )
     expect(screen.getByRole('button', { name: 'Load models' })).toBeDisabled()
     expect(loadLocalModels).not.toHaveBeenCalled()
-    fireEvent.change(screen.getByRole('combobox', { name: 'Speech recognition model' }), {
-      target: { value: '/models/fun.gguf' },
-    })
+    selectByValue(
+      screen.getByRole('combobox', { name: 'Speech recognition model' }),
+      '/models/fun.gguf',
+    )
     expect(useAppStore.getState().config.local_models.asr_engine).toBe('fun-asr-nano')
     expect(useAppStore.getState().config.local_models.asr_projector_path).toBe('')
   })

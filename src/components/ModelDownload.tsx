@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { revealItemInDir, openUrl } from '@tauri-apps/plugin-opener'
 import { OptionsSection } from './OptionsSection'
+import { Select } from './Select'
 import { DEFAULT_LOCAL_MODELS, useAppStore } from '../stores/appStore'
 import {
   cancelModelDownload,
@@ -194,7 +195,7 @@ export function ModelDownload({
       {busy && (
         <div role="status" className="space-y-1 text-[12px]">
           <progress
-            className="w-full accent-accent"
+            className="w-full"
             value={progress}
             max={100}
             aria-label={text('下载进度', 'Download progress')}
@@ -238,25 +239,29 @@ export function ModelDownload({
       <OptionsSection title={text('下载设置', 'Download settings')}>
         <label className="block space-y-1 text-[13px]">
           <span>{text('下载来源', 'Download source')}</span>
-          <select
+          <Select<DownloadSource>
+            aria-label={text('下载来源', 'Download source')}
             value={source}
             disabled={busy}
-            onChange={(e) => {
-              const next = e.target.value as DownloadSource
+            options={[
+              { value: 'hugging-face', label: `Hugging Face · ${text('默认方式', 'Default')}` },
+              {
+                value: 'hf-mirror',
+                label: `Hugging Face ${text('镜像', 'mirror')} · hf-mirror.com`,
+              },
+              {
+                value: 'modelscope',
+                label: `ModelScope · ${text('国内推荐', 'Recommended in China')}`,
+              },
+            ]}
+            onChange={(next) => {
               setSource(next)
               const store = useAppStore.getState()
               store.updateConfig({
                 local_models: { ...store.config.local_models, download_source: next },
               })
             }}
-            className={control}
-          >
-            <option value="hugging-face">Hugging Face · {text('默认方式', 'Default')}</option>
-            <option value="hf-mirror">Hugging Face {text('镜像', 'mirror')} · hf-mirror.com</option>
-            <option value="modelscope">
-              ModelScope · {text('国内推荐', 'Recommended in China')}
-            </option>
-          </select>
+          />
         </label>
         <p className="text-[12px] text-text-tertiary">
           {source === 'hf-mirror'

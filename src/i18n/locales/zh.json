@@ -24,7 +24,9 @@
     "upgrade": "升级",
     "pro": "Pro",
     "mainNavigation": "主导航",
-    "personalization": "个人风格"
+    "personalization": "个人风格",
+    "dictionary": "词典",
+    "scenes": "场景"
   },
   "errors": {
     "stt_timeout": "语音识别超时，请重试。",
@@ -366,9 +368,6 @@
     "baseUrl": "Base URL",
     "enableAiPolish": "AI 整理听写",
     "enableAiPolishDesc": "输出前清理口癖、标点和语序。关闭后会直接输出原始转写。",
-    "contextAdaptation": "根据当前应用调整写作风格",
-    "contextAdaptationHint": "只使用本地识别的应用类别来调整表达方式。",
-    "contextAdaptationApps": "根据上下文适配的应用",
     "lastDictationContext": "上次听写场景",
     "browserAccessHint": "允许浏览器访问后，Gmail、Docs、Slack Web 才能使用对应写法。",
     "allowBrowserAccess": "允许",
@@ -441,8 +440,6 @@
     "customPolishInstructions": "自定义润色指令",
     "customPolishInstructionsPlaceholder": "可选：例如保持语气简洁专业、保留专有名词、不改写代码片段。",
     "customPolishInstructionsCount": "{{count}} / 2000 字符",
-    "activeScene": "当前场景：{{name}}",
-    "clearActiveScene": "清除场景",
     "appStyleMenu": "应用写作风格",
     "useDifferentWritingStyle": "使用不同的写作风格",
     "manageAppMappings": "管理应用映射",
@@ -487,6 +484,7 @@
     "general": "通用"
   },
   "dictionary": {
+    "pageDescription": "常用专有名词、读音提示和纠错规则会在识别和整理时使用，数据只保存在本机。",
     "word": "词语",
     "pronunciation": "发音",
     "pronunciationOptional": "发音（可选）",
@@ -530,107 +528,12 @@
     "exportFailed": "导出词典失败"
   },
   "scenes": {
-    "signInToBrowse": "登录以浏览场景包。",
-    "failedToLoad": "加载场景失败。",
-    "retry": "重试",
-    "noScenes": "暂无可用场景包。",
-    "all": "全部",
-    "pro": "PRO",
-    "upgradeToUse": "升级到 Pro 以使用此场景包。",
-    "promptTemplate": "提示词模板",
-    "copyPrompt": "复制提示词",
-    "copied": "已复制",
-    "dictionaryTerms": "词典术语 ({{count}})",
-    "moreTerms": "+{{count}} 更多",
-    "mergeIntoDictionary": "合并到词典",
-    "addedTerms": "已添加 {{count}} 个术语",
-    "failedToMerge": "合并术语失败",
-    "myScenes": "我的场景",
-    "noCustomScenes": "还没有自定义场景",
-    "noCustomScenesDesc": "创建一个本地场景，保存可复用的 AI 润色提示词。",
-    "newScene": "新建场景",
-    "builtInScenes": "内置场景",
-    "cloudPacks": "云端场景包",
-    "refresh": "刷新",
-    "noCloudPacks": "暂无云端场景包。你仍然可以在上方创建本地自定义场景。",
-    "failedToSave": "保存场景失败。",
-    "export": "导出",
-    "import": "导入",
     "importedScenes": "已导入 {{count}} 个场景",
     "importSkippedInvalid": "{{count}} 个无效",
     "importSkippedLimit": "{{count}} 个超出上限",
     "importRenamedConflicts": "{{count}} 个已重命名",
     "importFailed": "导入场景失败。",
-    "importNothing": "未找到有效场景。",
-    "sceneName": "场景名称",
-    "sceneDescription": "描述",
-    "saveAndActivate": "保存并启用",
-    "activeScene": "当前场景：{{name}}",
-    "clearActive": "清除",
-    "active": "已启用",
-    "activate": "启用",
-    "duplicate": "复制",
-    "edit": "编辑",
-    "delete": "删除",
-    "deleteConfirm": "确认删除这个场景？",
-    "copyName": "{{name}} 副本",
-    "builtin": {
-      "cleanDictation": {
-        "name": "清理听写",
-        "description": "轻量清理转写文本，同时保留原意。"
-      },
-      "meetingNotes": {
-        "name": "会议纪要",
-        "description": "把口述内容整理成要点、决策和行动项。"
-      },
-      "professionalEmail": {
-        "name": "专业邮件",
-        "description": "把口述笔记改写成简洁专业的邮件。"
-      },
-      "supportReply": {
-        "name": "客服回复",
-        "description": "把口述内容整理成清晰、有帮助的客服回复。"
-      },
-      "technicalExplanation": {
-        "name": "技术说明",
-        "description": "把口述笔记整理成结构清楚的技术解释。"
-      },
-      "codeComment": {
-        "name": "代码评论",
-        "description": "写成简洁、具体的代码评审意见或工程备注。"
-      },
-      "productSpecNotes": {
-        "name": "产品规格笔记",
-        "description": "整理成目标、需求、边界情况和待确认问题。"
-      }
-    },
-    "appWritingModes": "App 写作模式",
-    "appWritingModesDesc": "每类 App 已有默认写法；你也可以改成自定义场景。",
-    "appWritingScene": "写作场景",
-    "appModeDescriptions": {
-      "email": "Gmail、Outlook、Mail 等邮件应用。",
-      "work_chat": "Slack、飞书、Teams、钉钉等工作聊天。",
-      "personal_chat": "微信、Messages、WhatsApp 等个人聊天。",
-      "document": "Google Docs、Notion、Word、语雀等文档笔记。",
-      "project_management": "Linear、Jira、Confluence 等项目工具。",
-      "developer_collaboration": "GitHub、GitLab 等开发协作工具。",
-      "prompt_or_code": "Cursor、VS Code、JetBrains 等提示词和代码工具。",
-      "support": "Zendesk、Intercom 等客服工具。",
-      "social": "X、LinkedIn 等社交应用。"
-    },
-    "systemModes": {
-      "email": "邮件格式",
-      "work_chat": "工作聊天",
-      "personal_chat": "个人聊天",
-      "document": "文档笔记",
-      "project_management": "项目进展",
-      "developer_collaboration": "工程备注",
-      "prompt_or_code": "提示词 / 代码请求",
-      "support": "客服回复",
-      "social": "社交短帖"
-    },
-    "systemSceneDescription": "默认写法，可编辑，也可以恢复默认。",
-    "resetSystemScene": "恢复默认"
+    "importNothing": "未找到有效场景。"
   },
   "history": {
     "title": "历史记录",

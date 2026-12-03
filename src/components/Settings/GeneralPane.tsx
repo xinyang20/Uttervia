@@ -10,11 +10,13 @@ import { ShortcutBindingList } from './ShortcutBindingList'
 import { CopyOnlyApps } from './CopyOnlyApps'
 import { GlassSetting } from './GlassSetting'
 import { MicrophoneSelect } from './MicrophoneSelect'
+import { useSceneCopy } from '../../lib/scenes/sceneOptions'
 
 const MAC_ACCESSIBILITY_HOTKEY_ERROR = 'Accessibility permission may be denied'
 
 export function GeneralPane() {
   const config = useAppStore((s) => s.config)
+  const sceneCopy = useSceneCopy()
   const updateConfig = useAppStore((s) => s.updateConfig)
   const platformCapabilities = useAppStore((s) => s.platformCapabilities)
   const setPlatformCapabilities = useAppStore((s) => s.setPlatformCapabilities)
@@ -95,15 +97,15 @@ export function GeneralPane() {
   const askBindings = config.hotkeys.askBindings ?? (config.hotkeys.ask ? [config.hotkeys.ask] : [])
   const translateBindings =
     config.hotkeys.translateBindings ?? (config.hotkeys.translate ? [config.hotkeys.translate] : [])
-  const secondaryBindings = [
-    config.hotkeys.editSelection,
-    config.hotkeys.switchScene,
-    config.hotkeys.openApp,
-  ].filter((binding): binding is ShortcutBinding => Boolean(binding))
-  const otherBindingsFor = (role: 'dictation' | 'ask' | 'translate') => [
+  const switchSceneBindings = config.hotkeys.switchScene ? [config.hotkeys.switchScene] : []
+  const secondaryBindings = [config.hotkeys.editSelection, config.hotkeys.openApp].filter(
+    (binding): binding is ShortcutBinding => Boolean(binding),
+  )
+  const otherBindingsFor = (role: 'dictation' | 'ask' | 'translate' | 'switchScene') => [
     ...(role === 'dictation' ? [] : dictationBindings),
     ...(role === 'ask' ? [] : askBindings),
     ...(role === 'translate' ? [] : translateBindings),
+    ...(role === 'switchScene' ? [] : switchSceneBindings),
     ...secondaryBindings,
   ]
   const updateCoreBindings = (
@@ -160,6 +162,19 @@ export function GeneralPane() {
             specialOptions={translateSpecialOptions}
             onChange={(bindings) => updateCoreBindings('translate', bindings)}
           />
+          <ShortcutBindingList
+            role="switchScene"
+            label={sceneCopy.shortcutLabel}
+            bindings={switchSceneBindings}
+            otherBindings={otherBindingsFor('switchScene')}
+            required={false}
+            maxBindings={1}
+            specialOptions={[]}
+            onChange={(bindings) =>
+              updateConfig({ hotkeys: { ...config.hotkeys, switchScene: bindings[0] ?? null } })
+            }
+          />
+          <p className="text-[12px] text-text-secondary">{sceneCopy.shortcutHint}</p>
         </div>
         {platformCapabilities && !platformCapabilities.globalHotkeyReliable && (
           <p className="mt-2 rounded-[8px] border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[12px] leading-relaxed text-text-secondary">

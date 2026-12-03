@@ -1,4 +1,4 @@
-import { Settings, Mic, Sparkles, BookOpen, Info, LayoutGrid, HardDrive } from 'lucide-react'
+import { Settings, Mic, Sparkles, Info, HardDrive } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 const PANES = [
@@ -6,8 +6,6 @@ const PANES = [
   { id: 'stt', labelKey: 'settings.speechRecognition', icon: Mic },
   { id: 'llm', labelKey: 'settings.aiPolish', icon: Sparkles },
   { id: 'local-models', labelKey: 'settings.localModels', icon: HardDrive },
-  { id: 'dictionary', labelKey: 'settings.dictionary', icon: BookOpen },
-  { id: 'scenes', labelKey: 'settings.scenes', icon: LayoutGrid },
   { id: 'about', labelKey: 'settings.about', icon: Info },
 ] as const
 

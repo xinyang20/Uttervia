@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
 import { LlmPane } from '../LlmPane'
+import { AppSceneRules } from '../AppSceneRules'
+import { selectByValue } from '../../../test-utils/select'
 import * as tauri from '../../../lib/tauri'
 
 // Mock Tauri
@@ -149,6 +151,10 @@ vi.mock('../../../stores/authStore', () => ({
   },
 }))
 
+const onToggleScenes = vi.fn()
+const renderRules = () =>
+  render(<AppSceneRules label="Adapt writing to the current app" onToggle={onToggleScenes} />)
+
 describe('LlmPane', () => {
   beforeEach(() => {
     // Reset mock store state
@@ -198,7 +204,7 @@ describe('LlmPane', () => {
       render(<LlmPane />)
       const selects = screen.getAllByRole('combobox')
       const providerSelect = selects[0] // First select is provider
-      expect(providerSelect).toHaveValue('openai')
+      expect(providerSelect).toHaveAttribute('data-value', 'openai')
     })
 
     it('updates config and resets state when provider changes', () => {
@@ -206,7 +212,7 @@ describe('LlmPane', () => {
       const selects = screen.getAllByRole('combobox')
       const providerSelect = selects[0]
 
-      fireEvent.change(providerSelect, { target: { value: 'anthropic' } })
+      selectByValue(providerSelect, 'deepseek')
 
       expect(mockAppStore.updateConfig).toHaveBeenCalled()
       expect(mockAppStore.setLlmTestStatus).toHaveBeenCalledWith('idle')
@@ -219,7 +225,7 @@ describe('LlmPane', () => {
       const selects = screen.getAllByRole('combobox')
       const providerSelect = selects[0]
 
-      fireEvent.change(providerSelect, { target: { value: 'doubao' } })
+      selectByValue(providerSelect, 'doubao')
 
       expect(mockAppStore.updateConfig).toHaveBeenCalledWith({
         llm_provider: 'doubao',
@@ -432,13 +438,13 @@ describe('LlmPane', () => {
       render(<LlmPane />)
 
       expect(screen.getByText('Polish style')).toBeInTheDocument()
-      expect(screen.getByDisplayValue('Clean')).toBeInTheDocument()
+      expect(screen.getByRole('combobox', { name: 'Polish style' })).toHaveTextContent('Clean')
     })
 
     it('updates the selected polish style without opening advanced settings', () => {
       render(<LlmPane />)
 
-      fireEvent.change(screen.getByDisplayValue('Clean'), { target: { value: 'structured' } })
+      selectByValue(screen.getByRole('combobox', { name: 'Polish style' }), 'structured')
 
       expect(mockAppStore.updateConfig).toHaveBeenCalledWith({ polish_style: 'structured' })
       expect(screen.queryByText('Custom polish instructions')).not.toBeInTheDocument()
@@ -563,66 +569,34 @@ describe('LlmPane', () => {
   })
 
   describe('Feature toggles', () => {
-    it('keeps context adaptation adjacent to AI polish and disables it when polish is off', () => {
-      mockAppStore.config.polish_enabled = false
+    it('moves scene adaptation out of the AI polish settings and keeps it usable without AI', () => {
       render(<LlmPane />)
+      expect(screen.queryByText('Adapt writing to the current app')).not.toBeInTheDocument()
+      cleanup()
 
+      mockAppStore.config.polish_enabled = false
+      renderRules()
       const contextSwitch = screen
         .getByText('Adapt writing to the current app')
         .closest('label')
         ?.querySelector('[role="switch"]')
-      expect(contextSwitch).toBeDisabled()
+      expect(contextSwitch).not.toBeDisabled()
     })
 
     it('updates the context adaptation preference', () => {
-      render(<LlmPane />)
+      renderRules()
       const contextSwitch = screen
         .getByText('Adapt writing to the current app')
         .closest('label')
         ?.querySelector('[role="switch"]')
       expect(contextSwitch).not.toBeNull()
       fireEvent.click(contextSwitch!)
-      expect(mockAppStore.updateConfig).toHaveBeenCalledWith({
-        context_adaptation_enabled: false,
-      })
+      expect(onToggleScenes).toHaveBeenCalledWith(false)
     })
 
-    it('shows a compact noninteractive line of representative adapted apps', () => {
-      render(<LlmPane />)
-
-      const coverage = screen.getByLabelText('Apps adapted by context')
-      for (const name of [
-        'Gmail',
-        'Slack',
-        'Lark',
-        'WeChat',
-        'Google Docs',
-        'Notion',
-        'GitHub',
-        'Cursor',
-      ]) {
-        expect(within(coverage).getByLabelText(name)).toBeInTheDocument()
-      }
-      expect(within(coverage).getByText('+63')).toBeInTheDocument()
-      expect(within(coverage).getByText('+65')).toHaveClass('context-app-count--compact')
-      expect(within(coverage).getByLabelText('Lark')).toHaveClass('context-app--compact-duplicate')
-      expect(within(coverage).getByLabelText('Notion')).toHaveClass(
-        'context-app--compact-duplicate',
-      )
-      expect(within(coverage).queryByRole('button')).not.toBeInTheDocument()
-      expect(within(coverage).queryByRole('link')).not.toBeInTheDocument()
-      expect(coverage).toHaveAttribute('aria-disabled', 'false')
-      expect(coverage).toHaveClass('gap-1')
-    })
-
-    it('dims representative apps whenever app adaptation is not active', () => {
-      mockAppStore.config.context_adaptation_enabled = false
-      render(<LlmPane />)
-
-      expect(screen.getByLabelText('Apps adapted by context')).toHaveAttribute(
-        'aria-disabled',
-        'true',
-      )
+    it('does not repeat app category icons next to the scene switch', () => {
+      renderRules()
+      expect(screen.queryByLabelText('Apps adapted by context')).not.toBeInTheDocument()
     })
 
     it('keeps helper copy and advanced toggles out of the default flow', () => {
@@ -636,7 +610,7 @@ describe('LlmPane', () => {
     })
 
     it('hides last context until an operation snapshot exists', () => {
-      render(<LlmPane />)
+      renderRules()
       expect(screen.queryByText('Last dictation context')).not.toBeInTheDocument()
     })
 
@@ -649,7 +623,7 @@ describe('LlmPane', () => {
         overrideId: 'slack',
         browserAccessStatus: 'available',
       }
-      render(<LlmPane />)
+      renderRules()
 
       expect(screen.getByText('Last dictation context')).toBeInTheDocument()
       expect(screen.getByText('Slack')).toBeInTheDocument()
@@ -666,7 +640,7 @@ describe('LlmPane', () => {
         browserAccessStatus: 'needs_permission',
       }
 
-      render(<LlmPane />)
+      renderRules()
 
       expect(
         screen.getByText('Allow browser access to use Gmail, Docs, and Slack Web modes.'),
@@ -683,7 +657,7 @@ describe('LlmPane', () => {
         browserAccessStatus: 'available',
       }
 
-      render(<LlmPane />)
+      renderRules()
 
       await waitFor(() => expect(tauri.listCustomAppMappings).toHaveBeenCalled())
       expect(screen.queryByRole('button', { name: 'App writing style' })).not.toBeInTheDocument()
@@ -707,7 +681,7 @@ describe('LlmPane', () => {
         iconKey: 'general',
       })
 
-      render(<LlmPane />)
+      renderRules()
 
       fireEvent.click(await screen.findByRole('button', { name: 'App writing style' }))
       fireEvent.click(screen.getByText('Use a different writing style'))
@@ -740,7 +714,7 @@ describe('LlmPane', () => {
         },
       ])
 
-      render(<LlmPane />)
+      renderRules()
 
       fireEvent.click(await screen.findByRole('button', { name: 'App writing style' }))
       expect(screen.getByText('Manage app mappings')).toBeInTheDocument()

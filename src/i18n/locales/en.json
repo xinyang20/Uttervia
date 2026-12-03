@@ -24,7 +24,9 @@
     "upgrade": "Upgrade",
     "pro": "Pro",
     "mainNavigation": "Main navigation",
-    "personalization": "Personal style"
+    "personalization": "Personal style",
+    "dictionary": "Dictionary",
+    "scenes": "Scenes"
   },
   "errors": {
     "stt_timeout": "Speech recognition timed out. Please try again.",
@@ -366,9 +368,6 @@
     "baseUrl": "Base URL",
     "enableAiPolish": "AI cleanup for dictation",
     "enableAiPolishDesc": "Cleans up fillers, punctuation, and wording before output. Turn off to output raw transcription.",
-    "contextAdaptation": "Adapt writing to the current app",
-    "contextAdaptationHint": "Uses a private local app category to shape the writing style.",
-    "contextAdaptationApps": "Apps adapted by context",
     "lastDictationContext": "Last dictation context",
     "browserAccessHint": "Allow browser access to use Gmail, Docs, and Slack Web modes.",
     "allowBrowserAccess": "Allow",
@@ -441,8 +440,6 @@
     "customPolishInstructions": "Custom polish instructions",
     "customPolishInstructionsPlaceholder": "Optional: keep a concise tone, preserve domain terms, or follow your team style.",
     "customPolishInstructionsCount": "{{count}} / 2000 characters",
-    "activeScene": "Active scene: {{name}}",
-    "clearActiveScene": "Clear scene",
     "appStyleMenu": "App writing style",
     "useDifferentWritingStyle": "Use a different writing style",
     "manageAppMappings": "Manage app mappings",
@@ -487,6 +484,7 @@
     "general": "General"
   },
   "dictionary": {
+    "pageDescription": "Names, pronunciation hints, and corrections are used during recognition and polishing. Everything stays on this device.",
     "word": "Word",
     "pronunciation": "Pronunciation",
     "pronunciationOptional": "Pronunciation (optional)",
@@ -530,107 +528,12 @@
     "exportFailed": "Failed to export dictionary"
   },
   "scenes": {
-    "signInToBrowse": "Sign in to browse scene packs.",
-    "failedToLoad": "Failed to load scenes.",
-    "retry": "Retry",
-    "noScenes": "No scene packs available yet.",
-    "all": "All",
-    "pro": "PRO",
-    "upgradeToUse": "Upgrade to Pro to use this scene pack.",
-    "promptTemplate": "Prompt Template",
-    "copyPrompt": "Copy prompt",
-    "copied": "Copied",
-    "dictionaryTerms": "Dictionary Terms ({{count}})",
-    "moreTerms": "+{{count}} more",
-    "mergeIntoDictionary": "Merge into dictionary",
-    "addedTerms": "Added {{count}} terms",
-    "failedToMerge": "Failed to merge terms",
-    "myScenes": "My Scenes",
-    "noCustomScenes": "No custom scenes yet",
-    "noCustomScenesDesc": "Create a local scene to save a reusable AI polish prompt.",
-    "newScene": "New scene",
-    "builtInScenes": "Built-in Scenes",
-    "cloudPacks": "Cloud Packs",
-    "refresh": "Refresh",
-    "noCloudPacks": "No cloud scene packs available yet. You can still create local custom scenes above.",
-    "failedToSave": "Failed to save scene.",
-    "export": "Export",
-    "import": "Import",
     "importedScenes": "Imported {{count}} scenes",
     "importSkippedInvalid": "{{count}} invalid",
     "importSkippedLimit": "{{count}} over limit",
     "importRenamedConflicts": "{{count}} renamed",
     "importFailed": "Failed to import scenes.",
-    "importNothing": "No valid scenes found.",
-    "sceneName": "Scene name",
-    "sceneDescription": "Description",
-    "saveAndActivate": "Save and activate",
-    "activeScene": "Active scene: {{name}}",
-    "clearActive": "Clear",
-    "active": "Active",
-    "activate": "Activate",
-    "duplicate": "Duplicate",
-    "edit": "Edit",
-    "delete": "Delete",
-    "deleteConfirm": "Delete this scene?",
-    "copyName": "{{name}} copy",
-    "builtin": {
-      "cleanDictation": {
-        "name": "Clean Dictation",
-        "description": "Lightly clean transcription while preserving meaning."
-      },
-      "meetingNotes": {
-        "name": "Meeting Notes",
-        "description": "Turn dictation into structured bullets, decisions, and action items."
-      },
-      "professionalEmail": {
-        "name": "Professional Email",
-        "description": "Rewrite spoken notes into a concise professional email."
-      },
-      "supportReply": {
-        "name": "Support Reply",
-        "description": "Turn dictation into a helpful customer support response."
-      },
-      "technicalExplanation": {
-        "name": "Technical Explanation",
-        "description": "Organize spoken notes into a clear technical explanation."
-      },
-      "codeComment": {
-        "name": "Code Comment",
-        "description": "Write a concise code review comment or engineering note."
-      },
-      "productSpecNotes": {
-        "name": "Product Spec Notes",
-        "description": "Shape dictation into goals, requirements, and open questions."
-      }
-    },
-    "appWritingModes": "App Writing Modes",
-    "appWritingModesDesc": "Each app type has a default writing mode. You can switch it to a custom scene.",
-    "appWritingScene": "Writing scene",
-    "appModeDescriptions": {
-      "email": "Email apps like Gmail, Outlook, and Mail.",
-      "work_chat": "Work chats like Slack, Lark, Teams, and DingTalk.",
-      "personal_chat": "Personal chats like WeChat, Messages, and WhatsApp.",
-      "document": "Docs and notes like Google Docs, Notion, Word, and Yuque.",
-      "project_management": "Project tools like Linear, Jira, and Confluence.",
-      "developer_collaboration": "Developer collaboration like GitHub and GitLab.",
-      "prompt_or_code": "Prompt and code tools like Cursor, VS Code, and JetBrains.",
-      "support": "Support tools like Zendesk and Intercom.",
-      "social": "Social apps like X and LinkedIn."
-    },
-    "systemModes": {
-      "email": "Email Format",
-      "work_chat": "Work Chat",
-      "personal_chat": "Personal Chat",
-      "document": "Document Notes",
-      "project_management": "Project Update",
-      "developer_collaboration": "Engineering Note",
-      "prompt_or_code": "Prompt / Code Request",
-      "support": "Support Reply",
-      "social": "Social Post"
-    },
-    "systemSceneDescription": "Default writing mode. You can edit it or reset to default.",
-    "resetSystemScene": "Reset to default"
+    "importNothing": "No valid scenes found."
   },
   "history": {
     "title": "History",

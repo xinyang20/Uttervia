@@ -1,4 +1,12 @@
-import { Home, Settings, History, ChartNoAxesColumn, Sparkles } from 'lucide-react'
+import {
+  BookOpen,
+  ChartNoAxesColumn,
+  History,
+  Home,
+  LayoutGrid,
+  Settings,
+  Sparkles,
+} from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useRoute, type Route } from '../../lib/router'
 import { useGlassStyle } from '../../hooks/glassAppearance'
@@ -9,6 +17,8 @@ const navItems: { id: Route; labelKey: string; icon: typeof Home }[] = [
   { id: 'home', labelKey: 'nav.home', icon: Home },
   { id: 'history', labelKey: 'nav.history', icon: History },
   { id: 'statistics', labelKey: 'nav.statistics', icon: ChartNoAxesColumn },
+  { id: 'dictionary', labelKey: 'nav.dictionary', icon: BookOpen },
+  { id: 'scenes', labelKey: 'nav.scenes', icon: LayoutGrid },
   { id: 'personalization', labelKey: 'nav.personalization', icon: Sparkles },
   { id: 'settings', labelKey: 'nav.settings', icon: Settings },
 ]

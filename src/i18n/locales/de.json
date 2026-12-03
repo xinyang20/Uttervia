@@ -24,7 +24,9 @@
     "upgrade": "Tarif erweitern",
     "pro": "Pro",
     "mainNavigation": "Hauptnavigation",
-    "personalization": "Personal style"
+    "personalization": "Personal style",
+    "dictionary": "Wörterbuch",
+    "scenes": "Szenen"
   },
   "errors": {
     "stt_timeout": "Die Spracherkennung ist abgelaufen. Bitte versuchen Sie es erneut.",
@@ -365,9 +367,6 @@
     "baseUrl": "Basis-URL",
     "enableAiPolish": "KI-Glättung aktivieren",
     "enableAiPolishDesc": "Sprache automatisch bereinigen, formatieren und verbessern, bevor sie ausgegeben wird.",
-    "contextAdaptation": "Schreibstil an die aktuelle App anpassen",
-    "contextAdaptationHint": "Verwendet eine private, lokal ermittelte App-Kategorie für den Schreibstil.",
-    "contextAdaptationApps": "Kontextbezogen angepasste Apps",
     "lastDictationContext": "Letzter Diktierkontext",
     "browserAccessHint": "Browserzugriff erlauben, um Gmail, Docs und Slack Web Modi zu nutzen.",
     "allowBrowserAccess": "Erlauben",
@@ -441,8 +440,6 @@
     "customPolishInstructions": "Eigene Überarbeitungsanweisungen",
     "customPolishInstructionsPlaceholder": "Optional: knapp formulieren, Fachbegriffe beibehalten oder dem Stil deines Teams folgen.",
     "customPolishInstructionsCount": "{{count}} / 2000 Zeichen",
-    "activeScene": "Aktive Szene: {{name}}",
-    "clearActiveScene": "Szene deaktivieren",
     "appStyleMenu": "App-Schreibstil",
     "useDifferentWritingStyle": "Einen anderen Schreibstil verwenden",
     "manageAppMappings": "App-Zuordnungen verwalten",
@@ -487,6 +484,7 @@
     "general": "Allgemein"
   },
   "dictionary": {
+    "pageDescription": "Names, pronunciation hints, and corrections are used during recognition and polishing. Everything stays on this device.",
     "word": "Wort",
     "pronunciation": "Aussprache",
     "pronunciationOptional": "Aussprache (optional)",
@@ -530,107 +528,12 @@
     "exportFailed": "Wörterbuch konnte nicht exportiert werden"
   },
   "scenes": {
-    "signInToBrowse": "Melden Sie sich an, um Szenen-Pakete zu durchsuchen.",
-    "failedToLoad": "Szenen konnten nicht geladen werden.",
-    "retry": "Erneut versuchen",
-    "noScenes": "Noch keine Szenen-Pakete verfügbar.",
-    "all": "Alle",
-    "pro": "PRO",
-    "upgradeToUse": "Upgraden Sie auf Pro, um dieses Szenen-Paket zu verwenden.",
-    "promptTemplate": "Prompt-Vorlage",
-    "copyPrompt": "Prompt kopieren",
-    "copied": "Kopiert",
-    "dictionaryTerms": "Wörterbucheinträge ({{count}})",
-    "moreTerms": "+{{count}} weitere",
-    "mergeIntoDictionary": "In Wörterbuch zusammenführen",
-    "addedTerms": "{{count}} Einträge hinzugefügt",
-    "failedToMerge": "Einträge konnten nicht zusammengeführt werden",
-    "myScenes": "Meine Szenen",
-    "noCustomScenes": "Noch keine eigenen Szenen",
-    "noCustomScenesDesc": "Erstelle eine lokale Szene, um eine wiederverwendbare KI-Überarbeitungsanweisung zu speichern.",
-    "newScene": "Neue Szene",
-    "builtInScenes": "Integrierte Szenen",
-    "cloudPacks": "Cloud-Pakete",
-    "refresh": "Aktualisieren",
-    "noCloudPacks": "Noch keine Cloud-Szenenpakete verfügbar. Du kannst oben weiterhin eigene lokale Szenen erstellen.",
-    "failedToSave": "Szene konnte nicht gespeichert werden.",
-    "export": "Exportieren",
-    "import": "Importieren",
     "importedScenes": "{{count}} Szenen importiert",
     "importSkippedInvalid": "{{count}} ungültig",
     "importSkippedLimit": "{{count}} über dem Limit",
     "importRenamedConflicts": "{{count}} umbenannt",
     "importFailed": "Szenen konnten nicht importiert werden.",
-    "importNothing": "Keine gültigen Szenen gefunden.",
-    "sceneName": "Szenenname",
-    "sceneDescription": "Beschreibung",
-    "saveAndActivate": "Speichern und aktivieren",
-    "activeScene": "Aktive Szene: {{name}}",
-    "clearActive": "Löschen",
-    "active": "Aktiv",
-    "activate": "Aktivieren",
-    "duplicate": "Duplizieren",
-    "edit": "Bearbeiten",
-    "delete": "Löschen",
-    "deleteConfirm": "Diese Szene löschen?",
-    "copyName": "{{name}} Kopie",
-    "builtin": {
-      "cleanDictation": {
-        "name": "Diktat bereinigen",
-        "description": "Transkription leicht bereinigen und die Bedeutung beibehalten."
-      },
-      "meetingNotes": {
-        "name": "Besprechungsnotizen",
-        "description": "Diktat in strukturierte Stichpunkte, Entscheidungen und Aufgaben umwandeln."
-      },
-      "professionalEmail": {
-        "name": "Professionelle E-Mail",
-        "description": "Gesprochene Notizen in eine knappe, professionelle E-Mail umschreiben."
-      },
-      "supportReply": {
-        "name": "Support-Antwort",
-        "description": "Diktat in eine hilfreiche Kundenservice-Antwort umwandeln."
-      },
-      "technicalExplanation": {
-        "name": "Technische Erklärung",
-        "description": "Gesprochene Notizen zu einer klaren technischen Erklärung ordnen."
-      },
-      "codeComment": {
-        "name": "Code-Kommentar",
-        "description": "Einen knappen Code-Review-Kommentar oder eine technische Notiz verfassen."
-      },
-      "productSpecNotes": {
-        "name": "Produktspezifikationsnotizen",
-        "description": "Diktat in Ziele, Anforderungen und offene Fragen gliedern."
-      }
-    },
-    "appWritingModes": "App-Schreibmodi",
-    "appWritingModesDesc": "Jeder App-Typ hat einen Standard-Schreibmodus. Du kannst zu einer eigenen Szene wechseln.",
-    "appWritingScene": "Schreibszene",
-    "appModeDescriptions": {
-      "email": "E-Mail-Apps wie Gmail, Outlook und Mail.",
-      "work_chat": "Arbeitschats wie Slack, Lark, Teams und DingTalk.",
-      "personal_chat": "Private Chats wie WeChat, Messages und WhatsApp.",
-      "document": "Dokumente und Notizen wie Google Docs, Notion, Word und Yuque.",
-      "project_management": "Projekttools wie Linear, Jira und Confluence.",
-      "developer_collaboration": "Entwicklerzusammenarbeit wie GitHub und GitLab.",
-      "prompt_or_code": "Prompt- und Code-Tools wie Cursor, VS Code und JetBrains.",
-      "support": "Support-Tools wie Zendesk und Intercom.",
-      "social": "Social Apps wie X und LinkedIn."
-    },
-    "systemModes": {
-      "email": "E-Mail-Format",
-      "work_chat": "Arbeitschat",
-      "personal_chat": "Privater Chat",
-      "document": "Dokumentnotizen",
-      "project_management": "Projektupdate",
-      "developer_collaboration": "Engineering-Notiz",
-      "prompt_or_code": "Prompt-/Code-Anfrage",
-      "support": "Support-Antwort",
-      "social": "Social-Media-Beitrag"
-    },
-    "systemSceneDescription": "Standard-Schreibmodus. Du kannst ihn bearbeiten oder auf Standard zuruecksetzen.",
-    "resetSystemScene": "Auf Standard zuruecksetzen"
+    "importNothing": "Keine gültigen Szenen gefunden."
   },
   "history": {
     "title": "Verlauf",

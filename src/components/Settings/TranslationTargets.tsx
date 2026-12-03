@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, ChevronDown, Plus, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { TARGET_LANGUAGES } from '../../lib/constants'
 import type { TranslationConfig } from '../../stores/appStore'
+import { Select } from '../Select'
 
 interface TranslationTargetsProps {
   value: TranslationConfig
@@ -13,6 +14,10 @@ const MAX_TRANSLATION_TARGETS = 5
 
 export function TranslationTargets({ value, onChange }: TranslationTargetsProps) {
   const { t } = useTranslation()
+  const languageOption = (language: (typeof TARGET_LANGUAGES)[number]) => ({
+    value: language.value,
+    label: language.labelKey ? t(language.labelKey) : (language.label ?? language.value),
+  })
   const [managing, setManaging] = useState(false)
   const selected = new Set(value.targets)
   const multiple = value.targets.length > 1
@@ -75,20 +80,17 @@ export function TranslationTargets({ value, onChange }: TranslationTargetsProps)
         <span className="flex-none text-[11px] text-text-tertiary">
           {t('settings.targetLanguage')}
         </span>
-        <select
-          value={value.active_target}
-          onChange={(event) => selectCompactTarget(event.target.value)}
-          aria-label={t('settings.targetLanguage')}
-          className="h-8 min-w-0 flex-1 rounded-[8px] border border-border bg-bg-secondary px-2 text-[12px] text-text-primary outline-none transition-colors focus:border-border-focus"
-        >
-          {TARGET_LANGUAGES.filter((language) =>
-            multiple ? selected.has(language.value) : true,
-          ).map((language) => (
-            <option key={language.value} value={language.value}>
-              {language.labelKey ? t(language.labelKey) : language.label}
-            </option>
-          ))}
-        </select>
+        <div className="min-w-0 flex-1">
+          <Select
+            size="sm"
+            aria-label={t('settings.targetLanguage')}
+            value={value.active_target}
+            options={TARGET_LANGUAGES.filter((language) =>
+              multiple ? selected.has(language.value) : true,
+            ).map(languageOption)}
+            onChange={selectCompactTarget}
+          />
+        </div>
         {multiple && (
           <button
             type="button"
@@ -125,20 +127,17 @@ export function TranslationTargets({ value, onChange }: TranslationTargetsProps)
               data-testid={`translation-target-${code}`}
               className="flex h-10 items-center gap-1.5"
             >
-              <select
-                value={code}
-                onChange={(event) => updateTarget(index, event.target.value)}
-                aria-label={`${t('settings.translationTarget')} ${index + 1}`}
-                className="h-8 min-w-0 flex-1 rounded-[8px] border border-border bg-bg-secondary px-2 text-[12px] text-text-primary outline-none transition-colors focus:border-border-focus"
-              >
-                {TARGET_LANGUAGES.filter(
-                  (language) => language.value === code || !selected.has(language.value),
-                ).map((language) => (
-                  <option key={language.value} value={language.value}>
-                    {language.labelKey ? t(language.labelKey) : language.label}
-                  </option>
-                ))}
-              </select>
+              <div className="min-w-0 flex-1">
+                <Select
+                  size="sm"
+                  aria-label={`${t('settings.translationTarget')} ${index + 1}`}
+                  value={code}
+                  options={TARGET_LANGUAGES.filter(
+                    (language) => language.value === code || !selected.has(language.value),
+                  ).map(languageOption)}
+                  onChange={(next) => updateTarget(index, next)}
+                />
+              </div>
               <button
                 type="button"
                 onClick={() => moveTarget(index, -1)}

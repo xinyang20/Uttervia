@@ -31,6 +31,7 @@ struct CachedContext {
     target_guard: TargetAppGuard,
     mapped_scene_id: Option<String>,
     candidate_template: Option<MappingCandidate>,
+    remember_candidate: Option<MappingCandidate>,
     browser_access_status: BrowserAccessStatus,
     browser_target: Option<BrowserTarget>,
 }
@@ -125,6 +126,7 @@ impl ContextDetectorHandle {
             target_guard: TargetAppGuard::default(),
             mapped_scene_id: None,
             candidate_template: None,
+            remember_candidate: None,
             browser_access_status: BrowserAccessStatus::NotApplicable,
             browser_target: None,
         }));
@@ -194,6 +196,8 @@ impl ContextDetectorHandle {
                 mapped_scene_id: None,
                 browser_access_status: BrowserAccessStatus::NotApplicable,
                 browser_target: None,
+                scene_choice: Default::default(),
+                remember_candidate: None,
             };
         }
         let cached = self
@@ -212,10 +216,13 @@ impl ContextDetectorHandle {
         } else {
             None
         };
-        let candidate_template = if stale {
-            None
+        let (candidate_template, remember_candidate) = if stale {
+            (None, None)
         } else {
-            cached.candidate_template.clone()
+            (
+                cached.candidate_template.clone(),
+                cached.remember_candidate.clone(),
+            )
         };
         let browser_access_status = if enabled && !stale {
             cached.browser_access_status
@@ -248,6 +255,8 @@ impl ContextDetectorHandle {
             mapped_scene_id,
             browser_access_status,
             browser_target,
+            scene_choice: Default::default(),
+            remember_candidate,
         }
     }
 
@@ -363,6 +372,7 @@ impl ContextDetectorHandle {
             target_guard,
             mapped_scene_id: None,
             candidate_template: None,
+            remember_candidate: None,
             browser_access_status: BrowserAccessStatus::NotApplicable,
             browser_target: None,
         };
@@ -428,12 +438,15 @@ fn refresh_context(
         target_guard,
         mapped_scene_id,
         candidate_template,
+        remember_candidate,
         browser_access_status,
         browser_target,
     ) = match source.collect() {
         Some(signals) => {
             let resolved = mapping_store.resolve(&signals);
-            let candidate_template = candidate_from_signals(&signals, &resolved.profile, 0)
+            let remember_candidate = candidate_from_signals(&signals, &resolved.profile, 0);
+            let candidate_template = remember_candidate
+                .clone()
                 .filter(|_| !mapping_store.has_match(&signals));
             let target_guard = TargetAppGuard::from(&signals);
             let browser_access_status = signals.browser_access_status;
@@ -443,6 +456,7 @@ fn refresh_context(
                 target_guard,
                 resolved.mapped_scene_id,
                 candidate_template,
+                remember_candidate,
                 browser_access_status,
                 browser_target,
             )
@@ -450,6 +464,7 @@ fn refresh_context(
         None => (
             ContextProfile::general_native(),
             TargetAppGuard::default(),
+            None,
             None,
             None,
             BrowserAccessStatus::NotApplicable,
@@ -465,6 +480,7 @@ fn refresh_context(
         target_guard,
         mapped_scene_id,
         candidate_template,
+        remember_candidate,
         browser_access_status,
         browser_target,
     };

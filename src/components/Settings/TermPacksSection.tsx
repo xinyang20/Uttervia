@@ -169,7 +169,7 @@ export function TermPacksSection() {
                   checked={pack.enabled}
                   disabled={busy}
                   aria-label={t('termPacks.enable', { name: pack.name })}
-                  className="h-4 w-4 accent-accent"
+                  className="h-4 w-4"
                   onChange={(event) => {
                     void change(() => setTermPackEnabled(pack.id, event.target.checked))
                   }}
@@ -219,7 +219,7 @@ export function TermPacksSection() {
                               checked={term.disabled}
                               disabled={busy}
                               aria-label={t('termPacks.disableTerm', { word: term.word })}
-                              className="h-4 w-4 accent-accent"
+                              className="h-4 w-4"
                               onChange={(event) => {
                                 void change(() =>
                                   setTermDisabled(pack.id, term.id, event.target.checked),

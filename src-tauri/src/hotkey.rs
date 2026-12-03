@@ -744,6 +744,13 @@ fn handle_advanced_role_shortcut(
     if event_state != ShortcutState::Pressed {
         return;
     }
+    if role == HotkeyRole::SwitchScene {
+        let pipeline = handle.state::<pipeline::PipelineHandle>();
+        if let Err(error) = pipeline.cycle_session_scene() {
+            tracing::debug!("Scene shortcut ignored: {error}");
+        }
+        return;
+    }
     let _ = handle.emit("hotkey:role", role.as_str());
 }
 

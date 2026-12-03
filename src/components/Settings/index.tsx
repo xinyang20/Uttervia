@@ -6,8 +6,6 @@ import { SettingsSidebar, type PaneId } from './SettingsSidebar'
 import { GeneralPane } from './GeneralPane'
 import { SttPane } from './SttPane'
 import { LlmPane } from './LlmPane'
-import { DictionaryPane } from './DictionaryPane'
-import { ScenesPane } from './ScenesPane'
 import { AboutPane } from './AboutPane'
 import { LocalModelsPane } from './LocalModelsPane'
 import { DirtyBar } from './shared/DirtyBar'
@@ -18,8 +16,6 @@ const paneTitleKeys: Record<PaneId, string> = {
   stt: 'settings.speechRecognition',
   llm: 'settings.aiPolish',
   'local-models': 'settings.localModels',
-  dictionary: 'settings.dictionary',
-  scenes: 'settings.scenes',
   about: 'settings.about',
 }
 
@@ -82,8 +78,6 @@ export function Settings() {
               {activePane === 'stt' && <SttPane />}
               {activePane === 'llm' && <LlmPane />}
               {activePane === 'local-models' && <LocalModelsPane />}
-              {activePane === 'dictionary' && <DictionaryPane />}
-              {activePane === 'scenes' && <ScenesPane />}
               {activePane === 'about' && <AboutPane />}
             </motion.div>
           </div>

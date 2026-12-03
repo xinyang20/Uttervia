@@ -10,6 +10,7 @@ interface Props {
   time: string
   providerKind: HistoryEntry['provider_kind']
   browserAccessStatus?: HistoryEntry['browser_access_status']
+  sceneName?: string | null
 }
 
 export function AppContextMeta({
@@ -19,6 +20,7 @@ export function AppContextMeta({
   time,
   providerKind,
   browserAccessStatus,
+  sceneName,
 }: Props) {
   const { t } = useTranslation()
   const needsBrowserAccess = label === 'Browser' && browserAccessStatus === 'needs_permission'
@@ -27,6 +29,16 @@ export function AppContextMeta({
     <div className="mt-1 flex min-w-0 items-center gap-1.5 text-[11px] text-text-tertiary">
       <AppLogo iconKey={iconKey} family={family} />
       <span className="min-w-0 truncate">{label}</span>
+      {sceneName && (
+        <>
+          <span aria-hidden="true" className="shrink-0">
+            ·
+          </span>
+          <span className="min-w-0 max-w-[120px] truncate" title={sceneName}>
+            {sceneName}
+          </span>
+        </>
+      )}
       {needsBrowserAccess && (
         <>
           <span aria-hidden="true" className="shrink-0">

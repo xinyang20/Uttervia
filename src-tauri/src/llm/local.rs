@@ -109,8 +109,8 @@ impl LlmProvider for LocalLlmProvider {
                 correction_rules: &req.correction_rules,
                 polish_style: &req.polish_style,
                 personal_style_prompt: &req.personal_style_prompt,
-                mapped_scene_prompt: &req.mapped_scene_prompt,
-                active_scene_prompt: &req.active_scene_prompt,
+                scene_prompt: &req.scene_prompt,
+                scene_style_prompt: &crate::scenes::style_prompt_en(&req.scene_style),
                 polish_custom_prompt: &req.polish_custom_prompt,
                 translate_enabled: req.translate_enabled,
                 target_lang: &req.target_lang,
@@ -119,11 +119,15 @@ impl LlmProvider for LocalLlmProvider {
             })
         } else {
             let mut system = include_str!("../../../runtime/polish_prompt.txt").to_string();
+            let polish_style =
+                crate::scenes::polish_style_zh(&req.polish_style).unwrap_or_default();
+            let scene_style = crate::scenes::style_prompt_zh(&req.scene_style);
             for (label, preference) in [
-                ("用户已保存的写作偏好，即使原文已经通顺也应应用其格式和措辞要求。数字可按偏好等值转换写法", &req.personal_style_prompt),
-                ("场景", &req.mapped_scene_prompt),
-                ("当前场景", &req.active_scene_prompt),
-                ("用户格式偏好", &req.polish_custom_prompt),
+                ("整理力度", polish_style),
+                ("用户已保存的写作偏好，即使原文已经通顺也应应用其格式和措辞要求。数字可按偏好等值转换写法", req.personal_style_prompt.as_str()),
+                ("当前使用场景的格式", scene_style.as_str()),
+                ("当前使用场景的要求", req.scene_prompt.as_str()),
+                ("用户格式偏好", req.polish_custom_prompt.as_str()),
             ] {
                 if !preference.trim().is_empty() {
                     system.push_str(&format!(

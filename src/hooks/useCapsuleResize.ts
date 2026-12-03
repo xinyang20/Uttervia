@@ -105,6 +105,7 @@ export interface CapsuleVisibilityInput {
   capsuleAutoHide: boolean
   contextMenuOpen: boolean
   translationTargetMenuOpen?: boolean
+  sceneMenuOpen?: boolean
   capsuleExpanded: boolean
   hasError: boolean
   pipelineState: PipelineState
@@ -114,6 +115,7 @@ export function getCapsuleVisibility({
   capsuleAutoHide,
   contextMenuOpen,
   translationTargetMenuOpen = false,
+  sceneMenuOpen = false,
   capsuleExpanded,
   hasError,
   pipelineState,
@@ -122,6 +124,7 @@ export function getCapsuleVisibility({
     !capsuleAutoHide ||
     contextMenuOpen ||
     translationTargetMenuOpen ||
+    sceneMenuOpen ||
     capsuleExpanded ||
     hasError ||
     pipelineState !== 'idle'
@@ -138,7 +141,9 @@ function getSizeForState(
   hasError: boolean,
   contextMenuOpen: boolean,
   translationTargetMenuOpen = false,
+  sceneMenuOpen = false,
 ): CapsuleSize {
+  if (sceneMenuOpen) return { width: 360, height: 260 }
   if (translationTargetMenuOpen) return { width: 360, height: 180 }
   if (contextMenuOpen) return { width: 220, height: 220 }
   if (hasError) return { width: 200, height: 36 }
@@ -169,6 +174,7 @@ export function useCapsuleResize() {
   const pipelineError = useAppStore((s) => s.pipelineError)
   const contextMenuOpen = useAppStore((s) => s.contextMenuOpen)
   const translationTargetMenuOpen = useAppStore((s) => s.translationTargetMenuOpen)
+  const sceneMenuOpen = useAppStore((s) => s.sceneMenuOpen)
   const setContextMenuReady = useAppStore((s) => s.setContextMenuReady)
   const capsuleAutoHide = useAppStore((s) => s.config.capsule_auto_hide)
   const initialized = useRef(false)
@@ -190,6 +196,7 @@ export function useCapsuleResize() {
             hasError,
             contextMenuOpen,
             translationTargetMenuOpen,
+            sceneMenuOpen,
           )
     const windowWidth = size.width + 24
     const windowHeight = size.height + 24
@@ -199,6 +206,7 @@ export function useCapsuleResize() {
         capsuleAutoHide,
         contextMenuOpen,
         translationTargetMenuOpen,
+        sceneMenuOpen,
         capsuleExpanded,
         hasError,
         pipelineState,
@@ -416,6 +424,7 @@ export function useCapsuleResize() {
     hasError,
     contextMenuOpen,
     translationTargetMenuOpen,
+    sceneMenuOpen,
     capsuleAutoHide,
     setContextMenuReady,
   ])
@@ -426,5 +435,6 @@ export function useCapsuleResize() {
     hasError,
     contextMenuOpen,
     translationTargetMenuOpen,
+    sceneMenuOpen,
   )
 }

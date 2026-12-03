@@ -3,30 +3,13 @@ import { useTranslation } from 'react-i18next'
 import { useAppStore } from '../../stores/appStore'
 import type { PolishStyle } from '../../stores/appStore'
 import { LLM_PROVIDERS, LLM_DEFAULT_CONFIG, llmProviderRequiresApiKey } from '../../lib/constants'
-import {
-  benchLlmConnection,
-  fetchLlmModels,
-  getLatestMappingCandidate,
-  listCustomAppMappings,
-  readCredential,
-  setCredential,
-} from '../../lib/tauri'
-import type { CustomAppMappingView, MappingCandidateView } from '../../lib/tauri'
+import { benchLlmConnection, fetchLlmModels, readCredential, setCredential } from '../../lib/tauri'
 import { FormField } from './shared/FormField'
+import { Select } from '../Select'
+import { SuggestInput } from '../SuggestInput'
 import { Toggle } from './shared/Toggle'
-import {
-  CheckCircle2,
-  XCircle,
-  Loader2,
-  RefreshCw,
-  ChevronDown,
-  MoreHorizontal,
-} from 'lucide-react'
-import { AppLogo } from '../AppLogo'
-import { ContextAdaptationApps } from './ContextAdaptationApps'
+import { CheckCircle2, XCircle, Loader2, RefreshCw, ChevronDown } from 'lucide-react'
 import { TranslationTargets } from './TranslationTargets'
-import { AppStyleMappingDialog } from './AppStyleMappingDialog'
-import { ManageAppMappingsDialog } from './ManageAppMappingsDialog'
 import { WritingRuntimeNotice } from '../WritingRuntimeNotice'
 
 export function LlmPane() {
@@ -36,7 +19,6 @@ export function LlmPane() {
   const setLlmTestStatus = useAppStore((s) => s.setLlmTestStatus)
   const llmLatencyMs = useAppStore((s) => s.llmLatencyMs)
   const setLlmLatencyMs = useAppStore((s) => s.setLlmLatencyMs)
-  const lastContext = useAppStore((s) => s.lastContext)
   const { t } = useTranslation()
 
   const isCloud = config.llm_provider === 'cloud'
@@ -54,67 +36,6 @@ export function LlmPane() {
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const credentialSaveRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [llmApiKey, setLlmApiKey] = useState(config.llm_api_key)
-  const [mappingCandidate, setMappingCandidate] = useState<MappingCandidateView | null>(null)
-  const [appMappings, setAppMappings] = useState<CustomAppMappingView[]>([])
-  const [appStyleMenuOpen, setAppStyleMenuOpen] = useState(false)
-  const [appStyleDialogOpen, setAppStyleDialogOpen] = useState(false)
-  const [manageMappingsOpen, setManageMappingsOpen] = useState(false)
-  const [editingMapping, setEditingMapping] = useState<CustomAppMappingView | null>(null)
-  const appStyleMenuButtonRef = useRef<HTMLButtonElement>(null)
-  const showBrowserAccessHint = Boolean(
-    config.polish_enabled &&
-    config.context_adaptation_enabled &&
-    lastContext?.profileId === 'general.browser' &&
-    lastContext.browserAccessStatus === 'needs_permission',
-  )
-
-  const refreshAppMappings = useCallback(async () => {
-    const [candidate, mappings] = await Promise.all([
-      getLatestMappingCandidate(),
-      listCustomAppMappings(),
-    ])
-    setMappingCandidate(candidate)
-    setAppMappings(mappings)
-  }, [])
-
-  useEffect(() => {
-    if (!lastContext) {
-      setMappingCandidate(null)
-      setAppMappings([])
-      return
-    }
-    let cancelled = false
-    Promise.all([getLatestMappingCandidate(), listCustomAppMappings()])
-      .then(([candidate, mappings]) => {
-        if (cancelled) return
-        setMappingCandidate(candidate)
-        setAppMappings(mappings)
-      })
-      .catch(() => {
-        if (cancelled) return
-        setMappingCandidate(null)
-        setAppMappings([])
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [lastContext])
-
-  const closeAppStyleMenu = useCallback((restoreFocus = false) => {
-    setAppStyleMenuOpen(false)
-    if (restoreFocus) requestAnimationFrame(() => appStyleMenuButtonRef.current?.focus())
-  }, [])
-
-  useEffect(() => {
-    if (!appStyleMenuOpen) return
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return
-      event.preventDefault()
-      closeAppStyleMenu(true)
-    }
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [appStyleMenuOpen, closeAppStyleMenu])
 
   useEffect(() => {
     if (hasCustomPolishConfig) setPolishAdvancedOpen(true)
@@ -252,10 +173,15 @@ export function LlmPane() {
   return (
     <div className="space-y-4">
       <FormField label={t('settings.provider')}>
-        <select
+        <Select
+          aria-label={t('settings.provider')}
           value={config.llm_provider}
-          onChange={(e) => {
-            const provider = e.target.value as typeof config.llm_provider
+          options={LLM_PROVIDERS.filter((p) => p.value !== 'cloud').map((p) => ({
+            value: p.value,
+            label: t(p.labelKey),
+          }))}
+          onChange={(value) => {
+            const provider = value as typeof config.llm_provider
             const defaults = LLM_DEFAULT_CONFIG[provider]
             updateConfig({
               llm_provider: provider,
@@ -267,14 +193,7 @@ export function LlmPane() {
             setModels([])
             setTestErrorMessage(null)
           }}
-          className="w-full px-3 py-2.5 bg-bg-secondary border border-border rounded-[10px] text-[13px] text-text-primary outline-none focus:border-border-focus transition-colors"
-        >
-          {LLM_PROVIDERS.filter((p) => p.value !== 'cloud').map((p) => (
-            <option key={p.value} value={p.value}>
-              {t(p.labelKey)}
-            </option>
-          ))}
-        </select>
+        />
       </FormField>
 
       {isCloud && (
@@ -333,22 +252,18 @@ export function LlmPane() {
           <FormField label={t('settings.model')}>
             <div className="flex gap-2">
               <div className="relative flex-1">
-                <input
-                  list="llm-model-list"
+                <SuggestInput
+                  aria-label={t('settings.model')}
                   value={config.llm_model}
-                  onChange={(e) => {
-                    updateConfig({ llm_model: e.target.value })
+                  suggestions={models.map((value) => ({ value }))}
+                  onChange={(llm_model) => {
+                    updateConfig({ llm_model })
                     setLlmLatencyMs(null)
                     setTestErrorMessage(null)
                   }}
                   placeholder={t('settings.llmModelPlaceholder')}
                   className="w-full px-3 py-2.5 bg-bg-secondary border border-border rounded-[10px] text-[13px] text-text-primary outline-none focus:border-border-focus transition-colors"
                 />
-                <datalist id="llm-model-list">
-                  {models.map((m) => (
-                    <option key={m} value={m} />
-                  ))}
-                </datalist>
               </div>
               <button
                 onClick={() => doFetchModels(llmApiKey, config.llm_provider, config.llm_base_url)}
@@ -408,83 +323,6 @@ export function LlmPane() {
         </div>
         <div>
           <Toggle
-            checked={config.context_adaptation_enabled}
-            disabled={!config.polish_enabled}
-            onChange={(checked) => updateConfig({ context_adaptation_enabled: checked })}
-            label={t('settings.contextAdaptation')}
-          />
-          <ContextAdaptationApps
-            disabled={!config.polish_enabled || !config.context_adaptation_enabled}
-          />
-          {lastContext && (
-            <div className="mt-2 ml-[52px] min-w-0">
-              <p className="text-[11px] leading-relaxed text-text-tertiary">
-                {t('settings.lastDictationContext')}
-              </p>
-              <div className="mt-1 flex min-w-0 items-center gap-1.5 text-[12px] text-text-secondary">
-                <AppLogo iconKey={lastContext.iconKey} family={lastContext.family} />
-                <span className="min-w-0 truncate">{lastContext.appLabel}</span>
-                {(mappingCandidate || appMappings.length > 0) && (
-                  <div className="relative ml-auto flex-none">
-                    <button
-                      ref={appStyleMenuButtonRef}
-                      type="button"
-                      aria-label={t('settings.appStyleMenu')}
-                      title={t('settings.appStyleMenu')}
-                      aria-expanded={appStyleMenuOpen}
-                      onClick={() => setAppStyleMenuOpen((open) => !open)}
-                      className="grid h-7 w-7 place-items-center rounded-[6px] border-none bg-transparent text-text-tertiary hover:bg-bg-hover hover:text-text-primary"
-                    >
-                      <MoreHorizontal size={15} />
-                    </button>
-                    {appStyleMenuOpen && (
-                      <>
-                        <div
-                          className="fixed inset-0 z-30"
-                          onClick={() => closeAppStyleMenu(true)}
-                        />
-                        <div className="absolute right-0 top-8 z-40 min-w-[210px] rounded-[8px] border border-border bg-bg-primary py-1 shadow-float">
-                          {mappingCandidate && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                closeAppStyleMenu()
-                                setEditingMapping(null)
-                                setAppStyleDialogOpen(true)
-                              }}
-                              className="block w-full px-3 py-2 text-left text-[12px] text-text-secondary hover:bg-bg-hover hover:text-text-primary"
-                            >
-                              {t('settings.useDifferentWritingStyle')}
-                            </button>
-                          )}
-                          {appMappings.length > 0 && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                closeAppStyleMenu()
-                                setManageMappingsOpen(true)
-                              }}
-                              className="block w-full px-3 py-2 text-left text-[12px] text-text-secondary hover:bg-bg-hover hover:text-text-primary"
-                            >
-                              {t('settings.manageAppMappings')}
-                            </button>
-                          )}
-                        </div>
-                      </>
-                    )}
-                  </div>
-                )}
-              </div>
-              {showBrowserAccessHint && (
-                <p className="mt-1 text-[11px] leading-relaxed text-amber-600">
-                  {t('settings.browserAccessHint')}
-                </p>
-              )}
-            </div>
-          )}
-        </div>
-        <div>
-          <Toggle
             checked={config.translate_enabled}
             onChange={(checked) => updateConfig({ translate_enabled: checked })}
             label={t('settings.translationMode')}
@@ -502,16 +340,17 @@ export function LlmPane() {
 
       {config.polish_enabled && (
         <FormField label={t('settings.polishStyle')}>
-          <select
+          <Select<PolishStyle>
+            aria-label={t('settings.polishStyle')}
             value={config.polish_style}
-            onChange={(e) => updateConfig({ polish_style: e.target.value as PolishStyle })}
-            className="w-full px-3 py-2.5 bg-bg-secondary border border-border rounded-[10px] text-[13px] text-text-primary outline-none focus:border-border-focus transition-colors"
-          >
-            <option value="minimal">{t('settings.polishStyleMinimal')}</option>
-            <option value="clean">{t('settings.polishStyleClean')}</option>
-            <option value="structured">{t('settings.polishStyleStructured')}</option>
-            <option value="professional">{t('settings.polishStyleProfessional')}</option>
-          </select>
+            options={[
+              { value: 'minimal', label: t('settings.polishStyleMinimal') },
+              { value: 'clean', label: t('settings.polishStyleClean') },
+              { value: 'structured', label: t('settings.polishStyleStructured') },
+              { value: 'professional', label: t('settings.polishStyleProfessional') },
+            ]}
+            onChange={(polish_style) => updateConfig({ polish_style })}
+          />
         </FormField>
       )}
 
@@ -562,37 +401,6 @@ export function LlmPane() {
           </div>
         )}
       </div>
-
-      {appStyleDialogOpen && lastContext && (
-        <AppStyleMappingDialog
-          candidate={editingMapping ? null : mappingCandidate}
-          mapping={editingMapping}
-          context={lastContext}
-          config={config}
-          onCancel={() => {
-            setAppStyleDialogOpen(false)
-            setEditingMapping(null)
-          }}
-          onSaved={async () => {
-            await refreshAppMappings()
-            setAppStyleDialogOpen(false)
-            setEditingMapping(null)
-          }}
-        />
-      )}
-
-      {manageMappingsOpen && (
-        <ManageAppMappingsDialog
-          mappings={appMappings}
-          onCancel={() => setManageMappingsOpen(false)}
-          onChanged={refreshAppMappings}
-          onEdit={(mapping) => {
-            setManageMappingsOpen(false)
-            setEditingMapping(mapping)
-            setAppStyleDialogOpen(true)
-          }}
-        />
-      )}
     </div>
   )
 }

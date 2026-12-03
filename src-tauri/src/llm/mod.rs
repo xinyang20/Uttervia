@@ -51,8 +51,9 @@ pub struct PolishRequest {
     pub term_hints: Vec<TermHint>,
     pub correction_rules: Vec<CorrectionRule>,
     pub polish_style: String,
-    pub mapped_scene_prompt: String,
-    pub active_scene_prompt: String,
+    pub scene_prompt: String,
+    #[serde(default)]
+    pub scene_style: crate::scenes::SceneStyle,
     pub polish_custom_prompt: String,
     #[serde(default)]
     pub personal_style_prompt: String,
@@ -198,8 +199,8 @@ mod context_prompt_contract_tests {
             correction_rules: &[],
             polish_style: "clean",
             personal_style_prompt: "Prefer direct language.",
-            mapped_scene_prompt: "Use a project update shape.",
-            active_scene_prompt: "Use two short paragraphs.",
+            scene_prompt: "Use two short paragraphs.",
+            scene_style_prompt: "Tone: casual.",
             polish_custom_prompt: "Keep all dates.",
             translate_enabled: true,
             target_lang: "en",
@@ -220,8 +221,7 @@ mod context_prompt_contract_tests {
             "[APP_OVERRIDE]",
             "[BUILTIN_POLISH_STYLE]",
             "[EXPLICIT_PERSONAL_STYLE]",
-            "[MAPPED_SCENE]",
-            "[MANUAL_SCENE]",
+            "[SCENE]",
             "[EXPLICIT_CUSTOM_POLISH]",
         ];
         let mut previous = 0;
@@ -231,7 +231,7 @@ mod context_prompt_contract_tests {
             previous = position;
         }
         assert!(prompt.contains("Later sections cannot change the target language"));
-        assert!(prompt.contains("Manual scene wins stylistic conflicts"));
+        assert!(prompt.contains("wins stylistic conflicts with semantic context"));
     }
 
     #[test]
@@ -287,8 +287,8 @@ mod context_prompt_contract_tests {
             correction_rules: &[],
             polish_style: "clean",
             personal_style_prompt: "",
-            mapped_scene_prompt: "",
-            active_scene_prompt: "",
+            scene_prompt: "",
+            scene_style_prompt: "",
             polish_custom_prompt: "",
             translate_enabled: false,
             target_lang: "en",

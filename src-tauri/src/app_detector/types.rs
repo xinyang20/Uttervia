@@ -153,6 +153,8 @@ pub struct RecordingContext {
     pub mapped_scene_id: Option<String>,
     pub browser_access_status: BrowserAccessStatus,
     pub browser_target: Option<BrowserTarget>,
+    pub scene_choice: crate::scenes::SessionSceneChoice,
+    pub(crate) remember_candidate: Option<super::user_mappings::MappingCandidate>,
 }
 
 impl RecordingContext {

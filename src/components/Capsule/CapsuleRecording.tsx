@@ -6,6 +6,7 @@ import { abortRecording } from '../../lib/tauri'
 import { Waveform } from './Waveform'
 import { DurationTimer } from './DurationTimer'
 import { TranslateTargetChip } from './TranslateTargetChip'
+import { SceneChip } from './SceneChip'
 import { useAppStore } from '../../stores/appStore'
 
 export function CapsuleRecording() {
@@ -47,6 +48,7 @@ export function CapsuleRecording() {
           <Waveform />
         )}
         <TranslateTargetChip />
+        <SceneChip />
         <div className="flex-1" />
         <DurationTimer />
         <button

@@ -24,7 +24,9 @@
     "upgrade": "アップグレード",
     "pro": "Pro",
     "mainNavigation": "メインナビゲーション",
-    "personalization": "Personal style"
+    "personalization": "Personal style",
+    "dictionary": "辞書",
+    "scenes": "シーン"
   },
   "errors": {
     "stt_timeout": "音声認識がタイムアウトしました。もう一度お試しください。",
@@ -365,9 +367,6 @@
     "baseUrl": "ベースURL",
     "enableAiPolish": "AI整形を有効にする",
     "enableAiPolishDesc": "出力前に音声入力を自動で整え、形式を整えて改善します。",
-    "contextAdaptation": "現在のアプリに合わせて文章を調整",
-    "contextAdaptationHint": "端末内で判定した非公開のアプリ分類を使って文体を調整します。",
-    "contextAdaptationApps": "コンテキストに適応するアプリ",
     "lastDictationContext": "前回の音声入力の文脈",
     "browserAccessHint": "ブラウザアクセスを許可すると、Gmail、Docs、Slack Webの書き方を使えます。",
     "allowBrowserAccess": "許可",
@@ -441,8 +440,6 @@
     "customPolishInstructions": "カスタム推敲指示",
     "customPolishInstructionsPlaceholder": "任意：簡潔な文体、専門用語の維持、チームの文体に合わせるなど。",
     "customPolishInstructionsCount": "{{count}} / 2000 文字",
-    "activeScene": "使用中のシーン：{{name}}",
-    "clearActiveScene": "シーンを解除",
     "appStyleMenu": "アプリの文体",
     "useDifferentWritingStyle": "別の文体を使用",
     "manageAppMappings": "アプリの対応設定を管理",
@@ -487,6 +484,7 @@
     "general": "一般"
   },
   "dictionary": {
+    "pageDescription": "Names, pronunciation hints, and corrections are used during recognition and polishing. Everything stays on this device.",
     "word": "単語",
     "pronunciation": "発音",
     "pronunciationOptional": "発音（任意）",
@@ -530,107 +528,12 @@
     "exportFailed": "辞書のエクスポートに失敗しました"
   },
   "scenes": {
-    "signInToBrowse": "シーンパックを閲覧するにはサインインしてください。",
-    "failedToLoad": "シーンの読み込みに失敗しました。",
-    "retry": "再試行",
-    "noScenes": "利用可能なシーンパックはまだありません。",
-    "all": "すべて",
-    "pro": "PRO",
-    "upgradeToUse": "このシーンパックを使用するにはProにアップグレードしてください。",
-    "promptTemplate": "プロンプトテンプレート",
-    "copyPrompt": "プロンプトをコピー",
-    "copied": "コピーしました",
-    "dictionaryTerms": "辞書用語（{{count}}）",
-    "moreTerms": "他{{count}}件",
-    "mergeIntoDictionary": "辞書にマージ",
-    "addedTerms": "{{count}}件の用語を追加しました",
-    "failedToMerge": "用語のマージに失敗しました",
-    "myScenes": "マイシーン",
-    "noCustomScenes": "カスタムシーンはまだありません",
-    "noCustomScenesDesc": "ローカルシーンを作成して、繰り返し使える AI 推敲の指示を保存できます。",
-    "newScene": "新しいシーン",
-    "builtInScenes": "内蔵シーン",
-    "cloudPacks": "クラウドパック",
-    "refresh": "更新",
-    "noCloudPacks": "クラウドシーンパックはまだありません。上でカスタムのローカルシーンを作成できます。",
-    "failedToSave": "シーンを保存できませんでした。",
-    "export": "エクスポート",
-    "import": "インポート",
     "importedScenes": "{{count}} 個のシーンをインポートしました",
     "importSkippedInvalid": "{{count}} 個が無効",
     "importSkippedLimit": "{{count}} 個が上限超過",
     "importRenamedConflicts": "{{count}} 個の名前を変更",
     "importFailed": "シーンをインポートできませんでした。",
-    "importNothing": "有効なシーンが見つかりませんでした。",
-    "sceneName": "シーン名",
-    "sceneDescription": "説明",
-    "saveAndActivate": "保存して有効にする",
-    "activeScene": "使用中のシーン：{{name}}",
-    "clearActive": "消去",
-    "active": "有効",
-    "activate": "有効にする",
-    "duplicate": "複製",
-    "edit": "編集",
-    "delete": "削除",
-    "deleteConfirm": "このシーンを削除しますか？",
-    "copyName": "{{name}} のコピー",
-    "builtin": {
-      "cleanDictation": {
-        "name": "音声入力の整形",
-        "description": "意味を保ちながら文字起こしを軽く整えます。"
-      },
-      "meetingNotes": {
-        "name": "会議メモ",
-        "description": "音声入力を箇条書き、決定事項、対応事項に整理します。"
-      },
-      "professionalEmail": {
-        "name": "業務メール",
-        "description": "音声メモを簡潔で丁寧な業務メールに書き直します。"
-      },
-      "supportReply": {
-        "name": "サポート返信",
-        "description": "音声入力を役立つカスタマーサポートの返信に整えます。"
-      },
-      "technicalExplanation": {
-        "name": "技術説明",
-        "description": "音声メモを分かりやすい技術説明に整理します。"
-      },
-      "codeComment": {
-        "name": "コードコメント",
-        "description": "簡潔なコードレビューのコメントや技術メモを作成します。"
-      },
-      "productSpecNotes": {
-        "name": "製品仕様メモ",
-        "description": "音声入力を目標、要件、未解決の質問に整理します。"
-      }
-    },
-    "appWritingModes": "アプリ別の書き方",
-    "appWritingModesDesc": "アプリの種類ごとに既定の書き方があります。カスタムシーンに切り替えることもできます。",
-    "appWritingScene": "書き方シーン",
-    "appModeDescriptions": {
-      "email": "Gmail、Outlook、Mail などのメールアプリ。",
-      "work_chat": "Slack、Lark、Teams、DingTalk などの仕事チャット。",
-      "personal_chat": "WeChat、Messages、WhatsApp などの個人チャット。",
-      "document": "Google Docs、Notion、Word、Yuque などの文書とメモ。",
-      "project_management": "Linear、Jira、Confluence などのプロジェクトツール。",
-      "developer_collaboration": "GitHub、GitLab などの開発コラボレーション。",
-      "prompt_or_code": "Cursor、VS Code、JetBrains などのプロンプト/コードツール。",
-      "support": "Zendesk、Intercom などのサポートツール。",
-      "social": "X、LinkedIn などのソーシャルアプリ。"
-    },
-    "systemModes": {
-      "email": "メール形式",
-      "work_chat": "仕事チャット",
-      "personal_chat": "個人チャット",
-      "document": "ドキュメントメモ",
-      "project_management": "プロジェクト更新",
-      "developer_collaboration": "エンジニアリングメモ",
-      "prompt_or_code": "プロンプト / コード依頼",
-      "support": "サポート返信",
-      "social": "ソーシャル投稿"
-    },
-    "systemSceneDescription": "既定の書き方です。編集したり既定値に戻したりできます。",
-    "resetSystemScene": "既定値に戻す"
+    "importNothing": "有効なシーンが見つかりませんでした。"
   },
   "history": {
     "title": "履歴",

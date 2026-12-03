@@ -430,15 +430,16 @@ struct ActiveSceneHistoryDiagnostics {
 }
 
 fn active_scene_history_diagnostics(
-    active_scene: Option<&storage::ActiveScene>,
+    resolved: Option<&crate::scenes::ResolvedScene>,
 ) -> ActiveSceneHistoryDiagnostics {
-    match active_scene {
-        Some(scene) => {
+    match resolved {
+        Some(resolved) => {
+            let scene = &resolved.scene;
             let sanitized_prompt = scene.prompt_template.replace('\0', "").trim().to_string();
             let prompt_chars = sanitized_prompt.chars().count();
             ActiveSceneHistoryDiagnostics {
                 id: Some(scene.id.clone()),
-                source: Some(scene.source.clone()),
+                source: Some(resolved.origin.as_str().to_string()),
                 name: Some(scene.name.clone()),
                 prompt_chars: Some(prompt_chars.min(storage::SCENE_PROMPT_MAX_CHARS) as i64),
                 prompt_truncated: prompt_chars > storage::SCENE_PROMPT_MAX_CHARS,
@@ -1156,6 +1157,90 @@ impl PipelineHandle {
         PipelineState::from_u8(self.state.load(Ordering::SeqCst))
     }
 
+    fn update_session_scene(
+        &self,
+        choose: impl FnOnce(
+            &storage::AppConfig,
+            &crate::scenes::SessionSceneChoice,
+        ) -> crate::scenes::SessionSceneChoice,
+    ) -> std::result::Result<crate::scenes::SessionSceneView, String> {
+        if self.current_state() != PipelineState::Recording {
+            return Err("scene_session_finished".to_string());
+        }
+        let config = self
+            .preloaded_config
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .clone()
+            .ok_or_else(|| "scene_session_finished".to_string())?;
+        let mut context = self
+            .preloaded_app_ctx
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let context = context
+            .as_mut()
+            .ok_or_else(|| "scene_session_finished".to_string())?;
+        let next = choose(&config, &context.scene_choice);
+        if let crate::scenes::SessionSceneChoice::Scene(id) = &next {
+            if crate::scenes::find_scene(&config, id).is_none() {
+                return Err("scene_not_found".to_string());
+            }
+        }
+        context.scene_choice = next;
+        let view = crate::scenes::session_view(&config, context);
+        let _ = self.app_handle.emit("pipeline:scene", &view);
+        Ok(view)
+    }
+
+    /// Applies a scene to the dictation that is currently being recorded only.
+    pub(crate) fn set_session_scene(
+        &self,
+        choice: crate::scenes::SessionSceneChoice,
+    ) -> std::result::Result<crate::scenes::SessionSceneView, String> {
+        self.update_session_scene(|_, _| choice)
+    }
+
+    pub(crate) fn cycle_session_scene(
+        &self,
+    ) -> std::result::Result<crate::scenes::SessionSceneView, String> {
+        self.update_session_scene(crate::scenes::next_choice)
+    }
+
+    /// The app and choice to store when the user asks to remember this dictation's scene.
+    pub(crate) fn session_scene_to_remember(
+        &self,
+    ) -> std::result::Result<
+        (
+            crate::app_detector::user_mappings::MappingCandidate,
+            crate::app_detector::types::ContextFamily,
+            Option<String>,
+        ),
+        String,
+    > {
+        let context = self
+            .preloaded_app_ctx
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let context = context
+            .as_ref()
+            .ok_or_else(|| "scene_session_finished".to_string())?;
+        let candidate = context
+            .remember_candidate
+            .clone()
+            .ok_or_else(|| "scene_app_unavailable".to_string())?;
+        match &context.scene_choice {
+            crate::scenes::SessionSceneChoice::Auto => Err("scene_choice_automatic".to_string()),
+            crate::scenes::SessionSceneChoice::Off => Ok((
+                candidate,
+                context.profile.family,
+                Some(crate::scenes::NO_SCENE_ID.to_string()),
+            )),
+            crate::scenes::SessionSceneChoice::Scene(id) => {
+                Ok((candidate, context.profile.family, Some(id.clone())))
+            }
+        }
+    }
+
     pub(crate) fn switch_active_translation_target(
         &self,
         target: String,
@@ -1367,6 +1452,10 @@ impl PipelineHandle {
             .lock()
             .unwrap_or_else(|e| e.into_inner()) = anchor;
         recording_context.target_guard = native_target;
+        let _ = self.app_handle.emit(
+            "pipeline:scene",
+            crate::scenes::session_view(&config_data, &recording_context),
+        );
         *self
             .preloaded_app_ctx
             .lock()
@@ -2320,6 +2409,18 @@ impl PipelineHandle {
         } else {
             raw_text.clone()
         };
+        // The final live update replaces the whole range this session typed, so scene text rules can still apply.
+        let corrected_live = match crate::scenes::resolve_scene(
+            &config,
+            app_ctx.profile.family,
+            app_ctx.mapped_scene_id.as_deref(),
+            &app_ctx.scene_choice,
+        ) {
+            Some(resolved) if is_dictation && live_session.is_some() => {
+                crate::scenes::apply_formatting(&corrected_live, &resolved.scene.formatting)
+            }
+            _ => corrected_live,
+        };
         let live_outcome = if let Some(mut live) = live_session {
             let is_dictation =
                 voice_intent.kind == crate::voice_intent::VoiceIntentKind::DictateInsert;
@@ -2633,6 +2734,24 @@ impl PipelineHandle {
         let raw_text = corrected_text.as_deref().unwrap_or(raw_text);
         let provider_plan =
             crate::voice_intent::plan_voice_provider_work(voice_mode, raw_text, &voice_intent);
+        let resolved_scene = crate::scenes::resolve_scene(
+            config,
+            app_ctx.profile.family,
+            app_ctx.mapped_scene_id.as_deref(),
+            &app_ctx.scene_choice,
+        );
+        let scene_formatting = resolved_scene
+            .as_ref()
+            .map(|resolved| &resolved.scene.formatting)
+            .filter(|formatting| {
+                voice_mode == crate::voice_intent::VoiceMode::Dictate
+                    && !selected_text_has_content(selected_text.as_deref())
+                    && !formatting.is_noop()
+            });
+        let format_output = |text: &str| match scene_formatting {
+            Some(formatting) => crate::scenes::apply_formatting(text, formatting),
+            None => text.to_string(),
+        };
         let Some(provider_text) = provider_plan.provider_input.as_deref() else {
             let message = "Search must bypass the language model and use the safe search executor.";
             let _ = self.app_handle.emit(
@@ -2701,6 +2820,8 @@ impl PipelineHandle {
                 return PolishTextOutcome::normal(String::new(), std::time::Duration::ZERO);
             }
             // No polishing — output raw text directly
+            let provider_text = format_output(provider_text);
+            let provider_text = provider_text.as_str();
             let output_result = self
                 .output_text(
                     provider_text,
@@ -2764,8 +2885,8 @@ impl PipelineHandle {
             }
         };
 
-        let streaming_strategy = provider_plan
-            .allow_streaming
+        // Scene text rules rewrite the finished text, so they cannot be combined with live insertion.
+        let streaming_strategy = (provider_plan.allow_streaming && scene_formatting.is_none())
             .then(|| streaming_insert_strategy_for_runtime(config, selected_text.as_deref()))
             .flatten();
         let mut streaming_worker = streaming_strategy.map(|strategy| {
@@ -2804,12 +2925,6 @@ impl PipelineHandle {
         });
 
         let selected_text_for_execution = selected_text.clone();
-        let mapped_scene_prompt = storage::automatic_scene_prompt(
-            config,
-            app_ctx.profile.family,
-            app_ctx.mapped_scene_id.as_deref(),
-        )
-        .unwrap_or_default();
         let personal_style_prompt = if voice_mode != crate::voice_intent::VoiceMode::Ask
             && selected_text
                 .as_ref()
@@ -2853,12 +2968,18 @@ impl PipelineHandle {
             dictionary: dictionary_words,
             term_hints,
             correction_rules,
-            polish_style: config.polish_style.clone(),
-            mapped_scene_prompt,
-            active_scene_prompt: config
-                .active_scene
+            polish_style: crate::scenes::effective_polish_style(
+                &config.polish_style,
+                resolved_scene.as_ref().map(|resolved| &resolved.scene),
+            )
+            .to_string(),
+            scene_prompt: resolved_scene
                 .as_ref()
-                .map(|scene| scene.prompt_template.clone())
+                .map(|resolved| resolved.scene.prompt_template.clone())
+                .unwrap_or_default(),
+            scene_style: resolved_scene
+                .as_ref()
+                .map(|resolved| resolved.scene.style.clone())
                 .unwrap_or_default(),
             polish_custom_prompt: config.polish_custom_prompt.clone(),
             personal_style_prompt,
@@ -2882,7 +3003,8 @@ impl PipelineHandle {
         let polish_outcome = match polish_result {
             Ok(mut response) => {
                 response.polished_text =
-                    crate::dictation_text::clean_start(&response.polished_text).to_string();
+                    crate::dictation_text::clean_start(&format_output(&response.polished_text))
+                        .to_string();
                 let elapsed = llm_start.elapsed();
                 if config.insertion_strategy == "clipboardCopyOnly" {
                     let result = self
@@ -3257,7 +3379,13 @@ impl PipelineHandle {
         }
 
         let now = chrono::Local::now().format("%Y-%m-%dT%H:%M:%S").to_string();
-        let scene_diagnostics = active_scene_history_diagnostics(config.active_scene.as_ref());
+        let resolved_scene = crate::scenes::resolve_scene(
+            config,
+            app_ctx.profile.family,
+            app_ctx.mapped_scene_id.as_deref(),
+            &app_ctx.scene_choice,
+        );
+        let scene_diagnostics = active_scene_history_diagnostics(resolved_scene.as_ref());
         let mut entry = storage::HistoryEntry {
             id: 0, // auto-increment
             created_at: now,
@@ -4320,17 +4448,20 @@ mod tests {
 
     #[test]
     fn active_scene_history_diagnostics_record_scene_metadata() {
-        let scene = storage::ActiveScene {
-            id: "builtin_meeting_notes".to_string(),
-            source: "builtin".to_string(),
-            name: "Meeting Notes".to_string(),
-            prompt_template: format!("{}{}", "x".repeat(4_000), "overflow"),
+        let scene = crate::scenes::ResolvedScene {
+            scene: storage::CustomScene {
+                id: "builtin_meeting_notes".to_string(),
+                name: "Meeting Notes".to_string(),
+                prompt_template: format!("{}{}", "x".repeat(4_000), "overflow"),
+                ..Default::default()
+            },
+            origin: crate::scenes::SceneOrigin::Session,
         };
 
         let diagnostics = active_scene_history_diagnostics(Some(&scene));
 
         assert_eq!(diagnostics.id.as_deref(), Some("builtin_meeting_notes"));
-        assert_eq!(diagnostics.source.as_deref(), Some("builtin"));
+        assert_eq!(diagnostics.source.as_deref(), Some("session"));
         assert_eq!(diagnostics.name.as_deref(), Some("Meeting Notes"));
         assert_eq!(diagnostics.prompt_chars, Some(4_000));
         assert!(diagnostics.prompt_truncated);

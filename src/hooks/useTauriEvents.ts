@@ -10,6 +10,7 @@ import type {
   EditNotice,
   HistoryEntry,
   ContextProfileSummary,
+  SessionSceneView,
   InsertResult,
   PipelineState,
   RecordingDeadlineSnapshot,
@@ -196,6 +197,9 @@ export function useTauriEvents(withHistory = true) {
       }
     })
     addListener<ContextProfileSummary>('pipeline:context', setLastContext)
+    addListener<SessionSceneView>('pipeline:scene', (sessionScene) =>
+      useAppStore.setState({ sessionScene }),
+    )
     addListener<PipelineErrorPayload>('pipeline:error', (payload) => {
       const capsuleErrorKey = capsuleErrorKeyFromPayload(payload)
       const message = t(`capsule.errors.${capsuleErrorKey}`)

@@ -34,7 +34,7 @@ export function GlassSetting() {
           value={value}
           aria-valuetext={value + '%'}
           onChange={(e) => setOverride(Number(e.target.value))}
-          className="min-w-0 flex-1 accent-accent"
+          className="min-w-0 flex-1"
         />
         <output htmlFor="selector-transparency" className="w-10 text-right text-xs tabular-nums">
           {value}%

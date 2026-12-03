@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react'
 import { SttPane } from '../SttPane'
 import * as tauri from '../../../lib/tauri'
+import { openSelect, optionValues, selectByValue } from '../../../test-utils/select'
 
 // Mock Tauri
 vi.mock('../../../lib/tauri')
@@ -227,19 +228,22 @@ describe('SttPane', () => {
       render(<SttPane />)
       const selects = screen.getAllByRole('combobox')
       const providerSelect = selects[0] // First select is provider
-      expect(providerSelect).toHaveValue('deepgram')
+      expect(providerSelect).toHaveAttribute('data-value', 'deepgram')
     })
 
     it('lists Volcengine Doubao realtime ASR as an STT provider', () => {
       render(<SttPane />)
-      expect(screen.getByRole('option', { name: 'Volcengine Doubao Realtime ASR' })).toHaveValue(
-        'volcengine-doubao',
-      )
+      openSelect(screen.getAllByRole('combobox')[0])
+      expect(
+        screen.getByRole('option', { name: 'Volcengine Doubao Realtime ASR' }),
+      ).toHaveAttribute('data-value', 'volcengine-doubao')
     })
 
     it('lists Aliyun Qwen3 realtime ASR as an STT provider', () => {
       render(<SttPane />)
-      expect(screen.getByRole('option', { name: 'Aliyun Qwen3 Realtime ASR' })).toHaveValue(
+      openSelect(screen.getAllByRole('combobox')[0])
+      expect(screen.getByRole('option', { name: 'Aliyun Qwen3 Realtime ASR' })).toHaveAttribute(
+        'data-value',
         'aliyun-qwen3-asr',
       )
     })
@@ -250,14 +254,14 @@ describe('SttPane', () => {
       render(<SttPane />)
 
       const region = screen.getByLabelText('Service region')
-      expect(region).toHaveValue('china-mainland')
+      expect(region).toHaveAttribute('data-value', 'china-mainland')
       expect(
         screen.getByText(
           'Use the region where your DashScope API key was created. Keys are region-specific.',
         ),
       ).toBeInTheDocument()
 
-      fireEvent.change(region, { target: { value: 'international' } })
+      selectByValue(region, 'international')
 
       expect(mockAppStore.updateConfig).toHaveBeenCalledWith({
         stt_aliyun_qwen_region: 'international',
@@ -290,7 +294,11 @@ describe('SttPane', () => {
     it('offers Apple Speech on macOS without claiming offline processing', () => {
       render(<SttPane />)
 
-      expect(screen.getByRole('option', { name: 'Apple Speech' })).toHaveValue('apple-speech')
+      openSelect(screen.getAllByRole('combobox')[0])
+      expect(screen.getByRole('option', { name: 'Apple Speech' })).toHaveAttribute(
+        'data-value',
+        'apple-speech',
+      )
 
       cleanup()
       mockAppStore.platformCapabilities = {
@@ -302,6 +310,7 @@ describe('SttPane', () => {
       }
       render(<SttPane />)
 
+      openSelect(screen.getAllByRole('combobox')[0])
       expect(screen.queryByRole('option', { name: 'Apple Speech' })).not.toBeInTheDocument()
     })
 
@@ -344,12 +353,8 @@ describe('SttPane', () => {
       mockAppStore.config.stt_language = 'multi'
       const { rerender } = render(<SttPane />)
       const language = screen.getByRole('combobox', { name: 'STT Language' })
-      expect(language).toHaveValue('zh')
-      expect(
-        within(language)
-          .getAllByRole('option')
-          .map((option) => option.getAttribute('value')),
-      ).toEqual(['zh', 'en'])
+      expect(language).toHaveAttribute('data-value', 'zh')
+      expect(optionValues(language)).toEqual(['zh', 'en'])
       await waitFor(() => {
         expect(tauri.getSttProviderDiagnostics).toHaveBeenLastCalledWith(
           '',
@@ -361,7 +366,7 @@ describe('SttPane', () => {
         )
       })
 
-      fireEvent.change(language, { target: { value: 'en' } })
+      selectByValue(language, 'en')
       expect(mockAppStore.updateConfig).toHaveBeenCalledWith({ stt_language: 'en' })
       mockAppStore.config.stt_language = 'en'
       rerender(<SttPane />)
@@ -395,9 +400,9 @@ describe('SttPane', () => {
       render(<SttPane />)
 
       const resourceSelect = screen.getByLabelText('Volcengine ASR resource')
-      expect(resourceSelect).toHaveValue('volc.seedasr.sauc.duration')
+      expect(resourceSelect).toHaveAttribute('data-value', 'volc.seedasr.sauc.duration')
 
-      fireEvent.change(resourceSelect, { target: { value: 'volc.bigasr.sauc.duration' } })
+      selectByValue(resourceSelect, 'volc.bigasr.sauc.duration')
 
       expect(mockAppStore.updateConfig).toHaveBeenCalledWith({
         stt_volcengine_resource_id: 'volc.bigasr.sauc.duration',
@@ -411,7 +416,7 @@ describe('SttPane', () => {
       const selects = screen.getAllByRole('combobox')
       const providerSelect = selects[0]
 
-      fireEvent.change(providerSelect, { target: { value: 'assemblyai' } })
+      selectByValue(providerSelect, 'assemblyai')
 
       expect(mockAppStore.updateConfig).toHaveBeenCalledWith({ stt_provider: 'assemblyai' })
       expect(mockAppStore.setSttTestStatus).toHaveBeenCalledWith('idle')
@@ -423,9 +428,7 @@ describe('SttPane', () => {
     it('shows the Rust-resolved Auto value and governing reason', async () => {
       render(<SttPane />)
 
-      expect(
-        await screen.findByRole('option', { name: /Auto \(recommended,.*10 minutes/i }),
-      ).toBeInTheDocument()
+      expect(await screen.findByText(/Auto \(recommended,.*10 minutes/i)).toBeInTheDocument()
       expect(screen.getByText('Product safety limit')).toBeInTheDocument()
       expect(tauri.getSttRecordingCapability).toHaveBeenCalledWith('deepgram', 'auto', 600)
     })
@@ -453,10 +456,14 @@ describe('SttPane', () => {
       render(<SttPane />)
 
       const duration = await screen.findByLabelText('Single recording duration')
-      expect(within(duration).getByRole('option', { name: '30 seconds' })).toBeInTheDocument()
-      expect(within(duration).queryByRole('option', { name: '1 minute' })).not.toBeInTheDocument()
       expect(
-        within(duration).queryByRole('option', { name: 'Custom duration…' }),
+        within(openSelect(duration)).getByRole('option', { name: '30 seconds' }),
+      ).toBeInTheDocument()
+      expect(
+        within(openSelect(duration)).queryByRole('option', { name: '1 minute' }),
+      ).not.toBeInTheDocument()
+      expect(
+        within(openSelect(duration)).queryByRole('option', { name: 'Custom duration…' }),
       ).not.toBeInTheDocument()
       expect(
         screen.getByText('This provider allows recordings up to 30 seconds.'),
@@ -487,7 +494,7 @@ describe('SttPane', () => {
       render(<SttPane />)
 
       const duration = await screen.findByLabelText('Single recording duration')
-      expect(duration).toHaveValue('30')
+      expect(duration).toHaveAttribute('data-value', '30')
       expect(screen.queryByLabelText('Recording limit presets')).not.toBeInTheDocument()
       expect(screen.queryByLabelText('Custom duration')).not.toBeInTheDocument()
       expect(
@@ -517,7 +524,7 @@ describe('SttPane', () => {
       const duration = await screen.findByLabelText('Single recording duration')
       expect(screen.queryByLabelText('Custom duration')).not.toBeInTheDocument()
 
-      fireEvent.change(duration, { target: { value: 'custom' } })
+      selectByValue(duration, 'custom')
       expect(mockAppStore.updateConfig).toHaveBeenCalledWith({ recording_limit_mode: 'custom' })
 
       const input = await screen.findByLabelText('Custom duration')
@@ -590,7 +597,7 @@ describe('SttPane', () => {
 
       const duration = await screen.findByLabelText('Single recording duration')
       expect(
-        within(duration).queryByRole('option', { name: 'Custom duration…' }),
+        within(openSelect(duration)).queryByRole('option', { name: 'Custom duration…' }),
       ).not.toBeInTheDocument()
       expect(screen.getByText('Safe Cloud fallback')).toBeInTheDocument()
       expect(
@@ -602,7 +609,7 @@ describe('SttPane', () => {
       render(<SttPane />)
       const duration = await screen.findByLabelText('Single recording duration')
 
-      fireEvent.change(duration, { target: { value: '300' } })
+      selectByValue(duration, '300')
 
       expect(mockAppStore.updateConfig).toHaveBeenCalledWith({
         recording_limit_mode: 'custom',
@@ -629,9 +636,7 @@ describe('SttPane', () => {
       })
       render(<SttPane />)
 
-      expect(
-        await screen.findByRole('option', { name: /Auto \(recommended,.*30 seconds/i }),
-      ).toBeInTheDocument()
+      expect(await screen.findByText(/Auto \(recommended,.*30 seconds/i)).toBeInTheDocument()
       expect(screen.getByText('Safe Cloud fallback')).toBeInTheDocument()
 
       cleanup()
@@ -652,9 +657,7 @@ describe('SttPane', () => {
       })
       render(<SttPane />)
 
-      expect(
-        await screen.findByRole('option', { name: /Auto \(recommended,.*10 minutes/i }),
-      ).toBeInTheDocument()
+      expect(await screen.findByText(/Auto \(recommended,.*10 minutes/i)).toBeInTheDocument()
       expect(screen.getByText('Set automatically for OpenTypeless Cloud.')).toBeInTheDocument()
     })
   })
@@ -742,7 +745,7 @@ describe('SttPane', () => {
       expect(screen.getByText('Base URL')).toBeInTheDocument()
       expect(screen.getByText('Model')).toBeInTheDocument()
       expect(screen.getByText('API Key (optional)')).toBeInTheDocument()
-      expect(presetSelect).toHaveValue('speaches')
+      expect(presetSelect).toHaveAttribute('data-value', 'speaches')
       expect(screen.getByDisplayValue('http://localhost:8000/v1')).toBeInTheDocument()
       expect(screen.getByDisplayValue('Systran/faster-whisper-large-v3')).toBeInTheDocument()
     })
@@ -762,7 +765,7 @@ describe('SttPane', () => {
       const selects = screen.getAllByRole('combobox')
       const presetSelect = selects[1]
 
-      fireEvent.change(presetSelect, { target: { value: 'speaches' } })
+      selectByValue(presetSelect, 'speaches')
 
       expect(mockAppStore.updateConfig).toHaveBeenCalledWith({
         stt_custom_preset: 'speaches',
@@ -776,7 +779,7 @@ describe('SttPane', () => {
       const selects = screen.getAllByRole('combobox')
       const presetSelect = selects[1]
 
-      fireEvent.change(presetSelect, { target: { value: 'custom' } })
+      selectByValue(presetSelect, 'custom')
 
       expect(mockAppStore.updateConfig).toHaveBeenCalledWith({
         stt_custom_preset: 'custom',
@@ -976,7 +979,7 @@ describe('SttPane', () => {
       render(<SttPane />)
       const selects = screen.getAllByRole('combobox')
       const languageSelect = selects[1] // Second select is language
-      expect(languageSelect).toHaveValue('en')
+      expect(languageSelect).toHaveAttribute('data-value', 'en')
     })
 
     it('updates config when language changes', () => {
@@ -984,7 +987,7 @@ describe('SttPane', () => {
       const selects = screen.getAllByRole('combobox')
       const languageSelect = selects[1]
 
-      fireEvent.change(languageSelect, { target: { value: 'zh' } })
+      selectByValue(languageSelect, 'zh')
 
       expect(mockAppStore.updateConfig).toHaveBeenCalledWith({ stt_language: 'zh' })
     })
@@ -1022,7 +1025,7 @@ describe('SttPane', () => {
       // Change provider
       const selects = screen.getAllByRole('combobox')
       const providerSelect = selects[0]
-      fireEvent.change(providerSelect, { target: { value: 'assemblyai' } })
+      selectByValue(providerSelect, 'assemblyai')
 
       // Verify state was reset
       expect(mockAppStore.setSttLatencyMs).toHaveBeenCalledWith(null)

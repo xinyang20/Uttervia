@@ -19,6 +19,7 @@ pub mod personalization;
 pub mod pipeline;
 pub mod platform;
 pub mod recording_deadline;
+pub mod scenes;
 pub mod selection;
 mod spoken_edit;
 pub mod storage;
@@ -1224,6 +1225,11 @@ pub fn run() {
             commands::app_mappings::delete_custom_app_mapping,
             commands::app_mappings::reset_custom_app_mappings,
             commands::app_mappings::set_family_scene_assignment,
+            commands::scenes::set_session_scene,
+            commands::scenes::remember_session_scene,
+            commands::scenes::restore_preset_scenes,
+            commands::scenes::get_default_preset_scene,
+            commands::scenes::preview_scene,
             permissions::check_voice_permissions,
             permissions::request_microphone_permission,
             commands::misc::check_accessibility_permission,

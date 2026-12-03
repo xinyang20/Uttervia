@@ -6,12 +6,21 @@ export type Route =
   | 'history'
   | 'statistics'
   | 'personalization'
+  | 'dictionary'
+  | 'scenes'
   | 'upgrade'
   | 'account'
 
 export function parseHash(): Route {
   const hash = window.location.hash.replace('#/', '')
-  if (hash === 'history' || hash === 'statistics' || hash === 'personalization') return hash
+  if (
+    hash === 'history' ||
+    hash === 'statistics' ||
+    hash === 'personalization' ||
+    hash === 'dictionary' ||
+    hash === 'scenes'
+  )
+    return hash
   if (hash === 'settings' || hash.startsWith('settings?')) return 'settings'
   return 'home'
 }

@@ -570,7 +570,7 @@ export function DictionaryPane() {
                         void handleToggleCorrection(rule.id, event.target.checked)
                       }
                       aria-label={t('dictionary.toggleCorrection')}
-                      className="h-4 w-4 accent-accent"
+                      className="h-4 w-4"
                     />
                     <div className="min-w-0">
                       <p className="truncate text-text-primary">{rule.pattern}</p>

@@ -57,6 +57,13 @@ describe('scene import/export', () => {
         prompt_template: 'Write a concise support response.',
         created_at: '2026-07-06T01:00:00.000Z',
         updated_at: '2026-07-06T01:00:00.000Z',
+        style: { polish_style: '', tone: '', format: '' },
+        formatting: {
+          drop_trailing_period: false,
+          cjk_spacing: '',
+          fullwidth_punctuation: false,
+          replacements: [],
+        },
       },
     ])
   })
@@ -65,7 +72,7 @@ describe('scene import/export', () => {
     const input = JSON.stringify({
       version: 1,
       scenes: [
-        { id: 'empty_prompt', name: 'No prompt', promptTemplate: '   ' },
+        { id: 'unnamed', name: '   ', promptTemplate: 'Use bullets.' },
         {
           id: 'valid',
           name: `  Name\0${'x'.repeat(120)}  `,
@@ -104,7 +111,7 @@ describe('scene import/export', () => {
           name: 'Conflicting scene',
           promptTemplate: 'Keep this imported scene.',
         },
-        { id: 'invalid', name: 'Invalid scene', promptTemplate: '   ' },
+        { id: 'invalid', name: '   ', promptTemplate: 'Missing name.' },
         ...validScenes,
       ],
     })
@@ -122,6 +129,47 @@ describe('scene import/export', () => {
       skippedInvalid: 1,
       skippedLimit: 3,
       renamedConflicts: 1,
+    })
+  })
+})
+
+describe('scene options in import/export', () => {
+  it('round-trips structured options and text rules while dropping unknown values', () => {
+    const json = serializeCustomScenes([
+      {
+        ...existingScene,
+        prompt_template: '',
+        style: { polish_style: 'minimal', tone: 'casual', format: 'line_breaks' },
+        formatting: {
+          drop_trailing_period: true,
+          cjk_spacing: 'add',
+          fullwidth_punctuation: true,
+          replacements: [{ pattern: '哈+', replacement: '哈', regex: true, enabled: true }],
+        },
+      },
+    ])
+    const payload = JSON.parse(json)
+    payload.scenes[0].style.tone = 'shouting'
+    payload.scenes[0].formatting.replacements.push({ pattern: '', replacement: 'x' })
+
+    const result = importCustomScenesJson(JSON.stringify(payload), {
+      existingIds: new Set(),
+      createId: () => 'custom_new',
+      nowIso: () => '2026-07-06T04:00:00.000Z',
+    })
+
+    expect(result.scenes).toHaveLength(1)
+    expect(result.scenes[0].prompt_template).toBe('')
+    expect(result.scenes[0].style).toEqual({
+      polish_style: 'minimal',
+      tone: '',
+      format: 'line_breaks',
+    })
+    expect(result.scenes[0].formatting).toEqual({
+      drop_trailing_period: true,
+      cjk_spacing: 'add',
+      fullwidth_punctuation: true,
+      replacements: [{ pattern: '哈+', replacement: '哈', regex: true, enabled: true }],
     })
   })
 })

@@ -251,8 +251,9 @@ export function HotkeyRecorder({
 }
 
 interface ShortcutBindingListProps {
-  role: Extract<HotkeyRole, 'dictation' | 'ask' | 'translate'>
+  role: Extract<HotkeyRole, 'dictation' | 'ask' | 'translate' | 'switchScene'>
   label: string
+  maxBindings?: number
   bindings: ShortcutBinding[]
   otherBindings: ShortcutBinding[]
   required: boolean
@@ -281,12 +282,13 @@ export function ShortcutBindingList({
   onChange,
   disabled = false,
   trailingAction,
+  maxBindings = MAX_BINDINGS,
 }: ShortcutBindingListProps) {
   const { t } = useTranslation()
   const [adding, setAdding] = useState(false)
   const [menuIndex, setMenuIndex] = useState<number | null>(null)
   const menuButtonRefs = useRef<Array<HTMLButtonElement | null>>([])
-  const atLimit = bindings.length >= MAX_BINDINGS
+  const atLimit = bindings.length >= maxBindings
 
   useEffect(() => {
     if (atLimit) setAdding(false)

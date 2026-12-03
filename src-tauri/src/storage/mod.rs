@@ -32,6 +32,9 @@ pub struct CustomScene {
     pub prompt_template: String,
     pub created_at: String,
     pub updated_at: String,
+    pub preset_id: String,
+    pub style: crate::scenes::SceneStyle,
+    pub formatting: crate::scenes::SceneFormatting,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
@@ -355,6 +358,7 @@ pub struct AppConfig {
     pub system_scene_overrides: Vec<SystemSceneOverride>,
     pub active_scene: Option<ActiveScene>,
     pub family_scene_assignments: Vec<FamilySceneAssignment>,
+    pub scene_presets_version: u32,
     pub translate_enabled: bool,
     pub target_lang: String,
     pub translation: TranslationConfig,
@@ -430,6 +434,7 @@ impl Default for AppConfig {
             system_scene_overrides: Vec::new(),
             active_scene: None,
             family_scene_assignments: Vec::new(),
+            scene_presets_version: 0,
             translate_enabled: false,
             target_lang: "en".to_string(),
             translation: TranslationConfig::default(),
@@ -464,10 +469,12 @@ impl Default for AppConfig {
 
 impl AppConfig {
     pub fn new_install_default() -> Self {
-        Self {
+        let mut config = Self {
             capsule_auto_hide: true,
             ..Self::default()
-        }
+        };
+        crate::scenes::seed_presets(&mut config);
+        config
     }
 
     fn migrate_legacy_platform_hotkeys(&mut self) {
@@ -593,11 +600,7 @@ impl AppConfig {
         sanitize_custom_scenes(&mut self.custom_scenes);
         sanitize_system_scene_overrides(&mut self.system_scene_overrides);
         sanitize_active_scene(&mut self.active_scene);
-        sanitize_family_scene_assignments(
-            &mut self.family_scene_assignments,
-            &self.custom_scenes,
-            &self.system_scene_overrides,
-        );
+        sanitize_family_scene_assignments(&mut self.family_scene_assignments, &self.custom_scenes);
         self.translation.normalize(&self.target_lang);
         self.target_lang = self.translation.active_target.clone();
         self.normalize_insertion_strategy();
@@ -744,6 +747,7 @@ impl AppConfig {
         } else {
             config.sync_legacy_hotkey_fields_from_typed();
         }
+        crate::scenes::seed_presets(&mut config);
         config.normalize_values();
         Ok(config)
     }
@@ -987,44 +991,14 @@ fn sanitize_custom_scenes(scenes: &mut Vec<CustomScene>) {
             sanitize_scene_string(&scene.prompt_template, SCENE_PROMPT_MAX_CHARS);
         scene.created_at = sanitize_scene_string(&scene.created_at, SCENE_ID_MAX_CHARS);
         scene.updated_at = sanitize_scene_string(&scene.updated_at, SCENE_ID_MAX_CHARS);
+        scene.preset_id = sanitize_scene_string(&scene.preset_id, SCENE_ID_MAX_CHARS);
+        crate::scenes::sanitize_scene_options(scene);
     }
+    let mut seen = HashSet::new();
     scenes.retain(|scene| {
-        !scene.id.is_empty() && !scene.name.is_empty() && !scene.prompt_template.is_empty()
+        !scene.id.is_empty() && !scene.name.is_empty() && seen.insert(scene.id.clone())
     });
     scenes.truncate(CUSTOM_SCENES_MAX_COUNT);
-}
-
-fn system_scene_prompt(scene_id: &str) -> Option<&'static str> {
-    match scene_id {
-        "system_email" => Some(
-            "Email system mode: produce an email body when there is enough content. Use a greeting when the recipient is spoken, concise body paragraphs, and a light closing when appropriate. Do not generate a subject unless explicitly requested.",
-        ),
-        "system_work_chat" => Some(
-            "Work chat system mode: keep it casual and concise. Use short sentences or simple line breaks when helpful. No greeting or sign-off.",
-        ),
-        "system_personal_chat" => Some(
-            "Personal chat system mode: keep the user's casual voice and short-message rhythm; do not turn it into business writing.",
-        ),
-        "system_document" => Some(
-            "Document system mode: use coherent paragraphs. Use short headings or bullet points when the spoken structure has sections, takeaways, or multiple items.",
-        ),
-        "system_project_management" => Some(
-            "Project update system mode: format as a compact update with bullets for progress, blockers, and next steps when spoken. Do not invent owners, deadlines, or ticket fields.",
-        ),
-        "system_developer_collaboration" => Some(
-            "Engineering note system mode: format as a concise review or engineering note. Use bullets for issue, impact, and suggestion when helpful. Preserve technical identifiers exactly.",
-        ),
-        "system_prompt_or_code" => Some(
-            "Prompt/code system mode: make the spoken request explicit and usable. Use compact bullets for goal, constraints, and output shape when implied, but never invent code or unstated requirements.",
-        ),
-        "system_support" => Some(
-            "Support reply system mode: write a clear, empathetic reply. Use short paragraphs or numbered steps when next actions are spoken. Do not invent policy, refund, or resolution claims.",
-        ),
-        "system_social" => Some(
-            "Social post system mode: keep the user's voice and make it readable as a short post. No hashtags, emoji, or calls to action unless spoken.",
-        ),
-        _ => None,
-    }
 }
 
 fn sanitize_system_scene_overrides(overrides: &mut Vec<SystemSceneOverride>) {
@@ -1035,7 +1009,7 @@ fn sanitize_system_scene_overrides(overrides: &mut Vec<SystemSceneOverride>) {
     }
     overrides.retain(|item| {
         !item.prompt_template.is_empty()
-            && system_scene_prompt(&item.id).is_some()
+            && item.id.starts_with("system_")
             && seen.insert(item.id.clone())
     });
 }
@@ -1058,96 +1032,15 @@ fn sanitize_active_scene(active_scene: &mut Option<ActiveScene>) {
     }
 }
 
-fn builtin_scene_prompt(scene_id: &str) -> Option<&'static str> {
-    match scene_id {
-        "builtin_clean_dictation" => Some(
-            "Lightly clean the transcript for readability while preserving the speaker meaning, wording choices, and factual content. Do not add new information.",
-        ),
-        "builtin_meeting_notes" => Some(
-            "Rewrite the transcript as concise meeting notes with clear bullets, decisions, and action items. Preserve factual content and do not invent details.",
-        ),
-        "builtin_professional_email" => Some(
-            "Rewrite the transcript as a concise professional email body. Use a greeting when the recipient is spoken, clear body paragraphs, and a light closing when appropriate. Do not add facts or generate a subject unless requested.",
-        ),
-        "builtin_support_reply" => Some(
-            "Rewrite the transcript as a helpful customer support reply. Acknowledge the issue, give clear next steps, and avoid promising anything not stated.",
-        ),
-        "builtin_technical_explanation" => Some(
-            "Rewrite the transcript as a clear technical explanation. Preserve precise terms, organize the reasoning, and avoid oversimplifying important details.",
-        ),
-        "builtin_code_comment" => Some(
-            "Rewrite the transcript as a concise code review comment or inline engineering note. Keep it specific, actionable, and respectful.",
-        ),
-        "builtin_product_spec_notes" => Some(
-            "Rewrite the transcript as product spec notes with goals, requirements, edge cases, and open questions. Do not invent decisions that were not spoken.",
-        ),
-        _ => None,
-    }
-}
-
-pub(crate) fn scene_prompt_for_id(config: &AppConfig, scene_id: &str) -> Option<String> {
-    let scene_id = scene_id.trim();
-    config
-        .system_scene_overrides
-        .iter()
-        .find(|scene| scene.id == scene_id)
-        .map(|scene| scene.prompt_template.clone())
-        .or_else(|| system_scene_prompt(scene_id).map(str::to_string))
-        .or_else(|| builtin_scene_prompt(scene_id).map(str::to_string))
-        .or_else(|| {
-            config
-                .custom_scenes
-                .iter()
-                .find(|scene| scene.id == scene_id)
-                .map(|scene| scene.prompt_template.clone())
-        })
-}
-
-fn default_system_scene_id_for_family(family: ContextFamily) -> Option<&'static str> {
-    match family {
-        ContextFamily::Email => Some("system_email"),
-        ContextFamily::WorkChat => Some("system_work_chat"),
-        ContextFamily::PersonalChat => Some("system_personal_chat"),
-        ContextFamily::Document => Some("system_document"),
-        ContextFamily::ProjectManagement => Some("system_project_management"),
-        ContextFamily::DeveloperCollaboration => Some("system_developer_collaboration"),
-        ContextFamily::PromptOrCode => Some("system_prompt_or_code"),
-        ContextFamily::Support => Some("system_support"),
-        ContextFamily::Social => Some("system_social"),
-        ContextFamily::General => None,
-    }
-}
-
-pub(crate) fn family_scene_prompt(config: &AppConfig, family: ContextFamily) -> Option<String> {
-    let scene_id = config
-        .family_scene_assignments
-        .iter()
-        .find(|assignment| assignment.family == family)
-        .map(|assignment| assignment.scene_id.as_str())
-        .or_else(|| default_system_scene_id_for_family(family))?;
-    scene_prompt_for_id(config, scene_id)
-}
-
-pub(crate) fn automatic_scene_prompt(
-    config: &AppConfig,
-    family: ContextFamily,
-    mapped_scene_id: Option<&str>,
-) -> Option<String> {
-    if config.active_scene.is_some() {
-        return None;
-    }
-
-    mapped_scene_id
-        .and_then(|scene_id| scene_prompt_for_id(config, scene_id))
-        .or_else(|| family_scene_prompt(config, family))
+pub(crate) fn scene_exists(config: &AppConfig, scene_id: &str) -> bool {
+    crate::scenes::find_scene(config, scene_id).is_some()
 }
 
 fn sanitize_family_scene_assignments(
     assignments: &mut Vec<FamilySceneAssignment>,
     custom_scenes: &[CustomScene],
-    system_scene_overrides: &[SystemSceneOverride],
 ) {
-    let valid_custom_ids: HashSet<&str> = custom_scenes
+    let valid_ids: HashSet<&str> = custom_scenes
         .iter()
         .map(|scene| scene.id.as_str())
         .collect();
@@ -1157,14 +1050,7 @@ fn sanitize_family_scene_assignments(
         assignment.scene_id = sanitize_scene_string(&assignment.scene_id, SCENE_ID_MAX_CHARS);
     }
     assignments.retain(|assignment| {
-        !assignment.scene_id.is_empty()
-            && (builtin_scene_prompt(&assignment.scene_id).is_some()
-                || system_scene_prompt(&assignment.scene_id).is_some()
-                || system_scene_overrides
-                    .iter()
-                    .any(|scene| scene.id == assignment.scene_id)
-                || valid_custom_ids.contains(assignment.scene_id.as_str()))
-            && seen_families.insert(assignment.family)
+        valid_ids.contains(assignment.scene_id.as_str()) && seen_families.insert(assignment.family)
     });
 }
 
@@ -1181,6 +1067,12 @@ pub(crate) fn config_with_native_managed_state(
 ) -> AppConfig {
     incoming.managed_stt_capability_state =
         current.and_then(|config| config.managed_stt_capability_state.clone());
+    if let Some(current) = current {
+        // Older renderers do not send the preset version; never re-add presets the user deleted.
+        incoming.scene_presets_version = incoming
+            .scene_presets_version
+            .max(current.scene_presets_version);
+    }
     incoming
 }
 
@@ -2921,38 +2813,58 @@ mod tests {
     }
 
     #[test]
-    fn app_config_defaults_missing_custom_scenes() {
+    fn app_config_seeds_preset_scenes_for_existing_configs_once() {
         let value = serde_json::json!({
             "stt_provider": "glm-asr",
-            "llm_provider": "openrouter"
+            "llm_provider": "openrouter",
+            "active_scene": {
+                "id": "builtin_meeting_notes",
+                "source": "builtin",
+                "name": "Meeting Notes",
+                "prompt_template": "Use bullets."
+            }
         });
 
         let config = AppConfig::from_stored_value(value).unwrap();
 
-        assert!(config.custom_scenes.is_empty());
+        assert_eq!(
+            config.scene_presets_version,
+            crate::scenes::SCENE_PRESETS_VERSION
+        );
+        assert_eq!(config.custom_scenes.len(), 4);
         assert!(config.active_scene.is_none());
-        assert!(config.family_scene_assignments.is_empty());
+        assert!(config
+            .family_scene_assignments
+            .iter()
+            .all(|assignment| assignment.family != ContextFamily::General));
+
+        let mut stored = serde_json::to_value(&config).unwrap();
+        stored["custom_scenes"] = serde_json::json!([]);
+        stored["family_scene_assignments"] = serde_json::json!([]);
+        let reloaded = AppConfig::from_stored_value(stored).unwrap();
+        assert!(reloaded.custom_scenes.is_empty());
     }
 
     #[test]
     fn app_config_sanitizes_family_scene_assignments_against_available_scenes() {
         let mut value = serde_json::to_value(AppConfig::default()).unwrap();
+        value["scene_presets_version"] = serde_json::json!(crate::scenes::SCENE_PRESETS_VERSION);
         value["custom_scenes"] = serde_json::json!([
             {
                 "id": "custom_focus",
                 "name": "Focus",
                 "description": "",
-                "prompt_template": "Use short status bullets.",
+                "prompt_template": "",
                 "created_at": "",
                 "updated_at": ""
             }
         ]);
         value["family_scene_assignments"] = serde_json::json!([
             { "family": "email", "scene_id": "  builtin_professional_email  " },
-            { "family": "email", "scene_id": "builtin_clean_dictation" },
+            { "family": "work_chat", "scene_id": " custom_focus " },
             { "family": "work_chat", "scene_id": "custom_focus" },
-            { "family": "support", "scene_id": "missing_scene" },
-            { "family": "general", "scene_id": "\0" }
+            { "family": "general", "scene_id": "custom_focus" },
+            { "family": "support", "scene_id": "missing_scene" }
         ]);
 
         let config = AppConfig::from_stored_value(value).unwrap();
@@ -2961,113 +2873,14 @@ mod tests {
             config.family_scene_assignments,
             vec![
                 FamilySceneAssignment {
-                    family: ContextFamily::Email,
-                    scene_id: "builtin_professional_email".to_string(),
-                },
-                FamilySceneAssignment {
                     family: ContextFamily::WorkChat,
                     scene_id: "custom_focus".to_string(),
                 },
+                FamilySceneAssignment {
+                    family: ContextFamily::General,
+                    scene_id: "custom_focus".to_string(),
+                },
             ]
-        );
-    }
-
-    #[test]
-    fn scene_prompt_resolution_supports_builtins_custom_scenes_and_compat_family_lookup() {
-        let mut config = AppConfig::default();
-        config.custom_scenes.push(CustomScene {
-            id: "custom_focus".to_string(),
-            name: "Focus".to_string(),
-            description: String::new(),
-            prompt_template: "Use short status bullets.".to_string(),
-            created_at: String::new(),
-            updated_at: String::new(),
-        });
-        config.family_scene_assignments = vec![FamilySceneAssignment {
-            family: ContextFamily::WorkChat,
-            scene_id: "custom_focus".to_string(),
-        }];
-        config.normalize_values();
-
-        assert_eq!(
-            scene_prompt_for_id(&config, "builtin_professional_email").as_deref(),
-            Some(
-                "Rewrite the transcript as a concise professional email body. Use a greeting when the recipient is spoken, clear body paragraphs, and a light closing when appropriate. Do not add facts or generate a subject unless requested."
-            )
-        );
-        assert_eq!(
-            scene_prompt_for_id(&config, "custom_focus").as_deref(),
-            Some("Use short status bullets.")
-        );
-        assert_eq!(
-            family_scene_prompt(&config, ContextFamily::WorkChat).as_deref(),
-            Some("Use short status bullets.")
-        );
-        assert_eq!(
-            family_scene_prompt(&config, ContextFamily::Email).as_deref(),
-            Some(
-                "Email system mode: produce an email body when there is enough content. Use a greeting when the recipient is spoken, concise body paragraphs, and a light closing when appropriate. Do not generate a subject unless explicitly requested."
-            )
-        );
-        assert_eq!(scene_prompt_for_id(&config, "missing_scene"), None);
-
-        assert_eq!(
-            automatic_scene_prompt(
-                &config,
-                ContextFamily::WorkChat,
-                Some("builtin_professional_email")
-            )
-            .as_deref(),
-            scene_prompt_for_id(&config, "builtin_professional_email").as_deref()
-        );
-        assert_eq!(
-            automatic_scene_prompt(&config, ContextFamily::WorkChat, Some("custom_focus"))
-                .as_deref(),
-            Some("Use short status bullets.")
-        );
-        assert_eq!(
-            automatic_scene_prompt(&config, ContextFamily::WorkChat, None).as_deref(),
-            Some("Use short status bullets.")
-        );
-
-        config.active_scene = Some(ActiveScene {
-            id: "builtin_meeting_notes".to_string(),
-            source: "builtin".to_string(),
-            name: "Meeting Notes".to_string(),
-            prompt_template: "Manual scene wins.".to_string(),
-        });
-        assert_eq!(
-            automatic_scene_prompt(
-                &config,
-                ContextFamily::WorkChat,
-                Some("builtin_professional_email")
-            ),
-            None
-        );
-    }
-
-    #[test]
-    fn system_scene_overrides_replace_default_system_prompts() {
-        let mut config = AppConfig {
-            system_scene_overrides: vec![SystemSceneOverride {
-                id: "system_email".to_string(),
-                prompt_template: "Use a warm email body with concise bullets.".to_string(),
-            }],
-            family_scene_assignments: vec![FamilySceneAssignment {
-                family: ContextFamily::Email,
-                scene_id: "system_email".to_string(),
-            }],
-            ..Default::default()
-        };
-        config.normalize_values();
-
-        assert_eq!(
-            scene_prompt_for_id(&config, "system_email").as_deref(),
-            Some("Use a warm email body with concise bullets.")
-        );
-        assert_eq!(
-            automatic_scene_prompt(&config, ContextFamily::Email, None).as_deref(),
-            Some("Use a warm email body with concise bullets.")
         );
     }
 
@@ -3082,8 +2895,9 @@ mod tests {
     }
 
     #[test]
-    fn app_config_sanitizes_custom_scenes_and_active_scene() {
+    fn app_config_sanitizes_custom_scene_text_and_options() {
         let mut value = serde_json::to_value(AppConfig::default()).unwrap();
+        value["scene_presets_version"] = serde_json::json!(crate::scenes::SCENE_PRESETS_VERSION);
         value["custom_scenes"] = serde_json::json!([
             {
                 "id": "  custom_keep  ",
@@ -3091,15 +2905,20 @@ mod tests {
                 "description": format!("  Desc\0{}  ", "y".repeat(300)),
                 "prompt_template": format!("  Prompt\0{}  ", "z".repeat(5000)),
                 "created_at": "  2026-06-30T00:00:00.000Z  ",
-                "updated_at": "  2026-06-30T00:00:00.000Z  "
-            }
+                "updated_at": "  2026-06-30T00:00:00.000Z  ",
+                "style": { "polish_style": "loud", "tone": "casual", "format": "list" },
+                "formatting": {
+                    "drop_trailing_period": true,
+                    "cjk_spacing": "sideways",
+                    "replacements": [
+                        { "pattern": "", "replacement": "x" },
+                        { "pattern": "您", "replacement": "你" }
+                    ]
+                }
+            },
+            { "id": "custom_keep", "name": "Duplicate" },
+            { "id": "custom_unnamed", "name": "  " }
         ]);
-        value["active_scene"] = serde_json::json!({
-            "id": "  custom_keep  ",
-            "source": "custom",
-            "name": "  Active\0 Scene  ",
-            "prompt_template": "  Use bullets.\0  "
-        });
 
         let config = AppConfig::from_stored_value(value).unwrap();
 
@@ -3111,28 +2930,26 @@ mod tests {
         assert!(!scene.name.contains('\0'));
         assert_eq!(scene.description.chars().count(), 240);
         assert_eq!(scene.prompt_template.chars().count(), 4000);
-
-        let active_scene = config
-            .active_scene
-            .expect("active scene should remain valid");
-        assert_eq!(active_scene.id, "custom_keep");
-        assert_eq!(active_scene.name, "Active Scene");
-        assert_eq!(active_scene.prompt_template, "Use bullets.");
+        assert_eq!(scene.style.polish_style, "");
+        assert_eq!(scene.style.tone, "casual");
+        assert_eq!(scene.style.format, "list");
+        assert!(scene.formatting.drop_trailing_period);
+        assert_eq!(scene.formatting.cjk_spacing, "");
+        assert_eq!(scene.formatting.replacements.len(), 1);
+        assert!(scene.formatting.replacements[0].enabled);
     }
 
     #[test]
-    fn app_config_clears_empty_active_scene() {
-        let mut value = serde_json::to_value(AppConfig::default()).unwrap();
-        value["active_scene"] = serde_json::json!({
-            "id": "custom_empty",
-            "source": "custom",
-            "name": "Empty",
-            "prompt_template": "   \0  "
-        });
-
-        let config = AppConfig::from_stored_value(value).unwrap();
-
-        assert!(config.active_scene.is_none());
+    fn renderer_saves_keep_the_newer_preset_version() {
+        let current = AppConfig {
+            scene_presets_version: crate::scenes::SCENE_PRESETS_VERSION,
+            ..AppConfig::default()
+        };
+        let merged = config_with_native_managed_state(AppConfig::default(), Some(&current));
+        assert_eq!(
+            merged.scene_presets_version,
+            crate::scenes::SCENE_PRESETS_VERSION
+        );
     }
 
     #[test]

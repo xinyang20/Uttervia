@@ -20,6 +20,7 @@ import {
   type SttProviderDiagnostics,
 } from '../../lib/tauri'
 import { FormField } from './shared/FormField'
+import { Select } from '../Select'
 import { CheckCircle2, XCircle, Loader2 } from 'lucide-react'
 
 const RECORDING_LIMIT_PRESETS = [30, 60, 120, 300, 600, 1800, 3600]
@@ -341,10 +342,12 @@ export function SttPane() {
   return (
     <div className="space-y-5">
       <FormField label={t('settings.provider')}>
-        <select
+        <Select
+          aria-label={t('settings.provider')}
           value={config.stt_provider}
-          onChange={(e) => {
-            const provider = e.target.value as typeof config.stt_provider
+          options={visibleSttProviders.map((p) => ({ value: p.value, label: t(p.labelKey) }))}
+          onChange={(value) => {
+            const provider = value as typeof config.stt_provider
             updateConfig({
               stt_provider: provider,
               ...(provider === CUSTOM_WHISPER_PROVIDER
@@ -363,14 +366,7 @@ export function SttPane() {
             setSttLatencyMs(null)
             setTestErrorMessage(null)
           }}
-          className="w-full px-3 py-2.5 bg-bg-secondary border border-border rounded-[10px] text-[13px] text-text-primary outline-none focus:border-border-focus transition-colors"
-        >
-          {visibleSttProviders.map((p) => (
-            <option key={p.value} value={p.value}>
-              {t(p.labelKey)}
-            </option>
-          ))}
-        </select>
+        />
       </FormField>
 
       {isLocalModel ? (
@@ -447,10 +443,15 @@ export function SttPane() {
           {isCustomWhisper && (
             <>
               <FormField label={t('settings.customSttPreset')}>
-                <select
+                <Select
+                  aria-label={t('settings.customSttPreset')}
                   value={config.stt_custom_preset}
-                  onChange={(e) => {
-                    const preset = e.target.value as typeof config.stt_custom_preset
+                  options={CUSTOM_STT_PRESETS.map((preset) => ({
+                    value: preset.value,
+                    label: t(preset.labelKey),
+                  }))}
+                  onChange={(value) => {
+                    const preset = value as typeof config.stt_custom_preset
                     const selected = CUSTOM_STT_PRESETS.find((p) => p.value === preset)
                     const hasDefaults = selected && 'baseUrl' in selected && 'model' in selected
                     updateConfig({
@@ -466,14 +467,7 @@ export function SttPane() {
                     setSttLatencyMs(null)
                     setTestErrorMessage(null)
                   }}
-                  className="w-full px-3 py-2.5 bg-bg-secondary border border-border rounded-[10px] text-[13px] text-text-primary outline-none focus:border-border-focus transition-colors"
-                >
-                  {CUSTOM_STT_PRESETS.map((preset) => (
-                    <option key={preset.value} value={preset.value}>
-                      {t(preset.labelKey)}
-                    </option>
-                  ))}
-                </select>
+                />
               </FormField>
 
               <FormField label={t('settings.customSttBaseUrl')}>
@@ -537,46 +531,43 @@ export function SttPane() {
 
           {isVolcengineDoubao && (
             <FormField label={t('settings.volcengineResourceId')}>
-              <select
+              <Select
                 aria-label={t('settings.volcengineResourceId')}
                 value={volcengineResourceId}
-                onChange={(e) => {
-                  updateConfig({ stt_volcengine_resource_id: e.target.value })
+                options={VOLCENGINE_STT_RESOURCES.map((resource) => ({
+                  value: resource.value,
+                  label: t(resource.labelKey),
+                }))}
+                onChange={(value) => {
+                  updateConfig({ stt_volcengine_resource_id: value })
                   setSttTestStatus('idle')
                   setSttLatencyMs(null)
                   setTestErrorMessage(null)
                   setCredentialErrorMessage(null)
                 }}
-                className="w-full px-3 py-2.5 bg-bg-secondary border border-border rounded-[10px] text-[13px] text-text-primary outline-none focus:border-border-focus transition-colors"
-              >
-                {VOLCENGINE_STT_RESOURCES.map((resource) => (
-                  <option key={resource.value} value={resource.value}>
-                    {t(resource.labelKey)}
-                  </option>
-                ))}
-              </select>
+              />
             </FormField>
           )}
 
           {isAliyunQwen3 && (
             <FormField label={t('settings.aliyunQwenRegion')}>
-              <select
+              <Select
                 aria-label={t('settings.aliyunQwenRegion')}
                 value={config.stt_aliyun_qwen_region}
-                onChange={(e) => {
+                options={[
+                  { value: 'china-mainland', label: t('settings.aliyunQwenRegionChina') },
+                  { value: 'international', label: t('settings.aliyunQwenRegionInternational') },
+                ]}
+                onChange={(value) => {
                   updateConfig({
-                    stt_aliyun_qwen_region: e.target.value as typeof config.stt_aliyun_qwen_region,
+                    stt_aliyun_qwen_region: value as typeof config.stt_aliyun_qwen_region,
                   })
                   setSttTestStatus('idle')
                   setSttLatencyMs(null)
                   setTestErrorMessage(null)
                   setCredentialErrorMessage(null)
                 }}
-                className="w-full px-3 py-2.5 bg-bg-secondary border border-border rounded-[10px] text-[13px] text-text-primary outline-none focus:border-border-focus transition-colors"
-              >
-                <option value="china-mainland">{t('settings.aliyunQwenRegionChina')}</option>
-                <option value="international">{t('settings.aliyunQwenRegionInternational')}</option>
-              </select>
+              />
               <p className="text-[11px] text-text-tertiary mt-1.5">
                 {t('settings.aliyunQwenRegionHint')}
               </p>
@@ -639,26 +630,23 @@ export function SttPane() {
       )}
 
       <FormField label={t('settings.sttLanguage')}>
-        <select
+        <Select
           aria-label={t('settings.sttLanguage')}
           value={isAppleSpeech ? appleSpeechLanguage : config.stt_language}
-          onChange={(e) => {
-            updateConfig({ stt_language: e.target.value })
+          options={(isAppleSpeech
+            ? LANGUAGES.filter((l) => l.value === 'zh' || l.value === 'en')
+            : LANGUAGES
+          ).map((l) => ({
+            value: l.value,
+            label: l.labelKey ? t(l.labelKey) : (l.label ?? l.value),
+          }))}
+          onChange={(value) => {
+            updateConfig({ stt_language: value })
             setSttTestStatus('idle')
             setSttLatencyMs(null)
             setTestErrorMessage(null)
           }}
-          className="w-full px-3 py-2.5 bg-bg-secondary border border-border rounded-[10px] text-[13px] text-text-primary outline-none focus:border-border-focus transition-colors"
-        >
-          {(isAppleSpeech
-            ? LANGUAGES.filter((l) => l.value === 'zh' || l.value === 'en')
-            : LANGUAGES
-          ).map((l) => (
-            <option key={l.value} value={l.value}>
-              {l.labelKey ? t(l.labelKey) : l.label}
-            </option>
-          ))}
-        </select>
+        />
         {isAppleSpeech && (
           <div className="mt-2 space-y-2 text-[12px] leading-relaxed text-text-secondary">
             <p>{t('settings.appleSpeechLanguageHint')}</p>
@@ -670,29 +658,29 @@ export function SttPane() {
       <FormField label={t('settings.maxRecordingDuration')}>
         {recordingLimit ? (
           <div className="space-y-2">
-            <select
+            <Select
               aria-label={t('settings.maxRecordingDuration')}
-              value={recordingDurationValue}
-              onChange={(event) => handleRecordingDurationChange(event.target.value)}
-              className="w-full px-3 py-2.5 bg-bg-secondary border border-border rounded-[10px] text-[13px] text-text-primary outline-none focus:border-border-focus transition-colors"
-            >
-              <option value="auto">
-                {t('recordingLimits.auto', {
-                  duration: formatRecordingDuration(
-                    recordingLimit.capability.recommendedMaxSeconds,
-                    t,
-                  ),
-                })}
-              </option>
-              {availableRecordingPresets.map((seconds) => (
-                <option key={seconds} value={seconds}>
-                  {formatRecordingDuration(seconds, t)}
-                </option>
-              ))}
-              {canEnterCustomDuration && (
-                <option value="custom">{t('recordingLimits.numericEntry')}</option>
-              )}
-            </select>
+              value={String(recordingDurationValue)}
+              options={[
+                {
+                  value: 'auto',
+                  label: t('recordingLimits.auto', {
+                    duration: formatRecordingDuration(
+                      recordingLimit.capability.recommendedMaxSeconds,
+                      t,
+                    ),
+                  }),
+                },
+                ...availableRecordingPresets.map((seconds) => ({
+                  value: String(seconds),
+                  label: formatRecordingDuration(seconds, t),
+                })),
+                ...(canEnterCustomDuration
+                  ? [{ value: 'custom', label: t('recordingLimits.numericEntry') }]
+                  : []),
+              ]}
+              onChange={handleRecordingDurationChange}
+            />
 
             {showCustomDurationEntry && (
               <div className="space-y-1.5">

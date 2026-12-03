@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { TranslationConfig } from '../../../stores/appStore'
 import { TranslationTargets } from '../TranslationTargets'
+import { optionLabels, selectByValue } from '../../../test-utils/select'
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -26,7 +27,10 @@ describe('TranslationTargets', () => {
   it('keeps the common single-language state compact', () => {
     renderTargets({ targets: ['en'], active_target: 'en' })
 
-    expect(screen.getByRole('combobox', { name: 'settings.targetLanguage' })).toHaveValue('en')
+    expect(screen.getByRole('combobox', { name: 'settings.targetLanguage' })).toHaveAttribute(
+      'data-value',
+      'en',
+    )
     expect(screen.queryByRole('radio')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /moveTranslationTarget/ })).not.toBeInTheDocument()
     expect(
@@ -42,7 +46,7 @@ describe('TranslationTargets', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'settings.manageTranslationTargets' }))
     const japaneseRow = screen.getByTestId('translation-target-ja')
-    expect(within(japaneseRow).queryByRole('option', { name: 'English' })).not.toBeInTheDocument()
+    expect(optionLabels(within(japaneseRow).getByRole('combobox'))).not.toContain('English')
 
     fireEvent.click(screen.getByRole('button', { name: 'settings.addTranslationTarget' }))
 
@@ -96,9 +100,7 @@ describe('TranslationTargets', () => {
   it('changes the active target from the compact selector', () => {
     const onChange = renderTargets({ targets: ['en', 'ja'], active_target: 'en' })
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'settings.targetLanguage' }), {
-      target: { value: 'ja' },
-    })
+    selectByValue(screen.getByRole('combobox', { name: 'settings.targetLanguage' }), 'ja')
 
     expect(onChange).toHaveBeenCalledWith({ targets: ['en', 'ja'], active_target: 'ja' })
   })

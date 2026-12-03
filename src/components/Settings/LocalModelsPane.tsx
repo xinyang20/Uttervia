@@ -15,6 +15,8 @@ import { FormField } from './shared/FormField'
 import { OptionsSection } from '../OptionsSection'
 import { ModelDownload } from '../ModelDownload'
 import { WritingRuntimeNotice } from '../WritingRuntimeNotice'
+import { Select } from '../Select'
+import { SuggestInput } from '../SuggestInput'
 
 const controlClass =
   'w-full px-3 py-2.5 border border-border rounded-[8px] bg-bg-elevated text-[13px] text-text-primary outline-none'
@@ -282,11 +284,27 @@ export function LocalModelsPane() {
         </FormField>
         <FormField label={text('语音识别模型', 'Speech recognition model')}>
           <div className="space-y-2">
-            <select
+            <Select
               aria-label={text('语音识别模型', 'Speech recognition model')}
               value={models.asr_model_path}
-              onChange={(event) => {
-                const entry = asrEntries.find((item) => item.path === event.target.value)
+              options={[
+                { value: '', label: text('先扫描并选择模型', 'Scan and select a model') },
+                ...(models.asr_model_path &&
+                !asrEntries.some((entry) => entry.path === models.asr_model_path)
+                  ? [
+                      {
+                        value: models.asr_model_path,
+                        label: models.asr_model_path.split(/[\\/]/).pop() ?? models.asr_model_path,
+                      },
+                    ]
+                  : []),
+                ...asrEntries.map((entry) => ({
+                  value: entry.path,
+                  label: `${entry.kind === 'qwen3-asr' ? 'Qwen3 ASR' : 'Fun-ASR-Nano'} · ${entry.name}`,
+                })),
+              ]}
+              onChange={(path) => {
+                const entry = asrEntries.find((item) => item.path === path)
                 if (entry)
                   updateModels({
                     asr_model_path: entry.path,
@@ -294,21 +312,7 @@ export function LocalModelsPane() {
                     asr_engine: entry.kind as LocalModelsConfig['asr_engine'],
                   })
               }}
-              className={controlClass}
-            >
-              <option value="">{text('先扫描并选择模型', 'Scan and select a model')}</option>
-              {models.asr_model_path &&
-                !asrEntries.some((entry) => entry.path === models.asr_model_path) && (
-                  <option value={models.asr_model_path}>
-                    {models.asr_model_path.split(/[\\/]/).pop()}
-                  </option>
-                )}
-              {asrEntries.map((entry) => (
-                <option key={entry.path} value={entry.path}>
-                  {entry.kind === 'qwen3-asr' ? 'Qwen3 ASR' : 'Fun-ASR-Nano'} · {entry.name}
-                </option>
-              ))}
-            </select>
+            />
             {models.asr_model_path && (
               <p className="text-[11px] text-text-tertiary break-all select-text">
                 {models.asr_model_path}
@@ -318,24 +322,17 @@ export function LocalModelsPane() {
         </FormField>
         <FormField label={text('润色模型目录', 'Cleanup model directory')}>
           <div className="space-y-2">
-            <input
+            <SuggestInput
               aria-label={text('润色模型目录', 'Cleanup model directory')}
-              list="local-gemma-models"
               value={models.polish_model_dir}
-              onChange={(event) => updateModels({ polish_model_dir: event.target.value })}
+              suggestions={gemmaEntries.map((entry) => ({ value: entry.path, label: entry.name }))}
+              onChange={(polish_model_dir) => updateModels({ polish_model_dir })}
               placeholder={text(
                 '选择或输入 Gemma4 E2B 目录',
                 'Select or enter a Gemma4 E2B directory',
               )}
               className={controlClass}
             />
-            <datalist id="local-gemma-models">
-              {gemmaEntries.map((entry) => (
-                <option key={entry.path} value={entry.path}>
-                  {entry.name}
-                </option>
-              ))}
-            </datalist>
           </div>
         </FormField>
         <FormField label={text('自定义识别引擎（可选）', 'Custom speech engine (optional)')}>

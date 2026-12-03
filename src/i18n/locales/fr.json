@@ -24,7 +24,9 @@
     "upgrade": "Passer à Pro",
     "pro": "Pro",
     "mainNavigation": "Navigation principale",
-    "personalization": "Personal style"
+    "personalization": "Personal style",
+    "dictionary": "Dictionnaire",
+    "scenes": "Scènes"
   },
   "errors": {
     "stt_timeout": "La reconnaissance vocale a expiré. Veuillez réessayer.",
@@ -365,9 +367,6 @@
     "baseUrl": "URL de base",
     "enableAiPolish": "Activer l'amélioration IA",
     "enableAiPolishDesc": "Nettoie, met en forme et améliore automatiquement votre dictée avant la sortie.",
-    "contextAdaptation": "Adapter la rédaction à l’application actuelle",
-    "contextAdaptationHint": "Utilise une catégorie d’application privée déterminée localement pour ajuster le style de rédaction.",
-    "contextAdaptationApps": "Applications adaptées au contexte",
     "lastDictationContext": "Dernier contexte de dictée",
     "browserAccessHint": "Autorisez l’accès au navigateur pour utiliser Gmail, Docs et Slack Web.",
     "allowBrowserAccess": "Autoriser",
@@ -441,8 +440,6 @@
     "customPolishInstructions": "Consignes de révision personnalisées",
     "customPolishInstructionsPlaceholder": "Facultatif : rester concis, conserver les termes spécialisés ou suivre le style de votre équipe.",
     "customPolishInstructionsCount": "{{count}} / 2000 caractères",
-    "activeScene": "Scène active : {{name}}",
-    "clearActiveScene": "Désactiver la scène",
     "appStyleMenu": "Style de rédaction de l’application",
     "useDifferentWritingStyle": "Utiliser un autre style de rédaction",
     "manageAppMappings": "Gérer les associations d’applications",
@@ -487,6 +484,7 @@
     "general": "Général"
   },
   "dictionary": {
+    "pageDescription": "Names, pronunciation hints, and corrections are used during recognition and polishing. Everything stays on this device.",
     "word": "Mot",
     "pronunciation": "Prononciation",
     "pronunciationOptional": "Prononciation (facultatif)",
@@ -530,107 +528,12 @@
     "exportFailed": "Impossible d'exporter le dictionnaire"
   },
   "scenes": {
-    "signInToBrowse": "Connectez-vous pour parcourir les packs de scènes.",
-    "failedToLoad": "Impossible de charger les scènes.",
-    "retry": "Réessayer",
-    "noScenes": "Aucun pack de scènes disponible pour l'instant.",
-    "all": "Tout",
-    "pro": "PRO",
-    "upgradeToUse": "Passez à Pro pour utiliser ce pack de scènes.",
-    "promptTemplate": "Modèle de prompt",
-    "copyPrompt": "Copier le prompt",
-    "copied": "Copié",
-    "dictionaryTerms": "Termes du dictionnaire ({{count}})",
-    "moreTerms": "+{{count}} de plus",
-    "mergeIntoDictionary": "Fusionner dans le dictionnaire",
-    "addedTerms": "{{count}} termes ajoutés",
-    "failedToMerge": "Impossible de fusionner les termes",
-    "myScenes": "Mes scènes",
-    "noCustomScenes": "Aucune scène personnalisée pour le moment",
-    "noCustomScenesDesc": "Créez une scène locale pour enregistrer une consigne réutilisable de révision par IA.",
-    "newScene": "Nouvelle scène",
-    "builtInScenes": "Scènes intégrées",
-    "cloudPacks": "Packs cloud",
-    "refresh": "Actualiser",
-    "noCloudPacks": "Aucun pack de scènes cloud disponible pour le moment. Vous pouvez toujours créer des scènes locales personnalisées ci-dessus.",
-    "failedToSave": "Impossible d’enregistrer la scène.",
-    "export": "Exporter",
-    "import": "Importer",
     "importedScenes": "{{count}} scènes importées",
     "importSkippedInvalid": "{{count}} invalides",
     "importSkippedLimit": "{{count}} au-delà de la limite",
     "importRenamedConflicts": "{{count}} renommées",
     "importFailed": "Impossible d’importer les scènes.",
-    "importNothing": "Aucune scène valide trouvée.",
-    "sceneName": "Nom de la scène",
-    "sceneDescription": "Description",
-    "saveAndActivate": "Enregistrer et activer",
-    "activeScene": "Scène active : {{name}}",
-    "clearActive": "Effacer",
-    "active": "Active",
-    "activate": "Activer",
-    "duplicate": "Dupliquer",
-    "edit": "Modifier",
-    "delete": "Supprimer",
-    "deleteConfirm": "Supprimer cette scène ?",
-    "copyName": "Copie de {{name}}",
-    "builtin": {
-      "cleanDictation": {
-        "name": "Dictée corrigée",
-        "description": "Nettoyer légèrement la transcription en préservant le sens."
-      },
-      "meetingNotes": {
-        "name": "Notes de réunion",
-        "description": "Transformer la dictée en points structurés, décisions et actions à réaliser."
-      },
-      "professionalEmail": {
-        "name": "E-mail professionnel",
-        "description": "Réécrire les notes orales en un e-mail professionnel et concis."
-      },
-      "supportReply": {
-        "name": "Reponse support",
-        "description": "Transformer la dictée en une réponse utile du service client."
-      },
-      "technicalExplanation": {
-        "name": "Explication technique",
-        "description": "Organiser les notes orales en une explication technique claire."
-      },
-      "codeComment": {
-        "name": "Commentaire de code",
-        "description": "Rédiger un commentaire de revue de code ou une note technique concise."
-      },
-      "productSpecNotes": {
-        "name": "Notes de spécification produit",
-        "description": "Structurer la dictée en objectifs, exigences et questions ouvertes."
-      }
-    },
-    "appWritingModes": "Modes de redaction par app",
-    "appWritingModesDesc": "Chaque type d app a un mode de redaction par defaut. Vous pouvez le remplacer par une scene personnalisee.",
-    "appWritingScene": "Scene de redaction",
-    "appModeDescriptions": {
-      "email": "Apps e-mail comme Gmail, Outlook et Mail.",
-      "work_chat": "Chats de travail comme Slack, Lark, Teams et DingTalk.",
-      "personal_chat": "Chats personnels comme WeChat, Messages et WhatsApp.",
-      "document": "Documents et notes comme Google Docs, Notion, Word et Yuque.",
-      "project_management": "Outils projet comme Linear, Jira et Confluence.",
-      "developer_collaboration": "Collaboration developpeur comme GitHub et GitLab.",
-      "prompt_or_code": "Outils de prompt et de code comme Cursor, VS Code et JetBrains.",
-      "support": "Outils de support comme Zendesk et Intercom.",
-      "social": "Apps sociales comme X et LinkedIn."
-    },
-    "systemModes": {
-      "email": "Format e-mail",
-      "work_chat": "Chat de travail",
-      "personal_chat": "Chat personnel",
-      "document": "Notes de document",
-      "project_management": "Mise a jour projet",
-      "developer_collaboration": "Note d ingenierie",
-      "prompt_or_code": "Demande prompt / code",
-      "support": "Reponse support",
-      "social": "Publication sociale"
-    },
-    "systemSceneDescription": "Mode de redaction par defaut. Vous pouvez le modifier ou le reinitialiser.",
-    "resetSystemScene": "Reinitialiser par defaut"
+    "importNothing": "Aucune scène valide trouvée."
   },
   "history": {
     "title": "Historique",

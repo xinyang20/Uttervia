@@ -4,6 +4,7 @@ import { DEFAULT_LOCAL_MODELS, useAppStore } from '../../stores/appStore'
 import { scanLocalModels } from '../../lib/localModels'
 import { isMacPlatform } from '../../lib/accessibility'
 import { ModelDownload } from '../ModelDownload'
+import { Select } from '../Select'
 
 export function ModelSetupStep({
   onBusy,
@@ -55,14 +56,39 @@ export function ModelSetupStep({
     <div className="space-y-4 text-[13px]">
       <label className="block space-y-1">
         <span>{text('语音识别方式', 'Speech recognition')}</span>
-        <select
+        <Select
+          aria-label={text('语音识别方式', 'Speech recognition')}
           disabled={busy}
-          className="w-full p-2 border border-border rounded-lg bg-bg-elevated"
           value={config.stt_provider}
-          onChange={(e) =>
+          options={[
+            {
+              value: 'local-model',
+              label: text('本机听写（推荐）', 'On-device dictation (recommended)'),
+            },
+            ...(isMacPlatform()
+              ? [
+                  {
+                    value: 'apple-speech',
+                    label: text('先用 Apple Speech（无需下载）', 'Try Apple Speech (no download)'),
+                  },
+                ]
+              : []),
+            ...(!['local-model', 'apple-speech'].includes(config.stt_provider)
+              ? [
+                  {
+                    value: config.stt_provider,
+                    label: text(
+                      '保留当前服务，稍后在设置中配置',
+                      'Keep current provider; configure in Settings',
+                    ),
+                  },
+                ]
+              : []),
+          ]}
+          onChange={(value) =>
             update({
-              stt_provider: e.target.value as typeof config.stt_provider,
-              ...(e.target.value === 'local-model'
+              stt_provider: value as typeof config.stt_provider,
+              ...(value === 'local-model'
                 ? {
                     llm_provider: 'local-model' as const,
                     llm_model: 'gemma4-e2b',
@@ -71,24 +97,7 @@ export function ModelSetupStep({
                 : {}),
             })
           }
-        >
-          <option value="local-model">
-            {text('本机听写（推荐）', 'On-device dictation (recommended)')}
-          </option>
-          {isMacPlatform() && (
-            <option value="apple-speech">
-              {text('先用 Apple Speech（无需下载）', 'Try Apple Speech (no download)')}
-            </option>
-          )}
-          {!['local-model', 'apple-speech'].includes(config.stt_provider) && (
-            <option value={config.stt_provider}>
-              {text(
-                '保留当前服务，稍后在设置中配置',
-                'Keep current provider; configure in Settings',
-              )}
-            </option>
-          )}
-        </select>
+        />
       </label>
       {config.stt_provider === 'local-model' ? (
         <>

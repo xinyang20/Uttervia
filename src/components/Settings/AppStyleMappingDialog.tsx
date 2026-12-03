@@ -4,6 +4,10 @@ import type { AppConfig, ContextFamily, ContextProfileSummary } from '../../stor
 import { saveCustomAppMapping, updateCustomAppMapping } from '../../lib/tauri'
 import type { CustomAppMappingView, MappingCandidateView } from '../../lib/tauri'
 import { AppLogo } from '../AppLogo'
+import { Select } from '../Select'
+import { useSceneCopy } from '../../lib/scenes/sceneOptions'
+
+const NO_SCENE_ID = 'none'
 
 const CONTEXT_FAMILIES: ContextFamily[] = [
   'email',
@@ -42,6 +46,7 @@ export function AppStyleMappingDialog({
   onSaved,
 }: AppStyleMappingDialogProps) {
   const { t } = useTranslation()
+  const noSceneLabel = useSceneCopy().noScene
   const editing = Boolean(mapping)
   const [label, setLabel] = useState(
     mapping?.label ?? candidate?.suggestedLabel ?? context.appLabel,
@@ -50,7 +55,9 @@ export function AppStyleMappingDialog({
     mapping?.family ?? candidate?.currentFamily ?? context.family,
   )
   const [sceneId, setSceneId] = useState(
-    mapping?.sceneId && config.custom_scenes.some((scene) => scene.id === mapping.sceneId)
+    mapping?.sceneId &&
+      (mapping.sceneId === NO_SCENE_ID ||
+        config.custom_scenes.some((scene) => scene.id === mapping.sceneId))
       ? mapping.sceneId
       : '',
   )
@@ -155,33 +162,33 @@ export function AppStyleMappingDialog({
 
           <label className="block text-[11px] text-text-secondary">
             {t('settings.mappingFamily')}
-            <select
-              value={family}
-              onChange={(event) => setFamily(event.target.value as ContextFamily)}
-              className="mt-1 w-full rounded-[8px] border border-border bg-bg-secondary px-3 py-2 text-[13px] text-text-primary outline-none focus:border-border-focus"
-            >
-              {CONTEXT_FAMILIES.map((value) => (
-                <option key={value} value={value}>
-                  {t(`contextFamilies.${value}`)}
-                </option>
-              ))}
-            </select>
+            <div className="mt-1">
+              <Select
+                aria-label={t('settings.mappingFamily')}
+                value={family}
+                options={CONTEXT_FAMILIES.map((value) => ({
+                  value,
+                  label: t(`contextFamilies.${value}`),
+                }))}
+                onChange={setFamily}
+              />
+            </div>
           </label>
 
           <label className="block text-[11px] text-text-secondary">
             {t('settings.mappingScene')}
-            <select
-              value={sceneId}
-              onChange={(event) => setSceneId(event.target.value)}
-              className="mt-1 w-full rounded-[8px] border border-border bg-bg-secondary px-3 py-2 text-[13px] text-text-primary outline-none focus:border-border-focus"
-            >
-              <option value="">{t('settings.mappingNoScene')}</option>
-              {sceneOptions.map((scene) => (
-                <option key={scene.id} value={scene.id}>
-                  {scene.label}
-                </option>
-              ))}
-            </select>
+            <div className="mt-1">
+              <Select
+                aria-label={t('settings.mappingScene')}
+                value={sceneId}
+                options={[
+                  { value: '', label: t('settings.mappingNoScene') },
+                  { value: NO_SCENE_ID, label: noSceneLabel },
+                  ...sceneOptions.map((scene) => ({ value: scene.id, label: scene.label })),
+                ]}
+                onChange={setSceneId}
+              />
+            </div>
           </label>
 
           {error && <p className="text-[11px] text-error">{error}</p>}

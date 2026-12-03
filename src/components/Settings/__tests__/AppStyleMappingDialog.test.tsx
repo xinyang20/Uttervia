@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppStyleMappingDialog } from '../AppStyleMappingDialog'
 import { ManageAppMappingsDialog } from '../ManageAppMappingsDialog'
 import * as tauri from '../../../lib/tauri'
+import { optionLabels, selectByValue } from '../../../test-utils/select'
 
 vi.mock('../../../lib/tauri')
 
@@ -158,10 +159,8 @@ describe('AppStyleMappingDialog', () => {
       screen.queryByRole('button', { name: 'All apps in this context family' }),
     ).not.toBeInTheDocument()
 
-    expect(screen.queryByRole('option', { name: 'Clean Dictation' })).not.toBeInTheDocument()
-    fireEvent.change(screen.getByLabelText('Writing scene'), {
-      target: { value: 'custom_focus' },
-    })
+    expect(optionLabels(screen.getByLabelText('Writing scene'))).not.toContain('Clean Dictation')
+    selectByValue(screen.getByLabelText('Writing scene'), 'custom_focus')
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() =>
@@ -198,7 +197,7 @@ describe('AppStyleMappingDialog', () => {
       />,
     )
 
-    expect(screen.getByLabelText('Writing scene')).toHaveValue('')
+    expect(screen.getByLabelText('Writing scene')).toHaveAttribute('data-value', '')
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() =>

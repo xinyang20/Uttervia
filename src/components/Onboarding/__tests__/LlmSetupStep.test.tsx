@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LlmSetupStep } from '../LlmSetupStep'
 import * as tauri from '../../../lib/tauri'
+import { optionValues } from '../../../test-utils/select'
 
 const mockStore = {
   config: {
@@ -60,7 +61,7 @@ describe('LlmSetupStep', () => {
     render(<LlmSetupStep />)
 
     const providerSelect = screen.getAllByRole('combobox')[0]
-    expect(providerSelect.querySelector('option[value="cloud"]')).toBeNull()
+    expect(optionValues(providerSelect)).not.toContain('cloud')
   })
 
   it('moves a saved Cloud config to a valid BYOK provider instead of showing a dead selection', async () => {
@@ -73,7 +74,7 @@ describe('LlmSetupStep', () => {
 
     render(<LlmSetupStep />)
 
-    expect(screen.getAllByRole('combobox')[0]).toHaveValue('zhipu')
+    expect(screen.getAllByRole('combobox')[0]).toHaveAttribute('data-value', 'zhipu')
     await waitFor(() => {
       expect(mockStore.updateConfig).toHaveBeenCalledWith({
         llm_provider: 'zhipu',

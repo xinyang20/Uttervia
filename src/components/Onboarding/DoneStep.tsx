@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { motion } from 'framer-motion'
 import { Check, Keyboard, GripHorizontal, MousePointer, LayoutGrid } from 'lucide-react'
 import { useAppStore } from '../../stores/appStore'
+import { Select } from '../Select'
 
 export function DoneStep() {
   const { t } = useTranslation()
@@ -38,20 +39,14 @@ export function DoneStep() {
 
       <label className="w-full space-y-2 text-[13px]">
         <span>{t('settings.hotkey')}</span>
-        <select
+        <Select
           aria-label="Dictation shortcut"
-          className="w-full p-2 bg-bg-elevated border border-border rounded-lg"
           value={config.hotkey}
-          onChange={(event) => useAppStore.getState().updateConfig({ hotkey: event.target.value })}
-        >
-          {[...new Set(['Ctrl+Shift+Space', 'Ctrl+Shift+;', config.hotkey])]
+          options={[...new Set(['Ctrl+Shift+Space', 'Ctrl+Shift+;', config.hotkey])]
             .filter(Boolean)
-            .map((hotkey) => (
-              <option key={hotkey} value={hotkey}>
-                {hotkey}
-              </option>
-            ))}
-        </select>
+            .map((hotkey) => ({ value: hotkey, label: hotkey }))}
+          onChange={(hotkey) => useAppStore.getState().updateConfig({ hotkey })}
+        />
       </label>
       <p className="text-[12px] text-text-secondary">{t('onboarding.done.firstTry')}</p>
       {/* Usage tips */}

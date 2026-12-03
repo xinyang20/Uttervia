@@ -227,6 +227,9 @@ vi.mock('../../../lib/tauri', () => ({
   exportDictionaryCsv: vi.fn().mockResolvedValue(''),
   listCustomAppMappings: vi.fn().mockResolvedValue([]),
   setFamilySceneAssignment: vi.fn().mockResolvedValue([]),
+  previewScene: vi.fn(),
+  restorePresetScenes: vi.fn(),
+  getDefaultPresetScene: vi.fn().mockResolvedValue(null),
   updateConfig: vi.fn().mockResolvedValue(undefined),
 }))
 
@@ -261,11 +264,16 @@ vi.mock('../../../stores/authStore', () => ({
 
 // ─── Import components AFTER mocks ───────────────────────────────────────────
 import { Settings } from '../index'
+import { ScenesPage } from '../../ScenesPage'
+import { DictionaryPage } from '../../DictionaryPage'
+import { selectByValue } from '../../../test-utils/select'
 import {
   checkAccessibilityPermission,
   getConfig,
   getHotkeyRegistrationError,
   listCustomAppMappings,
+  previewScene,
+  restorePresetScenes,
   setFamilySceneAssignment,
   setAutoStart,
   updateConfig,
@@ -333,6 +341,10 @@ function renderSettings() {
   return render(<Settings />)
 }
 
+function renderScenes() {
+  return render(<ScenesPage />)
+}
+
 // 侧边栏导航按钮：精确匹配 sidebar 内的 <button data-motion="button"> 子元素
 function clickSidebarItem(label: string) {
   const spans = screen.getAllByText(label)
@@ -363,7 +375,8 @@ describe('Settings tab 切换', () => {
     expect(screen.getByText('settings.editShortcut')).toBeDefined()
     expect(screen.getByText('settings.translateHotkey')).toBeDefined()
     expect(screen.getByText('settings.dictationMode')).toBeDefined()
-    expect(screen.getAllByRole('button', { name: 'settings.shortcutAdd' })).toHaveLength(3)
+    expect(screen.getByText('Switch scene for this dictation')).toBeDefined()
+    expect(screen.getAllByRole('button', { name: 'settings.shortcutAdd' })).toHaveLength(4)
     expect(screen.queryByText('settings.askAnything')).toBeNull()
     expect(screen.queryByText('settings.askAnythingDesc')).toBeNull()
     expect(screen.queryByLabelText('settings.tryAsk')).toBeNull()
@@ -695,20 +708,22 @@ describe('Settings tab 切换', () => {
     expect(screen.queryByText('settings.askAnything')).toBeNull()
   })
 
-  it('点击 Dictionary 后显示词典输入框 placeholder', () => {
+  it('词典和场景已移出设置，单独成页', () => {
     renderSettings()
-    clickSidebarItem('settings.dictionary')
-    expect(screen.getByPlaceholderText('dictionary.word')).toBeDefined()
-  })
+    expect(screen.queryByText('settings.dictionary')).toBeNull()
+    expect(screen.queryByText('settings.scenes')).toBeNull()
+    cleanup()
 
-  it('点击 Scenes 后显示本地 scenes 空状态（user=null）', () => {
-    renderSettings()
-    clickSidebarItem('settings.scenes')
-    expect(screen.getByText('scenes.myScenes')).toBeDefined()
-    expect(screen.getByText('scenes.noCustomScenes')).toBeDefined()
-    expect(screen.getByText('scenes.newScene')).toBeDefined()
-    expect(screen.queryByText('scenes.cloudPacks')).toBeNull()
-    expect(screen.queryByText('scenes.signInToBrowse')).toBeNull()
+    render(<DictionaryPage />)
+    expect(screen.getByText('nav.dictionary')).toBeDefined()
+    expect(screen.getByPlaceholderText('dictionary.word')).toBeDefined()
+    cleanup()
+
+    render(<ScenesPage />)
+    expect(screen.getByText('nav.scenes')).toBeDefined()
+    expect(screen.getByText('My scenes')).toBeDefined()
+    expect(screen.getByText(/No scenes yet/)).toBeDefined()
+    expect(screen.getByText('New scene')).toBeDefined()
   })
 
   it('点击 About 后显示版本信息区域', () => {
@@ -726,28 +741,11 @@ describe('Settings tab 切换', () => {
     expect(screen.getByText('settings.hotkey')).toBeDefined()
   })
 
-  it('切换到 Scenes 后不会残留上一个设置页内容', () => {
-    renderSettings()
-    clickSidebarItem('settings.aiPolish')
-    expect(screen.getByText('settings.enableAiPolish')).toBeDefined()
-
-    clickSidebarItem('settings.general')
-    expect(screen.getByText('settings.hotkey')).toBeDefined()
-    expect(screen.queryByLabelText('settings.tryAsk')).toBeNull()
-
-    clickSidebarItem('settings.scenes')
-
-    expect(screen.getByText('scenes.myScenes')).toBeDefined()
-    expect(screen.queryByText('settings.askAnything')).toBeNull()
-    expect(screen.queryByText('settings.hotkey')).toBeNull()
-    expect(screen.queryByText('settings.enableAiPolish')).toBeNull()
-  })
-
   it('切换 tab 后 title bar 更新', () => {
     renderSettings()
-    clickSidebarItem('settings.dictionary')
-    // title bar 中的 h2 应该显示 settings.dictionary
-    const titles = screen.getAllByText('settings.dictionary')
+    clickSidebarItem('settings.about')
+    // title bar 中的 h2 应该显示 settings.about
+    const titles = screen.getAllByText('settings.about')
     // 至少出现两次：sidebar nav 和 title bar h2
     expect(titles.length).toBeGreaterThanOrEqual(2)
   })
@@ -788,324 +786,220 @@ describe('Settings tab 切换', () => {
   })
 })
 
-describe('Settings Scenes local custom scenes', () => {
+describe('Settings Scenes', () => {
+  const warmEmail = {
+    id: 'custom_email',
+    name: 'Warm Email',
+    description: '',
+    prompt_template: 'Use a warm email tone.',
+    created_at: '',
+    updated_at: '',
+  }
+
+  const seedScenes = (patch: Partial<ReturnType<typeof useAppStore.getState>['config']>) => {
+    useAppStore.getState().setConfig({ ...useAppStore.getState().config, ...patch })
+    seedSavedConfig()
+  }
+
   beforeEach(() => {
     resetStore()
     seedSavedConfig()
     vi.mocked(updateConfig).mockClear()
     vi.mocked(listCustomAppMappings).mockReset().mockResolvedValue([])
     vi.mocked(setFamilySceneAssignment).mockReset().mockResolvedValue([])
+    vi.mocked(previewScene).mockReset()
+    vi.mocked(restorePresetScenes).mockReset()
   })
 
-  it('shows app writing modes with representative app logos and editable scene choices', async () => {
-    useAppStore.getState().setConfig({
-      ...useAppStore.getState().config,
-      custom_scenes: [
-        {
-          id: 'custom_email',
-          name: 'Warm Email',
-          description: '',
-          prompt_template: 'Use a warm email tone.',
-          created_at: '',
-          updated_at: '',
-        },
-      ],
-      family_scene_assignments: [{ family: 'email', scene_id: 'custom_email' }],
-    })
-    seedSavedConfig()
-
-    renderSettings()
-    clickSidebarItem('settings.scenes')
-
-    expect(listCustomAppMappings).not.toHaveBeenCalled()
-    expect(screen.getByText('scenes.appWritingModes')).toBeInTheDocument()
-    expect(screen.getByText('contextFamilies.email')).toBeInTheDocument()
-    expect(screen.getByLabelText('Gmail')).toBeInTheDocument()
-    expect(screen.getByLabelText('Apple Mail')).toBeInTheDocument()
-    expect(screen.getByText('contextFamilies.work_chat')).toBeInTheDocument()
-    expect(screen.getByLabelText('Slack')).toBeInTheDocument()
-    expect(screen.getByLabelText('Lark')).toBeInTheDocument()
-
-    const emailSelect = screen.getByLabelText('contextFamilies.email scenes.appWritingScene')
-    expect(emailSelect).toHaveValue('custom_email')
-    const workChatSelect = screen.getByLabelText(
-      'contextFamilies.work_chat scenes.appWritingScene',
-    ) as HTMLSelectElement
-    expect(workChatSelect).toHaveValue('')
-    expect(workChatSelect.selectedOptions[0]?.textContent).toBe('scenes.systemModes.work_chat')
-    expect(screen.queryByText('scenes.builtInScenes')).not.toBeInTheDocument()
-  })
-
-  it('persists app writing mode scene choices without leaving settings dirty', async () => {
-    useAppStore.getState().setConfig({
-      ...useAppStore.getState().config,
-      custom_scenes: [
-        {
-          id: 'custom_email',
-          name: 'Warm Email',
-          description: '',
-          prompt_template: 'Use a warm email tone.',
-          created_at: '',
-          updated_at: '',
-        },
-      ],
-    })
-    seedSavedConfig()
+  it('assigns scenes to app categories without leaving settings dirty', async () => {
+    seedScenes({ custom_scenes: [warmEmail] })
     const persistedAssignments = [{ family: 'email' as const, scene_id: 'custom_email' }]
     vi.mocked(setFamilySceneAssignment).mockResolvedValue(persistedAssignments)
 
-    renderSettings()
-    clickSidebarItem('settings.scenes')
+    renderScenes()
 
-    fireEvent.change(screen.getByLabelText('contextFamilies.email scenes.appWritingScene'), {
-      target: { value: 'custom_email' },
-    })
+    const emailSelect = screen.getByRole('combobox', { name: 'Email' })
+    expect(emailSelect).toHaveAttribute('data-value', '')
+    expect(emailSelect).toHaveTextContent('No scene')
+    expect(screen.getByLabelText('Other apps')).toBeInTheDocument()
+
+    selectByValue(emailSelect, 'custom_email')
 
     await waitFor(() => {
       expect(setFamilySceneAssignment).toHaveBeenCalledWith('email', 'custom_email')
-      expect(useAppStore.getState().config.family_scene_assignments).toEqual(persistedAssignments)
       expect(useAppStore.getState().savedConfig?.family_scene_assignments).toEqual(
         persistedAssignments,
       )
     })
-    expect(screen.queryByText('settings.unsavedChanges')).toBeNull()
+    expect(screen.queryByText('Unsaved changes')).toBeNull()
   })
 
-  it('lets users edit and reset system scenes from My Scenes', async () => {
-    renderSettings()
-    clickSidebarItem('settings.scenes')
+  it('turns scene adaptation off immediately and keeps it independent of AI polish', async () => {
+    seedScenes({ polish_enabled: false })
+    renderScenes()
 
-    fireEvent.click(screen.getAllByText('scenes.systemModes.email')[1])
-    fireEvent.click(screen.getByText('scenes.edit'))
-    expect(screen.queryByLabelText('scenes.sceneName')).not.toBeInTheDocument()
-    expect(screen.queryByLabelText('scenes.sceneDescription')).not.toBeInTheDocument()
-    fireEvent.change(screen.getByLabelText('scenes.promptTemplate'), {
-      target: { value: 'Use a warm email body with concise bullets.' },
-    })
-    fireEvent.click(screen.getAllByText('Save')[0])
+    expect(screen.getByText(/scenes only apply their text rules/)).toBeInTheDocument()
+    const toggle = screen.getByText('Scene adaptation').closest('label')!.querySelector('button')!
+    expect(toggle).not.toBeDisabled()
+    fireEvent.click(toggle)
 
     await waitFor(() => expect(vi.mocked(updateConfig)).toHaveBeenCalledTimes(1))
-    expect(useAppStore.getState().config.system_scene_overrides).toEqual([
-      {
-        id: 'system_email',
-        prompt_template: 'Use a warm email body with concise bullets.',
-      },
-    ])
-    expect(screen.queryByText('settings.unsavedChanges')).toBeNull()
-
-    fireEvent.click(await screen.findByText('scenes.resetSystemScene'))
-
-    await waitFor(() => expect(vi.mocked(updateConfig)).toHaveBeenCalledTimes(2))
-    expect(useAppStore.getState().config.system_scene_overrides).toEqual([])
+    expect(vi.mocked(updateConfig).mock.calls[0][0].context_adaptation_enabled).toBe(false)
+    expect(useAppStore.getState().savedConfig?.context_adaptation_enabled).toBe(false)
   })
 
-  it('creates a local scene without exposing global activation', async () => {
-    renderSettings()
-    clickSidebarItem('settings.scenes')
-
-    fireEvent.click(screen.getByText('scenes.newScene'))
-    fireEvent.change(screen.getByLabelText('scenes.sceneName'), {
-      target: { value: 'Meeting Notes' },
-    })
-    fireEvent.change(screen.getByLabelText('scenes.promptTemplate'), {
-      target: { value: 'Rewrite as concise meeting notes.' },
-    })
-    expect(screen.queryByText('scenes.saveAndActivate')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByText('Save'))
-
-    await waitFor(() => {
-      expect(vi.mocked(updateConfig)).toHaveBeenCalledTimes(1)
-    })
-
-    const { config, savedConfig } = useAppStore.getState()
-    expect(config.custom_scenes).toHaveLength(1)
-    expect(config.active_scene).toBeNull()
-    expect(savedConfig?.custom_scenes).toHaveLength(1)
-    expect(savedConfig?.active_scene).toBeNull()
-    expect(screen.queryByText('settings.unsavedChanges')).toBeNull()
-  })
-
-  it('persists only scene fields and preserves unrelated unsaved settings', async () => {
-    renderSettings()
+  it('creates a scene from structured options and text rules without a prompt', async () => {
+    renderScenes()
     act(() => useAppStore.getState().updateConfig({ auto_start: true }))
-    expect(screen.getByText('Unsaved changes')).toBeInTheDocument()
-    clickSidebarItem('settings.scenes')
 
-    fireEvent.click(screen.getByText('scenes.newScene'))
-    fireEvent.change(screen.getByLabelText('scenes.sceneName'), {
-      target: { value: 'Focused Notes' },
-    })
-    fireEvent.change(screen.getByLabelText('scenes.promptTemplate'), {
-      target: { value: 'Keep the notes concise.' },
-    })
+    fireEvent.click(screen.getByText('New scene'))
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Team chat' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Casual' }))
+    selectByValue(screen.getByRole('combobox', { name: 'Format' }), 'line_breaks')
+    fireEvent.click(screen.getByLabelText('Remove the final period'))
+    selectByValue(
+      screen.getByRole('combobox', { name: 'Spaces between Chinese and Latin text' }),
+      'add',
+    )
+    fireEvent.click(screen.getByRole('button', { name: /Replacements/ }))
+    fireEvent.click(screen.getByText('Add rule'))
+    fireEvent.change(screen.getByLabelText('Find'), { target: { value: '(' } })
+    fireEvent.click(screen.getByLabelText('Regex'))
+    expect(screen.getByText(/Invalid regular expression/)).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Find'), { target: { value: '哈{3,}' } })
+    fireEvent.change(screen.getByLabelText('Replace with'), { target: { value: '哈哈' } })
     fireEvent.click(screen.getAllByText('Save')[0])
 
     await waitFor(() => expect(vi.mocked(updateConfig)).toHaveBeenCalledTimes(1))
-    const persistedConfig = vi.mocked(updateConfig).mock.calls[0][0]
-    expect(persistedConfig.auto_start).toBe(false)
+    const persisted = vi.mocked(updateConfig).mock.calls[0][0]
+    expect(persisted.auto_start).toBe(false)
+    expect(persisted.custom_scenes).toHaveLength(1)
+    expect(persisted.custom_scenes[0]).toMatchObject({
+      name: 'Team chat',
+      prompt_template: '',
+      style: { polish_style: '', tone: 'casual', format: 'line_breaks' },
+      formatting: {
+        drop_trailing_period: true,
+        cjk_spacing: 'add',
+        fullwidth_punctuation: false,
+        replacements: [{ pattern: '哈{3,}', replacement: '哈哈', regex: true, enabled: true }],
+      },
+    })
     expect(useAppStore.getState().config.auto_start).toBe(true)
     expect(useAppStore.getState().savedConfig?.auto_start).toBe(false)
-    expect(screen.getByText('Unsaved changes')).toBeInTheDocument()
-  })
-
-  it('lets existing users clear a legacy globally active scene', async () => {
-    useAppStore.getState().setConfig({
-      ...useAppStore.getState().config,
-      active_scene: {
-        id: 'legacy_scene',
-        source: 'custom',
-        name: 'Legacy Scene',
-        prompt_template: 'Keep using the old scene.',
-      },
-    })
-    seedSavedConfig()
-
-    renderSettings()
-    clickSidebarItem('settings.scenes')
-    fireEvent.click(screen.getByRole('button', { name: 'scenes.clearActive' }))
-
-    await waitFor(() => expect(useAppStore.getState().config.active_scene).toBeNull())
-    expect(useAppStore.getState().savedConfig?.active_scene).toBeNull()
   })
 
   it('keeps the scene editor open when persistence fails', async () => {
     vi.mocked(updateConfig).mockRejectedValueOnce(new Error('disk full'))
-    renderSettings()
-    clickSidebarItem('settings.scenes')
+    renderScenes()
 
-    fireEvent.click(screen.getByText('scenes.newScene'))
-    fireEvent.change(screen.getByLabelText('scenes.sceneName'), {
-      target: { value: 'Meeting Notes' },
+    fireEvent.click(screen.getByText('New scene'))
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Meeting Notes' } })
+    fireEvent.click(screen.getByText('Save'))
+
+    expect(await screen.findByText('Could not save. Please try again.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Name')).toHaveValue('Meeting Notes')
+  })
+
+  it('edits a scene and shows where it is used', async () => {
+    seedScenes({
+      custom_scenes: [warmEmail],
+      family_scene_assignments: [{ family: 'email', scene_id: 'custom_email' }],
     })
-    fireEvent.change(screen.getByLabelText('scenes.promptTemplate'), {
-      target: { value: 'Keep concise notes.' },
+    renderScenes()
+
+    expect(screen.getByText('Used for：Email')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('Edit'))
+    fireEvent.click(screen.getByRole('button', { name: 'Formal' }))
+    fireEvent.change(screen.getByLabelText('Extra instructions'), {
+      target: { value: 'Sign off with my first name.' },
     })
     fireEvent.click(screen.getByText('Save'))
 
-    expect(await screen.findByText('scenes.failedToSave')).toBeInTheDocument()
-    expect(screen.getByLabelText('scenes.sceneName')).toHaveValue('Meeting Notes')
-    expect(screen.getByLabelText('scenes.promptTemplate')).toHaveValue('Keep concise notes.')
+    await waitFor(() => expect(vi.mocked(updateConfig)).toHaveBeenCalledTimes(1))
+    const [scene] = useAppStore.getState().config.custom_scenes
+    expect(scene.id).toBe('custom_email')
+    expect(scene.style?.tone).toBe('formal')
+    expect(scene.prompt_template).toBe('Sign off with my first name.')
+    expect(await screen.findByText('Formal')).toBeInTheDocument()
   })
 
-  it('removes family assignments that reference a deleted custom scene', async () => {
-    const confirmSpy = vi.spyOn(window, 'confirm')
-    useAppStore.getState().setConfig({
-      ...useAppStore.getState().config,
-      custom_scenes: [
-        {
-          id: 'custom_email',
-          name: 'Warm Email',
-          description: '',
-          prompt_template: 'Use a warm email tone.',
-          created_at: '',
-          updated_at: '',
-        },
-      ],
+  it('previews an unsaved draft with the scene text rules', async () => {
+    seedScenes({ custom_scenes: [warmEmail], polish_enabled: false })
+    vi.mocked(previewScene).mockResolvedValue({ text: 'Polished sample', usedAi: false })
+    renderScenes()
+
+    fireEvent.click(screen.getByText('Edit'))
+    fireEvent.click(screen.getByLabelText('Remove the final period'))
+    fireEvent.click(screen.getByRole('button', { name: 'Try it' }))
+    fireEvent.click(screen.getByText('Polish sample'))
+
+    expect(await screen.findByText('Polished sample')).toBeInTheDocument()
+    expect(screen.getByText('Only text rules were applied.')).toBeInTheDocument()
+    const input = vi.mocked(previewScene).mock.calls[0][0]
+    expect(input.useAi).toBe(false)
+    expect(input.family).toBe('general')
+    expect(input.scene.formatting?.drop_trailing_period).toBe(true)
+    expect(vi.mocked(updateConfig)).not.toHaveBeenCalled()
+  })
+
+  it('removes category assignments when a scene is deleted', async () => {
+    seedScenes({
+      custom_scenes: [warmEmail],
       family_scene_assignments: [{ family: 'email', scene_id: 'custom_email' }],
     })
-    seedSavedConfig()
+    renderScenes()
 
-    renderSettings()
-    clickSidebarItem('settings.scenes')
-    const sceneName = screen
-      .getAllByText('Warm Email')
-      .find((element) => element.tagName === 'SPAN')
-    expect(sceneName).toBeDefined()
-    fireEvent.click(sceneName!.closest('button')!)
-    fireEvent.click(screen.getByText('scenes.delete'))
-
-    expect(screen.getByText('scenes.deleteConfirm')).toBeInTheDocument()
-    expect(confirmSpy).not.toHaveBeenCalled()
-    const deleteActions = screen.getAllByText('scenes.delete')
-    fireEvent.click(deleteActions[deleteActions.length - 1])
+    fireEvent.click(screen.getByLabelText('Delete Warm Email'))
+    expect(screen.getByText(/App categories using it will switch to no scene/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
 
     await waitFor(() => expect(useAppStore.getState().config.custom_scenes).toEqual([]))
     expect(useAppStore.getState().config.family_scene_assignments).toEqual([])
   })
 
-  it('exports local scenes as a compact JSON file', async () => {
-    useAppStore.getState().setConfig({
-      ...useAppStore.getState().config,
+  it('restores default scenes from the backend', async () => {
+    vi.mocked(restorePresetScenes).mockResolvedValue({
       custom_scenes: [
-        {
-          id: 'custom_existing',
-          name: 'Support Reply',
-          description: 'Reply to support tickets',
-          prompt_template: 'Write a concise support reply.',
-          created_at: '2026-07-01T00:00:00.000Z',
-          updated_at: '2026-07-01T00:00:00.000Z',
-        },
+        { ...warmEmail, id: 'preset_email', name: 'Email', preset_id: 'preset_email' },
       ],
+      family_scene_assignments: [{ family: 'email', scene_id: 'preset_email' }],
     })
-    seedSavedConfig()
+    renderScenes()
+    expect(screen.getByText(/No scenes yet/)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByText('Restore default scenes'))
+
+    expect(await screen.findByText('Default scenes restored')).toBeInTheDocument()
+    expect(useAppStore.getState().savedConfig?.custom_scenes[0].id).toBe('preset_email')
+  })
+
+  it('exports scenes and imports them without overwriting existing ids', async () => {
+    seedScenes({ custom_scenes: [warmEmail] })
     const createObjectUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:scene-export')
     const revokeObjectUrl = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
 
-    renderSettings()
-    clickSidebarItem('settings.scenes')
-    fireEvent.click(screen.getByText('scenes.export'))
-
+    renderScenes()
+    fireEvent.click(screen.getByText('Export'))
     expect(createObjectUrl).toHaveBeenCalledTimes(1)
     expect(click).toHaveBeenCalledTimes(1)
-
     createObjectUrl.mockRestore()
     revokeObjectUrl.mockRestore()
     click.mockRestore()
-  })
-
-  it('imports local scenes from JSON without overwriting existing ids', async () => {
-    useAppStore.getState().setConfig({
-      ...useAppStore.getState().config,
-      custom_scenes: [
-        {
-          id: 'custom_existing',
-          name: 'Existing',
-          description: '',
-          prompt_template: 'Keep as-is.',
-          created_at: '2026-07-01T00:00:00.000Z',
-          updated_at: '2026-07-01T00:00:00.000Z',
-        },
-      ],
-    })
-    seedSavedConfig()
-
-    renderSettings()
-    clickSidebarItem('settings.scenes')
 
     const file = new File(
-      [
-        JSON.stringify({
-          version: 1,
-          scenes: [
-            {
-              id: 'custom_existing',
-              name: 'Imported',
-              description: 'Imported scene',
-              promptTemplate: 'Rewrite as a crisp note.',
-            },
-          ],
-        }),
-      ],
+      [JSON.stringify({ version: 1, scenes: [{ id: 'custom_email', name: 'Imported' }] })],
       'scenes.json',
       { type: 'application/json' },
     )
+    fireEvent.change(screen.getByLabelText('Import'), { target: { files: [file] } })
 
-    fireEvent.change(screen.getByLabelText('scenes.import'), {
-      target: { files: [file] },
-    })
-
-    await waitFor(() => {
-      expect(vi.mocked(updateConfig)).toHaveBeenCalledTimes(1)
-    })
-
-    const { config, savedConfig } = useAppStore.getState()
-    expect(config.custom_scenes).toHaveLength(2)
-    expect(config.custom_scenes[0].id).toBe('custom_existing')
-    expect(config.custom_scenes[1].id).not.toBe('custom_existing')
-    expect(config.custom_scenes[1].name).toBe('Imported')
-    expect(savedConfig?.custom_scenes).toHaveLength(2)
-    expect(screen.queryByText('settings.unsavedChanges')).toBeNull()
+    await waitFor(() => expect(vi.mocked(updateConfig)).toHaveBeenCalledTimes(1))
+    const { custom_scenes } = useAppStore.getState().config
+    expect(custom_scenes).toHaveLength(2)
+    expect(custom_scenes[1].id).not.toBe('custom_email')
+    expect(custom_scenes[1].name).toBe('Imported')
   })
 })
 
@@ -1189,9 +1083,7 @@ describe('LlmPane provider 切换清空 models', () => {
     const selects = screen.getAllByRole('combobox')
     const providerSelect = selects[0]
 
-    await act(async () => {
-      fireEvent.change(providerSelect, { target: { value: 'openai' } })
-    })
+    selectByValue(providerSelect, 'openai')
 
     expect(useAppStore.getState().llmModels).toEqual([])
   })

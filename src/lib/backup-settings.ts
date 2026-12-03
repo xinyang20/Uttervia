@@ -94,6 +94,9 @@ export function createBackupSettings(config: AppConfig): BackupSettings {
           prompt_template: scene.prompt_template,
           created_at: scene.created_at,
           updated_at: scene.updated_at,
+          preset_id: scene.preset_id,
+          style: scene.style,
+          formatting: scene.formatting,
         }))
       : [],
     system_scene_overrides: Array.isArray(config.system_scene_overrides)

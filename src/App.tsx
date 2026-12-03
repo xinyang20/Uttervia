@@ -19,6 +19,8 @@ import { Settings } from './components/Settings'
 import { Statistics } from './components/Statistics'
 import { History } from './components/History'
 import { PersonalizationPage } from './components/Personalization'
+import { DictionaryPage } from './components/DictionaryPage'
+import { ScenesPage } from './components/ScenesPage'
 import { Onboarding } from './components/Onboarding'
 import { MainLayout } from './components/MainLayout'
 import { HomePage } from './components/HomePage'
@@ -189,6 +191,8 @@ function MainApp() {
       {route === 'history' && <History />}
       {route === 'statistics' && <Statistics />}
       {route === 'personalization' && <PersonalizationPage />}
+      {route === 'dictionary' && <DictionaryPage />}
+      {route === 'scenes' && <ScenesPage />}
       <ToastContainer />
     </MainLayout>
   )

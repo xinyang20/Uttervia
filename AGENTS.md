@@ -14,3 +14,4 @@
 - 交付需要核验前端检查、Rust检查、版本一致性和可启动的Mac包；区分自动验证与尚未实测的语音识别质量。
 - UI 使用青绿色主色、低对比表面、圆角控件和左对齐表单。常用选项直接显示，次要设置使用带文字的按钮和尾部线形折角，长篇明细按需打开。折叠入口不使用实心三角。
 - Mac 开发试用包固定为 `outputs/Uttervia.app`。使用 `pnpm run desktop:build` 打包，新包通过签名和压缩包校验后自动覆盖同名旧包。构建完成后，项目内只保留这一份 Uttervia 应用，不在构建目录保留副本，也不复制到 Applications。
+- 本地检查命令：前端运行 `pnpm run lint`、`pnpm exec tsc --noEmit -p tsconfig.json`、`pnpm run format:check`、`pnpm run test`；Rust 在 `src-tauri/` 下设置 `CARGO_HOME=work/toolchain/cargo`、`RUSTUP_HOME=work/toolchain/rustup` 并把 `work/toolchain/cargo/bin` 加入 PATH 后运行 `cargo fmt --check`、`cargo test --lib`。本地工具链未安装 clippy。

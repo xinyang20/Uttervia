@@ -12,6 +12,8 @@ vi.mock('react-i18next', () => ({
         'nav.home': 'Home',
         'nav.history': 'History',
         'nav.statistics': 'Input statistics',
+        'nav.dictionary': 'Dictionary',
+        'nav.scenes': 'Scenes',
         'nav.personalization': 'Personal style',
         'nav.settings': 'Settings',
         'nav.mainNavigation': 'Main navigation',
@@ -33,9 +35,13 @@ describe('Uttervia navigation', () => {
     )
     expect(screen.getByText('Uttervia')).toBeInTheDocument()
     expect(screen.getByText('Uttervia · 0.0.1')).toBeInTheDocument()
-    expect(screen.getAllByRole('button')).toHaveLength(5)
+    expect(screen.getAllByRole('button')).toHaveLength(7)
     fireEvent.click(screen.getByRole('button', { name: 'Input statistics' }))
     expect(window.location.hash).toBe('#/statistics')
+    fireEvent.click(screen.getByRole('button', { name: 'Dictionary' }))
+    expect(window.location.hash).toBe('#/dictionary')
+    fireEvent.click(screen.getByRole('button', { name: 'Scenes' }))
+    expect(window.location.hash).toBe('#/scenes')
     expect(screen.queryByRole('button', { name: /Account|Upgrade|Ask/ })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Personal style' }))
     expect(window.location.hash).toBe('#/personalization')

@@ -24,7 +24,9 @@
     "upgrade": "업그레이드",
     "pro": "Pro",
     "mainNavigation": "메인 내비게이션",
-    "personalization": "Personal style"
+    "personalization": "Personal style",
+    "dictionary": "사전",
+    "scenes": "씬"
   },
   "errors": {
     "stt_timeout": "음성 인식 시간이 초과되었습니다. 다시 시도해 주세요.",
@@ -365,9 +367,6 @@
     "baseUrl": "기본 URL",
     "enableAiPolish": "AI 다듬기 활성화",
     "enableAiPolishDesc": "출력 전에 음성 입력을 자동으로 정리하고 형식을 맞추며 개선합니다.",
-    "contextAdaptation": "현재 앱에 맞게 글쓰기 조정",
-    "contextAdaptationHint": "기기에서 판별한 비공개 앱 분류를 사용해 문체를 조정합니다.",
-    "contextAdaptationApps": "컨텍스트에 맞게 조정되는 앱",
     "lastDictationContext": "마지막 받아쓰기 문맥",
     "browserAccessHint": "브라우저 접근을 허용하면 Gmail, Docs, Slack Web 모드를 사용할 수 있습니다.",
     "allowBrowserAccess": "허용",
@@ -441,8 +440,6 @@
     "customPolishInstructions": "사용자 지정 다듬기 지침",
     "customPolishInstructionsPlaceholder": "선택 사항: 간결한 문체 유지, 전문 용어 보존 또는 팀의 문체 따르기.",
     "customPolishInstructionsCount": "{{count}} / 2000자",
-    "activeScene": "활성 장면: {{name}}",
-    "clearActiveScene": "장면 해제",
     "appStyleMenu": "앱 문체",
     "useDifferentWritingStyle": "다른 문체 사용",
     "manageAppMappings": "앱 연결 설정 관리",
@@ -487,6 +484,7 @@
     "general": "일반"
   },
   "dictionary": {
+    "pageDescription": "Names, pronunciation hints, and corrections are used during recognition and polishing. Everything stays on this device.",
     "word": "단어",
     "pronunciation": "발음",
     "pronunciationOptional": "발음 (선택)",
@@ -530,107 +528,12 @@
     "exportFailed": "사전을 내보내지 못했습니다"
   },
   "scenes": {
-    "signInToBrowse": "씬 팩을 둘러보려면 로그인하세요.",
-    "failedToLoad": "씬을 불러오지 못했습니다.",
-    "retry": "다시 시도",
-    "noScenes": "아직 사용 가능한 씬 팩이 없습니다.",
-    "all": "전체",
-    "pro": "PRO",
-    "upgradeToUse": "이 씬 팩을 사용하려면 Pro로 업그레이드하세요.",
-    "promptTemplate": "프롬프트 템플릿",
-    "copyPrompt": "프롬프트 복사",
-    "copied": "복사됨",
-    "dictionaryTerms": "사전 용어 ({{count}})",
-    "moreTerms": "+{{count}}개 더",
-    "mergeIntoDictionary": "사전에 병합",
-    "addedTerms": "{{count}}개 용어 추가됨",
-    "failedToMerge": "용어 병합에 실패했습니다",
-    "myScenes": "내 장면",
-    "noCustomScenes": "아직 사용자 지정 장면이 없습니다",
-    "noCustomScenesDesc": "로컬 장면을 만들어 재사용할 AI 다듬기 지침을 저장하세요.",
-    "newScene": "새 장면",
-    "builtInScenes": "기본 제공 장면",
-    "cloudPacks": "클라우드 팩",
-    "refresh": "새로고침",
-    "noCloudPacks": "아직 클라우드 장면 팩이 없습니다. 위에서 사용자 지정 로컬 장면을 만들 수 있습니다.",
-    "failedToSave": "장면을 저장하지 못했습니다.",
-    "export": "내보내기",
-    "import": "가져오기",
     "importedScenes": "장면 {{count}}개를 가져왔습니다",
     "importSkippedInvalid": "유효하지 않은 항목 {{count}}개",
     "importSkippedLimit": "한도 초과 {{count}}개",
     "importRenamedConflicts": "이름 변경 {{count}}개",
     "importFailed": "장면을 가져오지 못했습니다.",
-    "importNothing": "유효한 장면을 찾지 못했습니다.",
-    "sceneName": "장면 이름",
-    "sceneDescription": "설명",
-    "saveAndActivate": "저장 및 활성화",
-    "activeScene": "활성 장면: {{name}}",
-    "clearActive": "삭제",
-    "active": "활성",
-    "activate": "활성화",
-    "duplicate": "복제",
-    "edit": "편집",
-    "delete": "삭제",
-    "deleteConfirm": "이 장면을 삭제할까요?",
-    "copyName": "{{name}} 복사본",
-    "builtin": {
-      "cleanDictation": {
-        "name": "받아쓰기 정리",
-        "description": "의미를 유지하면서 전사 내용을 가볍게 정리합니다."
-      },
-      "meetingNotes": {
-        "name": "회의 메모",
-        "description": "받아쓰기 내용을 항목, 결정 사항 및 실행 과제로 정리합니다."
-      },
-      "professionalEmail": {
-        "name": "업무 이메일",
-        "description": "음성 메모를 간결하고 전문적인 이메일로 다시 작성합니다."
-      },
-      "supportReply": {
-        "name": "지원 답변",
-        "description": "받아쓰기 내용을 유용한 고객 지원 답변으로 정리합니다."
-      },
-      "technicalExplanation": {
-        "name": "기술 설명",
-        "description": "음성 메모를 명확한 기술 설명으로 정리합니다."
-      },
-      "codeComment": {
-        "name": "코드 댓글",
-        "description": "간결한 코드 리뷰 댓글이나 기술 메모를 작성합니다."
-      },
-      "productSpecNotes": {
-        "name": "제품 사양 메모",
-        "description": "받아쓰기 내용을 목표, 요구 사항 및 미해결 질문으로 정리합니다."
-      }
-    },
-    "appWritingModes": "앱별 글쓰기 모드",
-    "appWritingModesDesc": "앱 유형마다 기본 글쓰기 모드가 있습니다. 사용자 지정 Scene으로 바꿀 수 있습니다.",
-    "appWritingScene": "글쓰기 Scene",
-    "appModeDescriptions": {
-      "email": "Gmail, Outlook, Mail 같은 이메일 앱.",
-      "work_chat": "Slack, Lark, Teams, DingTalk 같은 업무 채팅.",
-      "personal_chat": "WeChat, Messages, WhatsApp 같은 개인 채팅.",
-      "document": "Google Docs, Notion, Word, Yuque 같은 문서와 노트.",
-      "project_management": "Linear, Jira, Confluence 같은 프로젝트 도구.",
-      "developer_collaboration": "GitHub, GitLab 같은 개발 협업.",
-      "prompt_or_code": "Cursor, VS Code, JetBrains 같은 프롬프트와 코드 도구.",
-      "support": "Zendesk, Intercom 같은 지원 도구.",
-      "social": "X, LinkedIn 같은 소셜 앱."
-    },
-    "systemModes": {
-      "email": "이메일 형식",
-      "work_chat": "업무 채팅",
-      "personal_chat": "개인 채팅",
-      "document": "문서 노트",
-      "project_management": "프로젝트 업데이트",
-      "developer_collaboration": "엔지니어링 노트",
-      "prompt_or_code": "프롬프트 / 코드 요청",
-      "support": "지원 답변",
-      "social": "소셜 게시글"
-    },
-    "systemSceneDescription": "기본 글쓰기 모드입니다. 편집하거나 기본값으로 되돌릴 수 있습니다.",
-    "resetSystemScene": "기본값으로 재설정"
+    "importNothing": "유효한 장면을 찾지 못했습니다."
   },
   "history": {
     "title": "기록",
