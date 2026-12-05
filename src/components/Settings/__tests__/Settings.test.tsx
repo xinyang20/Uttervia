@@ -225,7 +225,10 @@ vi.mock('../../../lib/tauri', () => ({
   }),
   exportDictionaryJson: vi.fn().mockResolvedValue('{}'),
   exportDictionaryCsv: vi.fn().mockResolvedValue(''),
-  listCustomAppMappings: vi.fn().mockResolvedValue([]),
+  getLatestMappingCandidate: vi.fn().mockResolvedValue(null),
+  listSceneTargets: vi.fn().mockResolvedValue({ apps: [], websites: [] }),
+  updateSceneTargets: vi.fn(),
+  sceneAppIcons: vi.fn().mockResolvedValue({}),
   setFamilySceneAssignment: vi.fn().mockResolvedValue([]),
   previewScene: vi.fn(),
   restorePresetScenes: vi.fn(),
@@ -271,9 +274,10 @@ import {
   checkAccessibilityPermission,
   getConfig,
   getHotkeyRegistrationError,
-  listCustomAppMappings,
+  listSceneTargets,
   previewScene,
   restorePresetScenes,
+  updateSceneTargets,
   setFamilySceneAssignment,
   setAutoStart,
   updateConfig,
@@ -805,7 +809,6 @@ describe('Settings Scenes', () => {
     resetStore()
     seedSavedConfig()
     vi.mocked(updateConfig).mockClear()
-    vi.mocked(listCustomAppMappings).mockReset().mockResolvedValue([])
     vi.mocked(setFamilySceneAssignment).mockReset().mockResolvedValue([])
     vi.mocked(previewScene).mockReset()
     vi.mocked(restorePresetScenes).mockReset()
@@ -972,6 +975,121 @@ describe('Settings Scenes', () => {
 
     expect(await screen.findByText('Default scenes restored')).toBeInTheDocument()
     expect(useAppStore.getState().savedConfig?.custom_scenes[0].id).toBe('preset_email')
+  })
+
+  it('shows which local apps each category covers and updates several apps at once', async () => {
+    seedScenes({
+      custom_scenes: [
+        { ...warmEmail, id: 'preset_chat', name: 'Chat' },
+        { ...warmEmail, id: 'preset_email', name: 'Email scene' },
+      ],
+      family_scene_assignments: [{ family: 'work_chat', scene_id: 'preset_chat' }],
+    })
+    const slack = {
+      id: 'com.tinyspeck.slackmacgap',
+      name: 'Slack',
+      builtinFamily: 'work_chat' as const,
+      recognized: true,
+      installed: true,
+      mapping: null,
+    }
+    const lark = { ...slack, id: 'com.electron.lark', name: 'Lark' }
+    const notes = {
+      id: 'com.example.notes',
+      name: 'Notes Pro',
+      builtinFamily: 'general' as const,
+      recognized: false,
+      installed: false,
+      mapping: { id: 'm1', family: 'general' as const, sceneId: 'preset_email', enabled: true },
+    }
+    const websites = [
+      {
+        id: 'docs.example.com',
+        name: 'Example Docs',
+        builtinFamily: 'general' as const,
+        hosts: ['docs.example.com'],
+        userRule: true,
+        mapping: { id: 'm4', family: 'document' as const, sceneId: null, enabled: true },
+      },
+      {
+        id: 'web.gmail',
+        name: 'Gmail',
+        builtinFamily: 'email' as const,
+        hosts: ['mail.google.com'],
+        userRule: false,
+        mapping: null,
+      },
+    ]
+    vi.mocked(listSceneTargets).mockResolvedValue({
+      apps: [slack, lark, notes],
+      websites,
+    })
+    vi.mocked(updateSceneTargets).mockResolvedValue({
+      apps: [
+        { ...slack, mapping: { id: 'm2', family: 'work_chat', sceneId: 'none', enabled: true } },
+        { ...lark, mapping: { id: 'm3', family: 'work_chat', sceneId: 'none', enabled: true } },
+        notes,
+      ],
+      websites,
+    })
+    renderScenes()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Show apps in Work chat' }))
+    expect(screen.getByRole('combobox', { name: 'All categories' })).toHaveAttribute(
+      'data-value',
+      'work_chat',
+    )
+    const list = screen.getByText('Select all results (2)')
+    expect(list).toBeInTheDocument()
+    expect(screen.queryByText('Notes Pro')).not.toBeInTheDocument()
+    expect(screen.getAllByText('Chat').length).toBeGreaterThan(1)
+
+    selectByValue(screen.getByRole('combobox', { name: 'All categories' }), '')
+    expect(screen.getByText('Notes Pro')).toBeInTheDocument()
+    expect(screen.getByText('Own rule')).toBeInTheDocument()
+    expect(screen.getByText('com.example.notes · Not found on this Mac')).toBeInTheDocument()
+    selectByValue(screen.getByRole('combobox', { name: 'All sources' }), 'custom')
+    expect(screen.getByText('Select all results (1)')).toBeInTheDocument()
+    expect(screen.queryByText('Slack')).not.toBeInTheDocument()
+    selectByValue(screen.getByRole('combobox', { name: 'All sources' }), '')
+    expect(screen.getAllByText('Email scene').length).toBeGreaterThan(1)
+
+    fireEvent.click(screen.getByLabelText('Slack'))
+    fireEvent.click(screen.getByLabelText('Lark'))
+    expect(screen.getByText('2 selected')).toBeInTheDocument()
+    const applyButton = screen.getByRole('button', { name: 'Apply' })
+    expect(applyButton).toBeDisabled()
+    selectByValue(screen.getByRole('combobox', { name: 'Set category' }), 'document')
+    selectByValue(screen.getByRole('combobox', { name: 'Set scene' }), 'none')
+    expect(updateSceneTargets).not.toHaveBeenCalled()
+    fireEvent.click(applyButton)
+
+    await waitFor(() =>
+      expect(updateSceneTargets).toHaveBeenCalledWith({
+        appIds: ['com.tinyspeck.slackmacgap', 'com.electron.lark'],
+        family: 'document',
+        sceneId: 'none',
+      }),
+    )
+    expect(updateSceneTargets).toHaveBeenCalledTimes(1)
+    expect(await screen.findByText('Updated 2 apps')).toBeInTheDocument()
+    expect(screen.getByText('2 selected')).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Set scene' })).toHaveTextContent('Keep scene')
+    fireEvent.click(screen.getByRole('button', { name: 'Clear selection' }))
+    expect(screen.queryByText('2 selected')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Websites' }))
+    expect(screen.getByText('mail.google.com')).toBeInTheDocument()
+    expect(screen.getByText('Select all results (1)')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Gmail')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByLabelText('Example Docs'))
+    fireEvent.click(screen.getByRole('button', { name: 'Restore automatic' }))
+    await waitFor(() =>
+      expect(updateSceneTargets).toHaveBeenLastCalledWith({
+        hosts: ['docs.example.com'],
+        reset: true,
+      }),
+    )
   })
 
   it('exports scenes and imports them without overwriting existing ids', async () => {

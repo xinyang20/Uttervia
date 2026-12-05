@@ -191,7 +191,6 @@ describe('LlmPane', () => {
     vi.mocked(tauri.setCredential).mockResolvedValue(undefined)
     vi.mocked(tauri.getLlmModelCapability).mockResolvedValue('unknown')
     vi.mocked(tauri.getLatestMappingCandidate).mockResolvedValue(null)
-    vi.mocked(tauri.listCustomAppMappings).mockResolvedValue([])
   })
 
   afterEach(() => {
@@ -659,7 +658,7 @@ describe('LlmPane', () => {
 
       renderRules()
 
-      await waitFor(() => expect(tauri.listCustomAppMappings).toHaveBeenCalled())
+      await waitFor(() => expect(tauri.getLatestMappingCandidate).toHaveBeenCalled())
       expect(screen.queryByRole('button', { name: 'App writing style' })).not.toBeInTheDocument()
     })
 
@@ -690,36 +689,6 @@ describe('LlmPane', () => {
         await screen.findByRole('dialog', { name: 'Writing style for this app' }),
       ).toBeVisible()
       expect(screen.getByText('docs.example.com')).toBeInTheDocument()
-    })
-
-    it('shows mapping management only for user-created mappings', async () => {
-      mockAppStore.lastContext = {
-        profileId: 'chat.slack',
-        family: 'work_chat',
-        appLabel: 'Slack',
-        iconKey: 'slack',
-        overrideId: 'slack',
-        browserAccessStatus: 'available',
-      }
-      vi.mocked(tauri.listCustomAppMappings).mockResolvedValue([
-        {
-          id: 'mapping-1',
-          label: 'Work Slack',
-          matcherType: 'native_bundle_id',
-          displayValue: 'Work Slack · macOS',
-          family: 'work_chat',
-          sceneId: null,
-          enabled: true,
-          iconKey: 'slack',
-        },
-      ])
-
-      renderRules()
-
-      fireEvent.click(await screen.findByRole('button', { name: 'App writing style' }))
-      expect(screen.getByText('Manage app mappings')).toBeInTheDocument()
-      expect(screen.queryByText('Use a different writing style')).not.toBeInTheDocument()
-      expect(screen.queryByText('Gmail')).not.toBeInTheDocument()
     })
 
     it('shows a compact translate-to control next to translation when enabled', () => {

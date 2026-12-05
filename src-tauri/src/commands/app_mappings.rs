@@ -18,16 +18,6 @@ pub struct SaveCustomAppMappingInput {
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct UpdateCustomAppMappingInput {
-    pub id: String,
-    pub label: String,
-    pub family: ContextFamily,
-    pub scene_id: Option<String>,
-    pub enabled: bool,
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
 pub struct SetFamilySceneAssignmentInput {
     pub family: ContextFamily,
     pub scene_id: Option<String>,
@@ -73,13 +63,6 @@ pub fn get_latest_mapping_candidate(
 }
 
 #[tauri::command]
-pub fn list_custom_app_mappings(
-    mapping_store: tauri::State<'_, UserAppMappingStore>,
-) -> Vec<CustomAppMappingView> {
-    mapping_store.list_views()
-}
-
-#[tauri::command]
 pub async fn save_custom_app_mapping(
     detector: tauri::State<'_, ContextDetectorHandle>,
     mapping_store: tauri::State<'_, UserAppMappingStore>,
@@ -98,62 +81,6 @@ pub async fn save_custom_app_mapping(
     detector.clear_mapping_candidate(input.candidate_generation);
     detector.notify_focus_changed();
     Ok(mapping)
-}
-
-#[tauri::command]
-pub async fn update_custom_app_mapping(
-    detector: tauri::State<'_, ContextDetectorHandle>,
-    mapping_store: tauri::State<'_, UserAppMappingStore>,
-    config_manager: tauri::State<'_, crate::storage::ConfigManager>,
-    input: UpdateCustomAppMappingInput,
-) -> Result<CustomAppMappingView, String> {
-    let config = config_manager
-        .load()
-        .await
-        .map_err(|error| error.to_string())?;
-    let scene_id = validate_optional_scene_id(&config, input.scene_id)?;
-    let mapping = mapping_store.update(
-        input.id.trim(),
-        &input.label,
-        input.family,
-        scene_id,
-        input.enabled,
-    )?;
-    detector.notify_focus_changed();
-    Ok(mapping)
-}
-
-#[tauri::command]
-pub fn set_custom_app_mapping_enabled(
-    detector: tauri::State<'_, ContextDetectorHandle>,
-    mapping_store: tauri::State<'_, UserAppMappingStore>,
-    id: String,
-    enabled: bool,
-) -> Result<(), String> {
-    mapping_store.set_enabled(id.trim(), enabled)?;
-    detector.notify_focus_changed();
-    Ok(())
-}
-
-#[tauri::command]
-pub fn delete_custom_app_mapping(
-    detector: tauri::State<'_, ContextDetectorHandle>,
-    mapping_store: tauri::State<'_, UserAppMappingStore>,
-    id: String,
-) -> Result<(), String> {
-    mapping_store.delete(id.trim())?;
-    detector.notify_focus_changed();
-    Ok(())
-}
-
-#[tauri::command]
-pub fn reset_custom_app_mappings(
-    detector: tauri::State<'_, ContextDetectorHandle>,
-    mapping_store: tauri::State<'_, UserAppMappingStore>,
-) -> Result<(), String> {
-    mapping_store.reset()?;
-    detector.notify_focus_changed();
-    Ok(())
 }
 
 #[tauri::command]

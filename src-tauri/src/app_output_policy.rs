@@ -35,17 +35,34 @@ pub fn apply(config: &mut AppConfig, target: &TargetAppGuard) -> bool {
     true
 }
 
-#[tauri::command]
-pub async fn list_output_applications() -> Result<Vec<CopyOnlyApp>, String> {
-    tauri::async_runtime::spawn_blocking(installed_applications)
-        .await
-        .map_err(|error| error.to_string())
+/// A local app bundle found on disk. `path` and `icon_file` are only used inside the backend.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct InstalledApp {
+    pub id: String,
+    pub name: String,
+    pub path: std::path::PathBuf,
+    pub icon_file: Option<String>,
 }
 
-fn installed_applications() -> Vec<CopyOnlyApp> {
+#[tauri::command]
+pub async fn list_output_applications() -> Result<Vec<CopyOnlyApp>, String> {
+    tauri::async_runtime::spawn_blocking(|| {
+        installed_applications()
+            .into_iter()
+            .map(|app| CopyOnlyApp {
+                id: app.id,
+                name: app.name,
+            })
+            .collect()
+    })
+    .await
+    .map_err(|error| error.to_string())
+}
+
+pub(crate) fn installed_applications() -> Vec<InstalledApp> {
     #[cfg(target_os = "macos")]
     {
-        fn scan(dir: &std::path::Path, depth: usize, found: &mut Vec<CopyOnlyApp>) {
+        fn scan(dir: &std::path::Path, depth: usize, found: &mut Vec<InstalledApp>) {
             let Ok(entries) = std::fs::read_dir(dir) else {
                 return;
             };
@@ -82,9 +99,15 @@ fn installed_applications() -> Vec<CopyOnlyApp> {
                                 .to_string_lossy()
                                 .into_owned()
                         });
-                    found.push(CopyOnlyApp {
+                    let icon_file = value["CFBundleIconFile"]
+                        .as_str()
+                        .filter(|file| !file.is_empty())
+                        .map(str::to_string);
+                    found.push(InstalledApp {
                         id: id.into(),
                         name,
+                        path: path.clone(),
+                        icon_file,
                     });
                 } else if depth > 0
                     && path.is_dir()

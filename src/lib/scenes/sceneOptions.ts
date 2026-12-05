@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next'
+import type { SceneAppTarget, SceneTargetRule, SceneWebsiteTarget } from '../tauri'
 import type {
+  AppConfig,
   ContextFamily,
   CustomScene,
   PolishStyle,
@@ -130,7 +132,7 @@ export function sceneCopy(language: string) {
         noAiHint: '未开启 AI 整理时，场景只应用文字处理规则。',
         categoriesTitle: '应用归类',
         categoriesHint:
-          '每类应用使用一个场景。单个应用或网站的例外可以在上方最近使用的应用菜单中设置，也可以在录音时从浮窗选择并勾选“记住”。',
+          '每类应用使用一个场景。下方“本机应用”列出每个应用实际使用的场景，可以多选后单独设置；录音时也可以从浮窗切换并勾选“记住”。',
         noScene: '不使用场景',
         families: {
           email: '邮件',
@@ -220,6 +222,43 @@ export function sceneCopy(language: string) {
         previewRulesOnly: '只应用了文字处理规则。',
         previewFailed: '示例整理失败',
         saveError: '保存失败，请重试。',
+        apps: {
+          title: '本机应用',
+          hint: '列出本机已安装的应用，以及它们当前实际使用的场景。勾选多个应用后可以一次性设置场景或归类。',
+          websitesHint:
+            '在浏览器中打开这些网站时按下面的类别选用场景。录音时在浮窗里勾选“记住”保存的网站会显示为“单独设置”，可以多选后修改或恢复自动识别。',
+          tabApps: '本机应用',
+          tabWebsites: '网站',
+          search: '搜索应用名称或 Bundle ID',
+          allFamilies: '全部类别',
+          allScenes: '全部场景',
+          rescan: '重新扫描',
+          scanning: '正在读取本机应用…',
+          scanFailed: '无法读取本机应用列表。',
+          empty: '没有符合条件的应用。',
+          count: (count: number) => `${count} 个应用`,
+          selectAll: (count: number) => `全选当前结果（${count}）`,
+          selected: (count: number) => `已选 ${count} 个`,
+          setScene: '设置场景',
+          setFamily: '改归类',
+          keepFamily: '类别不变',
+          keepScene: '场景不变',
+          applyChanges: '应用',
+          followFamily: '跟随类别',
+          reset: '恢复自动识别',
+          clear: '取消选择',
+          updated: (count: number) => `已更新 ${count} 个应用`,
+          updateFailed: '批量设置失败，请重试。',
+          source: {
+            custom: '单独设置',
+            builtin: '自动识别',
+            unrecognized: '未识别',
+          } satisfies Record<AppRuleSource, string>,
+          sceneNone: '不使用场景',
+          viewCategory: (name: string) => `查看${name}的应用`,
+          allSources: '全部来源',
+          notInstalled: '未在本机找到',
+        },
         shortcutLabel: '切换本次场景',
         shortcutHint: '录音时按下可依次切换为自动、各个场景和不使用场景，只影响当前这次听写。',
         capsule: {
@@ -242,7 +281,7 @@ export function sceneCopy(language: string) {
         noAiHint: 'With AI polish off, scenes only apply their text rules.',
         categoriesTitle: 'App categories',
         categoriesHint:
-          'Each app category uses one scene. Exceptions for a single app or website can be set from the recent app menu above, or chosen in the capsule while recording with “Remember” checked.',
+          'Each app category uses one scene. “Local apps” below shows the scene each app actually uses and lets you set several at once. You can also switch in the capsule while recording and check “Remember”.',
         noScene: 'No scene',
         families: {
           email: 'Email',
@@ -335,6 +374,43 @@ export function sceneCopy(language: string) {
         previewRulesOnly: 'Only text rules were applied.',
         previewFailed: 'Could not polish the sample',
         saveError: 'Could not save. Please try again.',
+        apps: {
+          title: 'Local apps',
+          hint: 'Apps installed on this Mac and the scene each one actually uses. Select several apps to set their scene or category at once.',
+          websitesHint:
+            'When these websites are open in a browser, scenes follow the categories below.',
+          tabApps: 'Local apps',
+          tabWebsites: 'Websites',
+          search: 'Search by app name or bundle ID',
+          allFamilies: 'All categories',
+          allScenes: 'All scenes',
+          rescan: 'Scan again',
+          scanning: 'Reading local apps…',
+          scanFailed: 'Could not read the list of local apps.',
+          empty: 'No apps match.',
+          count: (count: number) => `${count} app${count === 1 ? '' : 's'}`,
+          selectAll: (count: number) => `Select all results (${count})`,
+          selected: (count: number) => `${count} selected`,
+          setScene: 'Set scene',
+          setFamily: 'Set category',
+          keepFamily: 'Keep category',
+          keepScene: 'Keep scene',
+          applyChanges: 'Apply',
+          followFamily: 'Follow category',
+          reset: 'Restore automatic',
+          clear: 'Clear selection',
+          updated: (count: number) => `Updated ${count} app${count === 1 ? '' : 's'}`,
+          updateFailed: 'Could not update the selected apps. Please try again.',
+          source: {
+            custom: 'Own rule',
+            builtin: 'Recognized',
+            unrecognized: 'Not recognized',
+          } satisfies Record<AppRuleSource, string>,
+          sceneNone: 'No scene',
+          viewCategory: (name: string) => `Show apps in ${name}`,
+          allSources: 'All sources',
+          notInstalled: 'Not found on this Mac',
+        },
         shortcutLabel: 'Switch scene for this dictation',
         shortcutHint:
           'Press while recording to cycle through automatic, each scene, and no scene. Only the current dictation is affected.',
@@ -350,4 +426,37 @@ export function sceneCopy(language: string) {
         },
         importExport: { export: 'Export', import: 'Import' },
       }
+}
+
+type SceneConfig = Pick<
+  AppConfig,
+  'context_adaptation_enabled' | 'custom_scenes' | 'family_scene_assignments'
+>
+
+export function familyScene(config: SceneConfig, family: ContextFamily): CustomScene | null {
+  if (!config.context_adaptation_enabled) return null
+  const id = config.family_scene_assignments.find((item) => item.family === family)?.scene_id
+  return config.custom_scenes.find((scene) => scene.id === id) ?? null
+}
+
+type RuleTarget = { builtinFamily: ContextFamily; mapping: SceneTargetRule | null }
+
+export function effectiveAppFamily(target: RuleTarget): ContextFamily {
+  return target.mapping?.enabled ? target.mapping.family : target.builtinFamily
+}
+
+/** Mirrors `scenes::automatic_scene` in Rust: app rule first, then the app category. */
+export function effectiveAppScene(config: SceneConfig, target: RuleTarget): CustomScene | null {
+  if (!config.context_adaptation_enabled) return null
+  const own = target.mapping?.enabled ? target.mapping.sceneId : null
+  if (own === 'none') return null
+  const fixed = own ? config.custom_scenes.find((scene) => scene.id === own) : null
+  return fixed ?? familyScene(config, effectiveAppFamily(target))
+}
+
+export type AppRuleSource = 'custom' | 'builtin' | 'unrecognized'
+
+export function appRuleSource(target: SceneAppTarget | SceneWebsiteTarget): AppRuleSource {
+  if (target.mapping?.enabled) return 'custom'
+  return 'recognized' in target && !target.recognized ? 'unrecognized' : 'builtin'
 }

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ChevronDown, Download, Plus, RotateCcw, Trash2, Upload } from 'lucide-react'
 import {
@@ -16,6 +16,7 @@ import {
   restorePresetScenes,
   setFamilySceneAssignment,
   updateConfig as persistConfig,
+  type SceneAppTarget,
 } from '../../lib/tauri'
 import { importCustomScenesJson, serializeCustomScenes } from '../../lib/scenes/sceneImportExport'
 import {
@@ -24,6 +25,7 @@ import {
   invalidRegex,
   normalizeSceneFormatting,
   normalizeSceneStyle,
+  effectiveAppFamily,
   sceneSummary,
   useSceneCopy,
   type SceneCopy,
@@ -32,6 +34,8 @@ import { AppLogo } from '../AppLogo'
 import { Select } from '../Select'
 import { SegmentedControl } from './shared/SegmentedControl'
 import { AppSceneRules } from './AppSceneRules'
+import { AppIcon, SceneAppsPanel } from './SceneAppsPanel'
+import { useSceneTargets } from '../../hooks/useSceneTargets'
 
 const inputClass =
   'w-full px-3 py-2 rounded-[8px] border border-border bg-bg-primary text-[13px] text-text-primary outline-none focus:border-border-focus'
@@ -124,6 +128,21 @@ export function ScenesPane() {
       flash(copy.saveError, false)
       return false
     }
+  }
+
+  const sceneTargets = useSceneTargets()
+  const [familyFilter, setFamilyFilter] = useState<ContextFamily | ''>('')
+  const appsByFamily = useMemo(() => {
+    const groups = new Map<ContextFamily, SceneAppTarget[]>()
+    for (const app of sceneTargets.targets?.apps ?? []) {
+      const family = effectiveAppFamily(app)
+      groups.set(family, [...(groups.get(family) ?? []), app])
+    }
+    return groups
+  }, [sceneTargets.targets])
+  const showFamilyApps = (family: ContextFamily) => {
+    setFamilyFilter(family)
+    document.getElementById('scene-apps')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
   }
 
   const sceneChoices = [
@@ -247,6 +266,7 @@ export function ScenesPane() {
       <section className="space-y-2">
         <AppSceneRules
           label={copy.enabledLabel}
+          onMappingsChanged={() => void sceneTargets.reload()}
           onToggle={(enabled) => void saveConfigPatch({ context_adaptation_enabled: enabled })}
         />
         <p className="ml-[52px] text-[11px] leading-relaxed text-text-tertiary">
@@ -275,8 +295,34 @@ export function ScenesPane() {
                 className="flex min-w-0 items-center gap-2.5 rounded-[8px] border border-border px-3 py-2"
               >
                 <AppLogo iconKey="" family={family} />
-                <span className="min-w-0 flex-1 truncate text-[12px] text-text-primary">
-                  {copy.families[family]}
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[12px] text-text-primary">
+                    {copy.families[family]}
+                  </span>
+                  {(appsByFamily.get(family)?.length ?? 0) > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => showFamilyApps(family)}
+                      aria-label={copy.apps.viewCategory(copy.families[family])}
+                      title={copy.apps.viewCategory(copy.families[family])}
+                      className="mt-1 flex items-center gap-1 border-none bg-transparent p-0 text-[11px] text-text-tertiary hover:text-accent"
+                    >
+                      <span className="flex -space-x-1">
+                        {appsByFamily
+                          .get(family)!
+                          .slice(0, 4)
+                          .map((app) => (
+                            <AppIcon
+                              key={app.id}
+                              app={app}
+                              icon={sceneTargets.icons[app.id]}
+                              small
+                            />
+                          ))}
+                      </span>
+                      {copy.apps.count(appsByFamily.get(family)!.length)}
+                    </button>
+                  )}
                 </span>
                 <div className="w-[148px] flex-none">
                   <Select
@@ -292,6 +338,18 @@ export function ScenesPane() {
           })}
         </div>
       </section>
+
+      <SceneAppsPanel
+        copy={copy}
+        targets={sceneTargets.targets}
+        icons={sceneTargets.icons}
+        loading={sceneTargets.loading}
+        error={sceneTargets.error}
+        familyFilter={familyFilter}
+        onFamilyFilterChange={setFamilyFilter}
+        onReload={() => void sceneTargets.reload()}
+        onTargetsChange={sceneTargets.setTargets}
+      />
 
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">

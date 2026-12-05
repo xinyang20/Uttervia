@@ -966,6 +966,7 @@ pub fn run() {
             app.manage(term_packs::TermPacks::new(data_dir.join("term-packs"))?);
             app.manage(personalization_store);
             app.manage(app_mapping_store);
+            app.manage(commands::scene_targets::InstalledAppCache::default());
             app.manage(shared_client);
             app.manage(context_detector);
             app.manage(pipeline_handle);
@@ -1218,18 +1219,16 @@ pub fn run() {
             commands::output_preview::take_output_preview,
             commands::translation::set_active_translation_target,
             commands::app_mappings::get_latest_mapping_candidate,
-            commands::app_mappings::list_custom_app_mappings,
             commands::app_mappings::save_custom_app_mapping,
-            commands::app_mappings::update_custom_app_mapping,
-            commands::app_mappings::set_custom_app_mapping_enabled,
-            commands::app_mappings::delete_custom_app_mapping,
-            commands::app_mappings::reset_custom_app_mappings,
             commands::app_mappings::set_family_scene_assignment,
             commands::scenes::set_session_scene,
             commands::scenes::remember_session_scene,
             commands::scenes::restore_preset_scenes,
             commands::scenes::get_default_preset_scene,
             commands::scenes::preview_scene,
+            commands::scene_targets::list_scene_targets,
+            commands::scene_targets::update_scene_targets,
+            commands::scene_targets::scene_app_icons,
             permissions::check_voice_permissions,
             permissions::request_microphone_permission,
             commands::misc::check_accessibility_permission,

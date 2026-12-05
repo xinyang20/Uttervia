@@ -1,7 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppStyleMappingDialog } from '../AppStyleMappingDialog'
-import { ManageAppMappingsDialog } from '../ManageAppMappingsDialog'
 import * as tauri from '../../../lib/tauri'
 import { optionLabels, selectByValue } from '../../../test-utils/select'
 
@@ -74,16 +73,6 @@ describe('AppStyleMappingDialog', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     vi.mocked(tauri.saveCustomAppMapping).mockResolvedValue({
-      id: 'mapping-1',
-      label: 'Docs',
-      matcherType: 'exact_web_host',
-      displayValue: 'docs.example.com',
-      family: 'document',
-      sceneId: null,
-      enabled: true,
-      iconKey: 'general',
-    })
-    vi.mocked(tauri.updateCustomAppMapping).mockResolvedValue({
       id: 'mapping-1',
       label: 'Docs',
       matcherType: 'exact_web_host',
@@ -172,108 +161,5 @@ describe('AppStyleMappingDialog', () => {
       }),
     )
     expect(tauri.setFamilySceneAssignment).not.toHaveBeenCalled()
-  })
-
-  it('falls back to automatic when an edited mapping references a deleted scene', async () => {
-    const staleMapping: tauri.CustomAppMappingView = {
-      id: 'mapping-stale',
-      label: 'Old Docs',
-      matcherType: 'exact_web_host',
-      displayValue: 'docs.example.com',
-      family: 'document',
-      sceneId: 'custom_deleted',
-      enabled: true,
-      iconKey: 'general',
-    }
-
-    render(
-      <AppStyleMappingDialog
-        candidate={null}
-        mapping={staleMapping}
-        context={context}
-        config={config}
-        onCancel={vi.fn()}
-        onSaved={vi.fn()}
-      />,
-    )
-
-    expect(screen.getByLabelText('Writing scene')).toHaveAttribute('data-value', '')
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-
-    await waitFor(() =>
-      expect(tauri.updateCustomAppMapping).toHaveBeenCalledWith({
-        id: 'mapping-stale',
-        label: 'Old Docs',
-        family: 'document',
-        sceneId: null,
-        enabled: true,
-      }),
-    )
-  })
-})
-
-describe('ManageAppMappingsDialog', () => {
-  const mapping: tauri.CustomAppMappingView = {
-    id: 'mapping-1',
-    label: 'Work Slack',
-    matcherType: 'native_bundle_id',
-    displayValue: 'Work Slack · macOS',
-    family: 'work_chat',
-    sceneId: null,
-    enabled: true,
-    iconKey: 'slack',
-  }
-
-  beforeEach(() => {
-    vi.clearAllMocks()
-    vi.mocked(tauri.setCustomAppMappingEnabled).mockResolvedValue(undefined)
-    vi.mocked(tauri.deleteCustomAppMapping).mockResolvedValue(undefined)
-    vi.mocked(tauri.resetCustomAppMappings).mockResolvedValue(undefined)
-  })
-
-  afterEach(cleanup)
-
-  it('renders only supplied user mappings and supports disable, edit, and delete', async () => {
-    const onEdit = vi.fn()
-    render(
-      <ManageAppMappingsDialog
-        mappings={[mapping]}
-        onCancel={vi.fn()}
-        onChanged={vi.fn()}
-        onEdit={onEdit}
-      />,
-    )
-
-    expect(screen.getByText('Work Slack')).toBeInTheDocument()
-    expect(screen.queryByText('Gmail')).not.toBeInTheDocument()
-
-    fireEvent.click(screen.getByRole('switch', { name: 'Enabled' }))
-    await waitFor(() =>
-      expect(tauri.setCustomAppMappingEnabled).toHaveBeenCalledWith('mapping-1', false),
-    )
-
-    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
-    expect(onEdit).toHaveBeenCalledWith({ ...mapping, enabled: false })
-
-    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
-    await waitFor(() => expect(tauri.deleteCustomAppMapping).toHaveBeenCalledWith('mapping-1'))
-  })
-
-  it('requires confirmation before resetting device-only mappings', async () => {
-    render(
-      <ManageAppMappingsDialog
-        mappings={[mapping]}
-        onCancel={vi.fn()}
-        onChanged={vi.fn()}
-        onEdit={vi.fn()}
-      />,
-    )
-
-    fireEvent.click(screen.getByRole('button', { name: 'Reset to automatic' }))
-    expect(tauri.resetCustomAppMappings).not.toHaveBeenCalled()
-    expect(screen.getByText('Delete all device-only app mappings?')).toBeInTheDocument()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Reset mappings' }))
-    await waitFor(() => expect(tauri.resetCustomAppMappings).toHaveBeenCalled())
   })
 })

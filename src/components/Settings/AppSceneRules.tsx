@@ -2,84 +2,64 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MoreHorizontal } from 'lucide-react'
 import { useAppStore } from '../../stores/appStore'
-import { getLatestMappingCandidate, listCustomAppMappings } from '../../lib/tauri'
-import type { CustomAppMappingView, MappingCandidateView } from '../../lib/tauri'
+import { getLatestMappingCandidate } from '../../lib/tauri'
+import type { MappingCandidateView } from '../../lib/tauri'
 import { AppLogo } from '../AppLogo'
 import { Toggle } from './shared/Toggle'
 import { AppStyleMappingDialog } from './AppStyleMappingDialog'
-import { ManageAppMappingsDialog } from './ManageAppMappingsDialog'
 
-/** Scene switch plus the per-app rules for the most recent dictation target. */
+/** Scene switch plus a shortcut to give the most recent dictation target its own rule. */
 export function AppSceneRules({
   label,
   onToggle,
+  onMappingsChanged,
 }: {
   label: string
   onToggle: (enabled: boolean) => void
+  onMappingsChanged?: () => void
 }) {
   const { t } = useTranslation()
   const config = useAppStore((s) => s.config)
   const lastContext = useAppStore((s) => s.lastContext)
   const [mappingCandidate, setMappingCandidate] = useState<MappingCandidateView | null>(null)
-  const [appMappings, setAppMappings] = useState<CustomAppMappingView[]>([])
-  const [appStyleMenuOpen, setAppStyleMenuOpen] = useState(false)
-  const [appStyleDialogOpen, setAppStyleDialogOpen] = useState(false)
-  const [manageMappingsOpen, setManageMappingsOpen] = useState(false)
-  const [editingMapping, setEditingMapping] = useState<CustomAppMappingView | null>(null)
-  const appStyleMenuButtonRef = useRef<HTMLButtonElement>(null)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [dialogOpen, setDialogOpen] = useState(false)
+  const menuButtonRef = useRef<HTMLButtonElement>(null)
   const showBrowserAccessHint = Boolean(
     config.context_adaptation_enabled &&
     lastContext?.profileId === 'general.browser' &&
     lastContext.browserAccessStatus === 'needs_permission',
   )
 
-  const refreshAppMappings = useCallback(async () => {
-    const [candidate, mappings] = await Promise.all([
-      getLatestMappingCandidate(),
-      listCustomAppMappings(),
-    ])
-    setMappingCandidate(candidate)
-    setAppMappings(mappings)
-  }, [])
-
   useEffect(() => {
     if (!lastContext) {
       setMappingCandidate(null)
-      setAppMappings([])
       return
     }
     let cancelled = false
-    Promise.all([getLatestMappingCandidate(), listCustomAppMappings()])
-      .then(([candidate, mappings]) => {
-        if (cancelled) return
-        setMappingCandidate(candidate)
-        setAppMappings(mappings)
-      })
-      .catch(() => {
-        if (cancelled) return
-        setMappingCandidate(null)
-        setAppMappings([])
-      })
+    getLatestMappingCandidate()
+      .then((candidate) => !cancelled && setMappingCandidate(candidate))
+      .catch(() => !cancelled && setMappingCandidate(null))
     return () => {
       cancelled = true
     }
   }, [lastContext])
 
-  const closeAppStyleMenu = useCallback((restoreFocus = false) => {
-    setAppStyleMenuOpen(false)
-    if (restoreFocus) requestAnimationFrame(() => appStyleMenuButtonRef.current?.focus())
+  const closeMenu = useCallback((restoreFocus = false) => {
+    setMenuOpen(false)
+    if (restoreFocus) requestAnimationFrame(() => menuButtonRef.current?.focus())
   }, [])
 
   useEffect(() => {
-    if (!appStyleMenuOpen) return
+    if (!menuOpen) return
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
       event.preventDefault()
-      closeAppStyleMenu(true)
+      closeMenu(true)
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [appStyleMenuOpen, closeAppStyleMenu])
+  }, [menuOpen, closeMenu])
 
   return (
     <>
@@ -93,48 +73,33 @@ export function AppSceneRules({
             <div className="mt-1 flex min-w-0 items-center gap-1.5 text-[12px] text-text-secondary">
               <AppLogo iconKey={lastContext.iconKey} family={lastContext.family} />
               <span className="min-w-0 truncate">{lastContext.appLabel}</span>
-              {(mappingCandidate || appMappings.length > 0) && (
+              {mappingCandidate && (
                 <div className="relative ml-auto flex-none">
                   <button
-                    ref={appStyleMenuButtonRef}
+                    ref={menuButtonRef}
                     type="button"
                     aria-label={t('settings.appStyleMenu')}
                     title={t('settings.appStyleMenu')}
-                    aria-expanded={appStyleMenuOpen}
-                    onClick={() => setAppStyleMenuOpen((open) => !open)}
+                    aria-expanded={menuOpen}
+                    onClick={() => setMenuOpen((open) => !open)}
                     className="grid h-7 w-7 place-items-center rounded-[6px] border-none bg-transparent text-text-tertiary hover:bg-bg-hover hover:text-text-primary"
                   >
                     <MoreHorizontal size={15} />
                   </button>
-                  {appStyleMenuOpen && (
+                  {menuOpen && (
                     <>
-                      <div className="fixed inset-0 z-30" onClick={() => closeAppStyleMenu(true)} />
+                      <div className="fixed inset-0 z-30" onClick={() => closeMenu(true)} />
                       <div className="absolute right-0 top-8 z-40 min-w-[210px] rounded-[8px] border border-border bg-bg-primary py-1 shadow-float">
-                        {mappingCandidate && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              closeAppStyleMenu()
-                              setEditingMapping(null)
-                              setAppStyleDialogOpen(true)
-                            }}
-                            className="block w-full px-3 py-2 text-left text-[12px] text-text-secondary hover:bg-bg-hover hover:text-text-primary"
-                          >
-                            {t('settings.useDifferentWritingStyle')}
-                          </button>
-                        )}
-                        {appMappings.length > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              closeAppStyleMenu()
-                              setManageMappingsOpen(true)
-                            }}
-                            className="block w-full px-3 py-2 text-left text-[12px] text-text-secondary hover:bg-bg-hover hover:text-text-primary"
-                          >
-                            {t('settings.manageAppMappings')}
-                          </button>
-                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            closeMenu()
+                            setDialogOpen(true)
+                          }}
+                          className="block w-full px-3 py-2 text-left text-[12px] text-text-secondary hover:bg-bg-hover hover:text-text-primary"
+                        >
+                          {t('settings.useDifferentWritingStyle')}
+                        </button>
                       </div>
                     </>
                   )}
@@ -149,33 +114,16 @@ export function AppSceneRules({
           </div>
         )}
       </div>
-      {appStyleDialogOpen && lastContext && (
+      {dialogOpen && lastContext && mappingCandidate && (
         <AppStyleMappingDialog
-          candidate={editingMapping ? null : mappingCandidate}
-          mapping={editingMapping}
+          candidate={mappingCandidate}
           context={lastContext}
           config={config}
-          onCancel={() => {
-            setAppStyleDialogOpen(false)
-            setEditingMapping(null)
-          }}
+          onCancel={() => setDialogOpen(false)}
           onSaved={async () => {
-            await refreshAppMappings()
-            setAppStyleDialogOpen(false)
-            setEditingMapping(null)
-          }}
-        />
-      )}
-
-      {manageMappingsOpen && (
-        <ManageAppMappingsDialog
-          mappings={appMappings}
-          onCancel={() => setManageMappingsOpen(false)}
-          onChanged={refreshAppMappings}
-          onEdit={(mapping) => {
-            setManageMappingsOpen(false)
-            setEditingMapping(mapping)
-            setAppStyleDialogOpen(true)
+            setDialogOpen(false)
+            setMappingCandidate(await getLatestMappingCandidate().catch(() => null))
+            onMappingsChanged?.()
           }}
         />
       )}

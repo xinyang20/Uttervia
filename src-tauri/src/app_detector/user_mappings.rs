@@ -185,51 +185,54 @@ impl UserAppMappingCollection {
         self.save_candidate(candidate, &candidate.suggested_label, family, scene_id)
     }
 
-    pub(crate) fn update(
+    /// Applies one change to many apps or websites at once. `scene` is `None` to keep each rule's
+    /// scene, `Some(None)` to follow the category, or `Some(Some(id))` for a fixed scene or `none`.
+    pub(crate) fn update_rules(
         &mut self,
-        id: &str,
-        label: &str,
-        family: ContextFamily,
-        scene_id: Option<String>,
-        enabled: bool,
-    ) -> Result<CustomAppMapping, String> {
-        let label = sanitize_mapping_label(label);
-        if label.is_empty() {
-            return Err("custom_app_mapping_label_empty".to_string());
-        }
-        let mapping = self
-            .mappings
-            .iter_mut()
-            .find(|mapping| mapping.id == id)
-            .ok_or_else(|| "custom_app_mapping_not_found".to_string())?;
-        mapping.label = label;
-        mapping.family = family;
-        mapping.scene_id = sanitize_scene_id(scene_id);
-        mapping.enabled = enabled;
-        Ok(mapping.clone())
-    }
-
-    pub(crate) fn set_enabled(&mut self, id: &str, enabled: bool) -> Result<(), String> {
-        let mapping = self
-            .mappings
-            .iter_mut()
-            .find(|mapping| mapping.id == id)
-            .ok_or_else(|| "custom_app_mapping_not_found".to_string())?;
-        mapping.enabled = enabled;
-        Ok(())
-    }
-
-    pub(crate) fn delete(&mut self, id: &str) -> Result<(), String> {
-        let initial_len = self.mappings.len();
-        self.mappings.retain(|mapping| mapping.id != id);
-        if self.mappings.len() == initial_len {
-            return Err("custom_app_mapping_not_found".to_string());
+        targets: &[(UserAppMatcher, String, ContextFamily)],
+        family: Option<ContextFamily>,
+        scene: Option<Option<String>>,
+    ) -> Result<(), String> {
+        for (matcher, label, builtin_family) in targets {
+            let matcher = normalize_matcher(matcher.clone())?;
+            if let Some(mapping) = self
+                .mappings
+                .iter_mut()
+                .find(|mapping| mapping.matcher == matcher)
+            {
+                if let Some(family) = family {
+                    mapping.family = family;
+                }
+                if let Some(scene) = scene.clone() {
+                    mapping.scene_id = sanitize_scene_id(scene);
+                }
+                mapping.enabled = true;
+                continue;
+            }
+            let label = sanitize_mapping_label(label);
+            self.mappings.push(CustomAppMapping {
+                id: Uuid::new_v4().to_string(),
+                label: if label.is_empty() {
+                    sanitize_mapping_label(&matcher_value(&matcher))
+                } else {
+                    label
+                },
+                matcher,
+                family: family.unwrap_or(*builtin_family),
+                scene_id: sanitize_scene_id(scene.clone().flatten()),
+                enabled: true,
+            });
         }
         Ok(())
     }
 
-    pub(crate) fn reset(&mut self) {
-        self.mappings.clear();
+    pub(crate) fn remove_rules(&mut self, targets: &[UserAppMatcher]) {
+        let matchers: Vec<_> = targets
+            .iter()
+            .filter_map(|matcher| normalize_matcher(matcher.clone()).ok())
+            .collect();
+        self.mappings
+            .retain(|mapping| !matchers.contains(&mapping.matcher));
     }
 
     pub(crate) fn find_match(&self, signals: &ContextSignals) -> Option<&CustomAppMapping> {
@@ -522,18 +525,6 @@ impl UserAppMappingStore {
             .is_some()
     }
 
-    pub fn list_views(&self) -> Vec<CustomAppMappingView> {
-        let collection = self
-            .collection
-            .read()
-            .unwrap_or_else(|error| error.into_inner());
-        collection
-            .mappings()
-            .iter()
-            .map(|mapping| self.mapping_view(mapping))
-            .collect()
-    }
-
     pub(crate) fn save_candidate(
         &self,
         candidate: &MappingCandidate,
@@ -555,31 +546,37 @@ impl UserAppMappingStore {
             .map(|mapping| self.mapping_view(&mapping))
     }
 
-    pub fn update(
+    pub(crate) fn update_rules(
         &self,
-        id: &str,
-        label: &str,
-        family: ContextFamily,
-        scene_id: Option<String>,
-        enabled: bool,
-    ) -> Result<CustomAppMappingView, String> {
-        self.mutate(|collection| collection.update(id, label, family, scene_id, enabled))
-            .map(|mapping| self.mapping_view(&mapping))
+        targets: &[(UserAppMatcher, String, ContextFamily)],
+        family: Option<ContextFamily>,
+        scene: Option<Option<String>>,
+    ) -> Result<(), String> {
+        self.mutate(|collection| collection.update_rules(targets, family, scene))
     }
 
-    pub fn set_enabled(&self, id: &str, enabled: bool) -> Result<(), String> {
-        self.mutate(|collection| collection.set_enabled(id, enabled))
-    }
-
-    pub fn delete(&self, id: &str) -> Result<(), String> {
-        self.mutate(|collection| collection.delete(id))
-    }
-
-    pub fn reset(&self) -> Result<(), String> {
+    pub(crate) fn remove_rules(&self, targets: &[UserAppMatcher]) -> Result<(), String> {
         self.mutate(|collection| {
-            collection.reset();
+            collection.remove_rules(targets);
             Ok(())
         })
+    }
+
+    pub(crate) fn rules(&self) -> Vec<CustomAppMapping> {
+        self.collection
+            .read()
+            .unwrap_or_else(|error| error.into_inner())
+            .mappings()
+            .to_vec()
+    }
+
+    /// Category the built-in registry gives a rule target, ignoring user rules.
+    pub(crate) fn builtin_family(&self, matcher: &UserAppMatcher) -> ContextFamily {
+        self.registry.classify(&signals_for_matcher(matcher)).family
+    }
+
+    pub(crate) fn registry(&self) -> &AppRegistry {
+        &self.registry
     }
 
     fn mapping_view(&self, mapping: &CustomAppMapping) -> CustomAppMappingView {
@@ -767,36 +764,32 @@ mod tests {
             )
             .is_err());
 
-        let updated = collection
-            .update(
-                &first.id,
-                "Docs Writer",
-                ContextFamily::WorkChat,
-                None,
-                false,
+        collection
+            .update_rules(
+                &[(
+                    UserAppMatcher::ExactWebHost("Docs.Example.com".into()),
+                    "Ignored".into(),
+                    ContextFamily::General,
+                )],
+                Some(ContextFamily::WorkChat),
+                Some(None),
             )
             .unwrap();
-        assert_eq!(updated.matcher, first.matcher);
-        assert!(!updated.enabled);
-        assert!(collection
-            .find_match(&browser_signals("docs.example.com"))
-            .is_none());
-
-        collection.set_enabled(&first.id, true).unwrap();
+        assert_eq!(collection.mappings().len(), 1);
+        let updated = &collection.mappings()[0];
+        assert_eq!(
+            (updated.id.as_str(), &updated.matcher),
+            (first.id.as_str(), &first.matcher)
+        );
+        assert_eq!(
+            (updated.label.as_str(), updated.family),
+            ("Docs", ContextFamily::WorkChat)
+        );
         assert!(collection
             .find_match(&browser_signals("docs.example.com"))
             .is_some());
-        collection.delete(&first.id).unwrap();
-        assert!(collection.mappings().is_empty());
-        collection
-            .save_candidate(
-                &web_candidate(3, "mail.example.com"),
-                "Mail",
-                ContextFamily::Email,
-                None,
-            )
-            .unwrap();
-        collection.reset();
+
+        collection.remove_rules(&[first.matcher.clone()]);
         assert!(collection.mappings().is_empty());
     }
 
@@ -856,5 +849,13 @@ mod tests {
             is_supported_browser: true,
             ..ContextSignals::default()
         }
+    }
+}
+
+pub(crate) fn matcher_value(matcher: &UserAppMatcher) -> String {
+    match matcher {
+        UserAppMatcher::NativeBundleId(value)
+        | UserAppMatcher::NativeExecutable(value)
+        | UserAppMatcher::ExactWebHost(value) => value.clone(),
     }
 }

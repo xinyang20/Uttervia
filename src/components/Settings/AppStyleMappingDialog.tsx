@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { AppConfig, ContextFamily, ContextProfileSummary } from '../../stores/appStore'
-import { saveCustomAppMapping, updateCustomAppMapping } from '../../lib/tauri'
-import type { CustomAppMappingView, MappingCandidateView } from '../../lib/tauri'
+import { saveCustomAppMapping } from '../../lib/tauri'
+import type { MappingCandidateView } from '../../lib/tauri'
 import { AppLogo } from '../AppLogo'
 import { Select } from '../Select'
 import { useSceneCopy } from '../../lib/scenes/sceneOptions'
@@ -25,8 +25,7 @@ const CONTEXT_FAMILIES: ContextFamily[] = [
 type MappingConfig = Pick<AppConfig, 'custom_scenes' | 'family_scene_assignments'>
 
 interface AppStyleMappingDialogProps {
-  candidate: MappingCandidateView | null
-  mapping?: CustomAppMappingView | null
+  candidate: MappingCandidateView
   context: ContextProfileSummary
   config: MappingConfig
   onCancel: () => void
@@ -39,7 +38,6 @@ function clampLabel(value: string) {
 
 export function AppStyleMappingDialog({
   candidate,
-  mapping = null,
   context,
   config,
   onCancel,
@@ -47,28 +45,17 @@ export function AppStyleMappingDialog({
 }: AppStyleMappingDialogProps) {
   const { t } = useTranslation()
   const noSceneLabel = useSceneCopy().noScene
-  const editing = Boolean(mapping)
-  const [label, setLabel] = useState(
-    mapping?.label ?? candidate?.suggestedLabel ?? context.appLabel,
-  )
-  const [family, setFamily] = useState<ContextFamily>(
-    mapping?.family ?? candidate?.currentFamily ?? context.family,
-  )
-  const [sceneId, setSceneId] = useState(
-    mapping?.sceneId &&
-      (mapping.sceneId === NO_SCENE_ID ||
-        config.custom_scenes.some((scene) => scene.id === mapping.sceneId))
-      ? mapping.sceneId
-      : '',
-  )
+  const [label, setLabel] = useState(candidate.suggestedLabel || context.appLabel)
+  const [family, setFamily] = useState<ContextFamily>(candidate.currentFamily)
+  const [sceneId, setSceneId] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const labelRef = useRef<HTMLInputElement>(null)
 
-  const displayValue = mapping?.displayValue ?? candidate?.displayValue ?? context.appLabel
-  const iconKey = mapping?.iconKey ?? candidate?.iconKey ?? context.iconKey
-  const matcherType = mapping?.matcherType ?? candidate?.matcherType
-  const canSave = !saving && Boolean(label.trim()) && Boolean(mapping || candidate)
+  const displayValue = candidate.displayValue || context.appLabel
+  const iconKey = candidate.iconKey || context.iconKey
+  const matcherType = candidate.matcherType
+  const canSave = !saving && Boolean(label.trim())
 
   const sceneOptions = useMemo(
     () => config.custom_scenes.map((scene) => ({ id: scene.id, label: scene.name })),
@@ -94,22 +81,12 @@ export function AppStyleMappingDialog({
     setSaving(true)
     setError(null)
     try {
-      if (mapping) {
-        await updateCustomAppMapping({
-          id: mapping.id,
-          label: label.trim(),
-          family,
-          sceneId: sceneId || null,
-          enabled: mapping.enabled,
-        })
-      } else if (candidate) {
-        await saveCustomAppMapping({
-          candidateGeneration: candidate.generation,
-          label: label.trim(),
-          family,
-          sceneId: sceneId || null,
-        })
-      }
+      await saveCustomAppMapping({
+        candidateGeneration: candidate.generation,
+        label: label.trim(),
+        family,
+        sceneId: sceneId || null,
+      })
       await onSaved()
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : String(saveError))
@@ -124,12 +101,12 @@ export function AppStyleMappingDialog({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={t(editing ? 'settings.editAppMappingTitle' : 'settings.appStyleDialogTitle')}
+        aria-label={t('settings.appStyleDialogTitle')}
         className="relative z-10 w-full max-w-[420px] rounded-[10px] border border-border bg-bg-primary shadow-float"
       >
         <div className="border-b border-border px-4 py-3">
           <h3 className="text-[14px] font-medium text-text-primary">
-            {t(editing ? 'settings.editAppMappingTitle' : 'settings.appStyleDialogTitle')}
+            {t('settings.appStyleDialogTitle')}
           </h3>
         </div>
 

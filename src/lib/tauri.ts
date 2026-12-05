@@ -60,44 +60,14 @@ export interface SaveCustomAppMappingInput {
   sceneId: string | null
 }
 
-export interface UpdateCustomAppMappingInput {
-  id: string
-  label: string
-  family: ContextFamily
-  sceneId: string | null
-  enabled: boolean
-}
-
 export async function getLatestMappingCandidate(): Promise<MappingCandidateView | null> {
   return invoke('get_latest_mapping_candidate')
-}
-
-export async function listCustomAppMappings(): Promise<CustomAppMappingView[]> {
-  return invoke('list_custom_app_mappings')
 }
 
 export async function saveCustomAppMapping(
   input: SaveCustomAppMappingInput,
 ): Promise<CustomAppMappingView> {
   return invoke('save_custom_app_mapping', { input })
-}
-
-export async function updateCustomAppMapping(
-  input: UpdateCustomAppMappingInput,
-): Promise<CustomAppMappingView> {
-  return invoke('update_custom_app_mapping', { input })
-}
-
-export async function setCustomAppMappingEnabled(id: string, enabled: boolean): Promise<void> {
-  return invoke('set_custom_app_mapping_enabled', { id, enabled })
-}
-
-export async function deleteCustomAppMapping(id: string): Promise<void> {
-  return invoke('delete_custom_app_mapping', { id })
-}
-
-export async function resetCustomAppMappings(): Promise<void> {
-  return invoke('reset_custom_app_mappings')
 }
 
 export async function setFamilySceneAssignment(
@@ -133,6 +103,57 @@ export async function previewScene(input: {
   useAi: boolean
 }): Promise<{ text: string; usedAi: boolean }> {
   return invoke('preview_scene', { input })
+}
+
+export interface SceneAppTarget {
+  id: string
+  name: string
+  builtinFamily: ContextFamily
+  recognized: boolean
+  /** False for apps that only have a rule and were not found in the scanned folders. */
+  installed: boolean
+  mapping: SceneTargetRule | null
+}
+
+export interface SceneTargetRule {
+  id: string
+  family: ContextFamily
+  sceneId: string | null
+  enabled: boolean
+}
+
+export interface SceneWebsiteTarget {
+  id: string
+  name: string
+  builtinFamily: ContextFamily
+  hosts: string[]
+  /** Built-in entries are read-only; rule entries were saved by the user while dictating. */
+  userRule: boolean
+  mapping: SceneTargetRule | null
+}
+
+export interface SceneTargets {
+  apps: SceneAppTarget[]
+  websites: SceneWebsiteTarget[]
+}
+
+export async function listSceneTargets(): Promise<SceneTargets> {
+  return invoke('list_scene_targets')
+}
+
+/** `sceneId`: omit to keep, `''` to follow the category, `'none'` for no scene. */
+export async function updateSceneTargets(input: {
+  appIds?: string[]
+  hosts?: string[]
+  family?: ContextFamily
+  sceneId?: string
+  reset?: boolean
+}): Promise<SceneTargets> {
+  return invoke('update_scene_targets', { input })
+}
+
+export async function sceneAppIcons(appIds: string[]): Promise<Record<string, string>> {
+  return invoke('scene_app_icons', { appIds })
 }
 
 export async function requestBrowserAccess(target: BrowserTarget): Promise<BrowserAccessStatus> {
