@@ -462,15 +462,11 @@
     "editShortcut": "선택 영역 수정"
   },
   "contextFamilies": {
-    "email": "이메일",
     "work_chat": "업무 채팅",
     "personal_chat": "개인 채팅",
     "document": "문서",
-    "project_management": "프로젝트 관리",
     "developer_collaboration": "개발자 협업",
     "prompt_or_code": "지침 또는 코드",
-    "support": "고객 지원",
-    "social": "소셜",
     "general": "일반"
   },
   "dictionary": {

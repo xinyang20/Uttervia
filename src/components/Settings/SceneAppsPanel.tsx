@@ -12,12 +12,14 @@ import {
   appRuleSource,
   effectiveAppFamily,
   effectiveAppScene,
+  isOfficialApp,
   type AppRuleSource,
   type SceneCopy,
 } from '../../lib/scenes/sceneOptions'
 import { AppLogo } from '../AppLogo'
 import { Select } from '../Select'
 import { SegmentedControl } from './shared/SegmentedControl'
+import { Switch } from './shared/Switch'
 
 export interface SceneAppsPanelProps {
   copy: SceneCopy
@@ -27,6 +29,9 @@ export interface SceneAppsPanelProps {
   error: boolean
   familyFilter: ContextFamily | ''
   onFamilyFilterChange: (family: ContextFamily | '') => void
+  /** Hides apps whose bundle ID contains "apple" from the local app list. */
+  hideOfficial: boolean
+  onHideOfficialChange: (hide: boolean) => void
   onReload: () => void
   onTargetsChange: (targets: SceneTargets) => void
 }
@@ -65,6 +70,8 @@ export function SceneAppsPanel({
   error,
   familyFilter,
   onFamilyFilterChange,
+  hideOfficial,
+  onHideOfficialChange,
   onReload,
   onTargetsChange,
 }: SceneAppsPanelProps) {
@@ -80,11 +87,15 @@ export function SceneAppsPanel({
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null)
 
+  const apps = useMemo(
+    () => (targets?.apps ?? []).filter((app) => !hideOfficial || !isOfficialApp(app)),
+    [hideOfficial, targets],
+  )
   const rows = useMemo<Row[]>(() => {
     const needle = query.trim().toLowerCase()
     const all: Row[] =
       tab === 'apps'
-        ? (targets?.apps ?? []).map((app) => ({ key: app.id, target: app, selectable: true }))
+        ? apps.map((app) => ({ key: app.id, target: app, selectable: true }))
         : (targets?.websites ?? []).map((site) => ({
             key: site.id,
             target: site,
@@ -104,7 +115,7 @@ export function SceneAppsPanel({
           : `${target.name} ${target.id}`
       return !needle || searchable.toLowerCase().includes(needle)
     })
-  }, [config, familyFilter, query, sceneFilter, sourceFilter, tab, targets])
+  }, [apps, config, familyFilter, query, sceneFilter, sourceFilter, tab, targets])
 
   const selectableRows = rows.filter((row) => row.selectable)
   const allSelected =
@@ -190,15 +201,34 @@ export function SceneAppsPanel({
         </button>
       </div>
 
-      <div className="w-[220px]">
-        <SegmentedControl
-          value={tab}
-          onChange={(value) => switchTab(value as Tab)}
-          options={[
-            { value: 'apps', label: text.tabApps },
-            { value: 'websites', label: text.tabWebsites },
-          ]}
-        />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="w-[220px]">
+          <SegmentedControl
+            value={tab}
+            onChange={(value) => switchTab(value as Tab)}
+            options={[
+              { value: 'apps', label: text.tabApps },
+              { value: 'websites', label: text.tabWebsites },
+            ]}
+          />
+        </div>
+        {tab === 'apps' && (
+          <label
+            className="flex cursor-pointer items-center gap-2 text-[12px] text-text-secondary"
+            title={text.hideOfficialHint}
+          >
+            <Switch
+              size="sm"
+              checked={hideOfficial}
+              aria-label={text.hideOfficial}
+              onChange={(hide) => {
+                clearSelection()
+                onHideOfficialChange(hide)
+              }}
+            />
+            {text.hideOfficial}
+          </label>
+        )}
       </div>
 
       <div className="grid grid-cols-1 gap-2 min-[720px]:grid-cols-[minmax(0,1fr)_150px_150px_130px]">
@@ -331,7 +361,7 @@ export function SceneAppsPanel({
             />
             <span className="flex-1">{text.selectAll(selectableRows.length)}</span>
             {tab === 'apps' && (
-              <span className="text-text-tertiary">{text.count(targets.apps.length)}</span>
+              <span className="text-text-tertiary">{text.count(apps.length)}</span>
             )}
           </label>
           {rows.length === 0 ? (

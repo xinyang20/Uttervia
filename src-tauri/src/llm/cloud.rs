@@ -359,7 +359,7 @@ mod tests {
     fn managed_context_metadata_excludes_labels_icons_and_raw_signals() {
         let metadata = cloud_context_metadata(&ContextProfileSummary {
             profile_id: "email.gmail".to_string(),
-            family: ContextFamily::Email,
+            family: ContextFamily::WorkChat,
             app_label: "Gmail private label".to_string(),
             icon_key: "gmail".to_string(),
             override_id: Some("gmail".to_string()),
@@ -368,7 +368,7 @@ mod tests {
         });
 
         assert_eq!(metadata["profileId"], "email.gmail");
-        assert_eq!(metadata["family"], "email");
+        assert_eq!(metadata["family"], "work_chat");
         assert_eq!(metadata["promptVersion"], prompt::CONTEXT_PROMPT_VERSION);
         let serialized = metadata.to_string();
         for forbidden in [

@@ -144,25 +144,25 @@ mod tests {
     fn family_assignment_update_is_unique_and_supports_clear() {
         let mut config = config_with_scene();
         config.family_scene_assignments = vec![FamilySceneAssignment {
-            family: ContextFamily::Email,
+            family: ContextFamily::WorkChat,
             scene_id: "old".to_string(),
         }];
 
         set_family_assignment_value(
             &mut config,
-            ContextFamily::Email,
+            ContextFamily::WorkChat,
             Some("custom_focus".to_string()),
         )
         .unwrap();
         assert_eq!(
             config.family_scene_assignments,
             vec![FamilySceneAssignment {
-                family: ContextFamily::Email,
+                family: ContextFamily::WorkChat,
                 scene_id: "custom_focus".to_string(),
             }]
         );
 
-        set_family_assignment_value(&mut config, ContextFamily::Email, None).unwrap();
+        set_family_assignment_value(&mut config, ContextFamily::WorkChat, None).unwrap();
         assert!(config.family_scene_assignments.is_empty());
     }
 }

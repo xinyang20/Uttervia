@@ -5,16 +5,25 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ContextFamily {
-    Email,
+    /// Also covers email and support replies, which were separate categories before.
+    #[serde(alias = "email", alias = "support")]
     WorkChat,
+    /// Also covers social posts.
+    #[serde(alias = "social")]
     PersonalChat,
+    /// Also covers project management tools.
+    #[serde(alias = "project_management")]
     Document,
-    ProjectManagement,
     DeveloperCollaboration,
     PromptOrCode,
-    Support,
-    Social,
     General,
+}
+
+impl ContextFamily {
+    /// Category names that were merged into others; their stored scene choices are dropped.
+    pub fn is_merged_name(value: &str) -> bool {
+        matches!(value, "email" | "support" | "social" | "project_management")
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -97,6 +106,8 @@ pub(crate) struct ContextSignals {
     pub(crate) process_id: Option<u32>,
     pub(crate) native_identity: Option<String>,
     pub(crate) process_alias: Option<String>,
+    /// `LSApplicationCategoryType` from the app bundle, when the platform exposes it.
+    pub(crate) app_category: Option<String>,
     pub(crate) window_title: Option<String>,
     pub(crate) browser_host: Option<String>,
     pub(crate) is_supported_browser: bool,
@@ -323,7 +334,7 @@ mod tests {
     fn context_types_summary_contains_only_reviewed_metadata() {
         let profile = ContextProfile {
             id: "email.gmail".to_string(),
-            family: ContextFamily::Email,
+            family: ContextFamily::WorkChat,
             app_label: "Gmail".to_string(),
             icon_key: "gmail".to_string(),
             override_id: Some("gmail".to_string()),

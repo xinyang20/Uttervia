@@ -27,18 +27,17 @@ const TONES: SceneTone[] = ['', 'casual', 'neutral', 'formal']
 const FORMATS: SceneFormat[] = ['', 'paragraph', 'line_breaks', 'list', 'markdown']
 const SPACING: SceneCjkSpacing[] = ['', 'add', 'remove']
 
-export const SCENE_FAMILIES: ContextFamily[] = [
+/** Categories shown on the Scenes page, each with its own scene. */
+export const CATEGORY_FAMILIES: ContextFamily[] = [
   'work_chat',
   'personal_chat',
-  'social',
-  'email',
-  'support',
   'document',
-  'project_management',
   'prompt_or_code',
   'developer_collaboration',
-  'general',
 ]
+
+/** Categories an app can be assigned to; `general` means the app has no category. */
+export const SCENE_FAMILIES: ContextFamily[] = [...CATEGORY_FAMILIES, 'general']
 
 function pick<T extends string>(value: unknown, allowed: T[]): T {
   return typeof value === 'string' && (allowed as string[]).includes(value)
@@ -132,18 +131,14 @@ export function sceneCopy(language: string) {
         noAiHint: '未开启 AI 整理时，场景只应用文字处理规则。',
         categoriesTitle: '应用归类',
         categoriesHint:
-          '每类应用使用一个场景。下方“本机应用”列出每个应用实际使用的场景，可以多选后单独设置；录音时也可以从浮窗切换并勾选“记住”。',
+          '每类应用使用一个场景；识别出的邮件应用会自动使用“邮件”场景，未归类的应用不使用场景。下方“本机应用”列出每个应用实际使用的场景，可以多选后单独设置；录音时也可以从浮窗切换并勾选“记住”。',
         noScene: '不使用场景',
         families: {
-          email: '邮件',
           work_chat: '工作聊天',
           personal_chat: '个人聊天',
           document: '文档笔记',
-          project_management: '项目管理',
           developer_collaboration: '代码协作',
           prompt_or_code: 'AI 提示词与编辑器',
-          support: '客服回复',
-          social: '社交发布',
           general: '其他应用',
         } satisfies Record<ContextFamily, string>,
         scenesTitle: '我的场景',
@@ -153,6 +148,7 @@ export function sceneCopy(language: string) {
         noScenes: '还没有场景。可以新建，或恢复默认场景。',
         usedBy: '用于',
         notUsed: '暂未分配给任何应用类别',
+        usedByApps: (count: number) => `用于 ${count} 个本机应用`,
         edit: '编辑',
         duplicate: '复制',
         copyName: (name: string) => `${name} 副本`,
@@ -258,6 +254,8 @@ export function sceneCopy(language: string) {
           viewCategory: (name: string) => `查看${name}的应用`,
           allSources: '全部来源',
           notInstalled: '未在本机找到',
+          hideOfficial: '隐藏官方应用',
+          hideOfficialHint: '隐藏 Bundle ID 中包含 apple 的应用',
         },
         shortcutLabel: '切换本次场景',
         shortcutHint: '录音时按下可依次切换为自动、各个场景和不使用场景，只影响当前这次听写。',
@@ -281,18 +279,14 @@ export function sceneCopy(language: string) {
         noAiHint: 'With AI polish off, scenes only apply their text rules.',
         categoriesTitle: 'App categories',
         categoriesHint:
-          'Each app category uses one scene. “Local apps” below shows the scene each app actually uses and lets you set several at once. You can also switch in the capsule while recording and check “Remember”.',
+          'Each app category uses one scene. Recognized mail apps use the Email scene automatically, and apps without a category use no scene. “Local apps” below shows the scene each app actually uses and lets you set several at once. You can also switch in the capsule while recording and check “Remember”.',
         noScene: 'No scene',
         families: {
-          email: 'Email',
           work_chat: 'Work chat',
           personal_chat: 'Personal chat',
           document: 'Docs and notes',
-          project_management: 'Project management',
           developer_collaboration: 'Code collaboration',
           prompt_or_code: 'AI prompts and editors',
-          support: 'Support replies',
-          social: 'Social posts',
           general: 'Other apps',
         } satisfies Record<ContextFamily, string>,
         scenesTitle: 'My scenes',
@@ -302,6 +296,7 @@ export function sceneCopy(language: string) {
         noScenes: 'No scenes yet. Create one or restore the default scenes.',
         usedBy: 'Used for',
         notUsed: 'Not assigned to any app category',
+        usedByApps: (count: number) => `Used by ${count} local app${count === 1 ? '' : 's'}`,
         edit: 'Edit',
         duplicate: 'Duplicate',
         copyName: (name: string) => `${name} copy`,
@@ -410,6 +405,8 @@ export function sceneCopy(language: string) {
           viewCategory: (name: string) => `Show apps in ${name}`,
           allSources: 'All sources',
           notInstalled: 'Not found on this Mac',
+          hideOfficial: 'Hide Apple apps',
+          hideOfficialHint: 'Hides apps whose bundle ID contains “apple”',
         },
         shortcutLabel: 'Switch scene for this dictation',
         shortcutHint:
@@ -439,16 +436,23 @@ export function familyScene(config: SceneConfig, family: ContextFamily): CustomS
   return config.custom_scenes.find((scene) => scene.id === id) ?? null
 }
 
-type RuleTarget = { builtinFamily: ContextFamily; mapping: SceneTargetRule | null }
+type RuleTarget = {
+  builtinFamily: ContextFamily
+  builtinSceneId?: string | null
+  mapping: SceneTargetRule | null
+}
 
 export function effectiveAppFamily(target: RuleTarget): ContextFamily {
   return target.mapping?.enabled ? target.mapping.family : target.builtinFamily
 }
 
-/** Mirrors `scenes::automatic_scene` in Rust: app rule first, then the app category. */
+/**
+ * Mirrors `scenes::automatic_scene` in Rust: the app rule (or, without one, the scene automatic
+ * recognition suggests) first, then the app category.
+ */
 export function effectiveAppScene(config: SceneConfig, target: RuleTarget): CustomScene | null {
   if (!config.context_adaptation_enabled) return null
-  const own = target.mapping?.enabled ? target.mapping.sceneId : null
+  const own = target.mapping?.enabled ? target.mapping.sceneId : (target.builtinSceneId ?? null)
   if (own === 'none') return null
   const fixed = own ? config.custom_scenes.find((scene) => scene.id === own) : null
   return fixed ?? familyScene(config, effectiveAppFamily(target))
@@ -459,4 +463,9 @@ export type AppRuleSource = 'custom' | 'builtin' | 'unrecognized'
 export function appRuleSource(target: SceneAppTarget | SceneWebsiteTarget): AppRuleSource {
   if (target.mapping?.enabled) return 'custom'
   return 'recognized' in target && !target.recognized ? 'unrecognized' : 'builtin'
+}
+
+/** Apps made by Apple, which the local app list can hide. */
+export function isOfficialApp(app: SceneAppTarget): boolean {
+  return app.id.toLowerCase().includes('apple')
 }

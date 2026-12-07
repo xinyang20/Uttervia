@@ -96,15 +96,11 @@ mod app_registry_tests {
     fn app_registry_covers_every_required_family() {
         let registry = AppRegistry::builtin().unwrap();
         for family in [
-            ContextFamily::Email,
             ContextFamily::WorkChat,
             ContextFamily::PersonalChat,
             ContextFamily::Document,
-            ContextFamily::ProjectManagement,
             ContextFamily::DeveloperCollaboration,
             ContextFamily::PromptOrCode,
-            ContextFamily::Support,
-            ContextFamily::Social,
         ] {
             assert!(registry
                 .profiles()
@@ -112,5 +108,30 @@ mod app_registry_tests {
                 .any(|profile| profile.family == family));
         }
         assert!(registry.profiles().len() >= 70);
+    }
+}
+
+#[cfg(test)]
+mod merged_family_tests {
+    use super::types::ContextFamily;
+
+    #[test]
+    fn merged_category_names_still_load() {
+        for (name, family) in [
+            ("email", ContextFamily::WorkChat),
+            ("support", ContextFamily::WorkChat),
+            ("social", ContextFamily::PersonalChat),
+            ("project_management", ContextFamily::Document),
+            ("work_chat", ContextFamily::WorkChat),
+        ] {
+            assert_eq!(
+                serde_json::from_value::<ContextFamily>(serde_json::json!(name)).unwrap(),
+                family
+            );
+        }
+        assert_eq!(
+            serde_json::to_value(ContextFamily::WorkChat).unwrap(),
+            "work_chat"
+        );
     }
 }

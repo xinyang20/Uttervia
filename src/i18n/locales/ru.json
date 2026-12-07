@@ -462,15 +462,11 @@
     "editShortcut": "Изменить выделение"
   },
   "contextFamilies": {
-    "email": "Электронная почта",
     "work_chat": "Рабочий чат",
     "personal_chat": "Личный чат",
     "document": "Документ",
-    "project_management": "Управление проектами",
     "developer_collaboration": "Совместная разработка",
     "prompt_or_code": "Инструкция или код",
-    "support": "Поддержка",
-    "social": "Социальные сети",
     "general": "Общие"
   },
   "dictionary": {

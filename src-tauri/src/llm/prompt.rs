@@ -275,19 +275,19 @@ fn append_voice_operation_prompt(
 }
 
 fn legacy_context_summary(app_type: AppType) -> ContextProfileSummary {
-    let family = match app_type {
-        AppType::Email => ContextFamily::Email,
-        AppType::Chat => ContextFamily::WorkChat,
-        AppType::Code => ContextFamily::PromptOrCode,
-        AppType::Document => ContextFamily::Document,
-        AppType::General => ContextFamily::General,
+    let (family, override_id) = match app_type {
+        AppType::Email => (ContextFamily::WorkChat, Some("outlook".to_string())),
+        AppType::Chat => (ContextFamily::WorkChat, None),
+        AppType::Code => (ContextFamily::PromptOrCode, None),
+        AppType::Document => (ContextFamily::Document, None),
+        AppType::General => (ContextFamily::General, None),
     };
     ContextProfileSummary {
         profile_id: "general.native".to_string(),
         family,
         app_label: "General".to_string(),
         icon_key: "general".to_string(),
-        override_id: None,
+        override_id,
         browser_access_status: crate::app_detector::types::BrowserAccessStatus::NotApplicable,
         browser_target: None,
     }
@@ -553,21 +553,14 @@ mod tests {
     }
 
     #[test]
-    fn test_build_prompt_with_app_type_email() {
+    fn test_build_prompt_with_app_type_email_uses_the_email_override() {
         let prompt = build_system_prompt(AppType::Email, &[], "", "preserve", false, "", false);
-        assert!(prompt.contains("email body"));
+        assert!(prompt.contains("artifact=Email"));
+        assert!(prompt.contains("formality=Professional"));
     }
 
     #[test]
-    fn test_prompt_email_uses_email_body_structure_without_subject() {
-        let prompt = build_system_prompt(AppType::Email, &[], "", "preserve", false, "", false);
-        assert!(prompt.contains("email body"));
-        assert!(prompt.contains("greeting when the recipient is spoken"));
-        assert!(prompt.contains("Do not generate a subject"));
-    }
-
-    #[test]
-    fn test_prompt_chat_and_social_avoid_email_framing() {
+    fn test_prompt_chat_avoids_email_framing() {
         let chat = build_context_system_prompt(ContextPromptOptions {
             context: &ContextProfileSummary {
                 profile_id: "work_chat.slack".to_string(),
@@ -592,31 +585,6 @@ mod tests {
             voice_intent: None,
         });
         assert!(chat.contains("No greeting or sign-off"));
-
-        let social = build_context_system_prompt(ContextPromptOptions {
-            context: &ContextProfileSummary {
-                profile_id: "social.x".to_string(),
-                family: ContextFamily::Social,
-                app_label: "X".to_string(),
-                icon_key: "x".to_string(),
-                override_id: None,
-                browser_access_status:
-                    crate::app_detector::types::BrowserAccessStatus::NotApplicable,
-                browser_target: None,
-            },
-            dictionary: &[],
-            correction_rules: &[],
-            polish_style: "clean",
-            personal_style_prompt: "",
-            scene_prompt: "",
-            scene_style_prompt: "",
-            polish_custom_prompt: "",
-            translate_enabled: false,
-            target_lang: "",
-            has_selected_text: false,
-            voice_intent: None,
-        });
-        assert!(social.contains("No hashtags, emoji, or calls to action"));
     }
 
     fn prompt_for_family(family: ContextFamily) -> String {
@@ -651,10 +619,8 @@ mod tests {
         assert!(document.contains("headings or bullet points"));
         assert!(document.contains("multiple items"));
 
-        let project = prompt_for_family(ContextFamily::ProjectManagement);
-        assert!(project.contains("compact update"));
-        assert!(project.contains("progress, blockers, and next steps"));
-        assert!(project.contains("Do not invent owners"));
+        assert!(document.contains("progress, blockers, and next steps"));
+        assert!(document.contains("Do not invent owners"));
 
         let developer = prompt_for_family(ContextFamily::DeveloperCollaboration);
         assert!(developer.contains("review or engineering note"));
@@ -663,10 +629,6 @@ mod tests {
         let prompt_or_code = prompt_for_family(ContextFamily::PromptOrCode);
         assert!(prompt_or_code.contains("goal, constraints, and output shape"));
         assert!(prompt_or_code.contains("never invent code"));
-
-        let support = prompt_for_family(ContextFamily::Support);
-        assert!(support.contains("numbered steps"));
-        assert!(support.contains("Do not invent policy"));
     }
 
     #[test]
@@ -674,7 +636,7 @@ mod tests {
         let prompt = build_context_system_prompt(ContextPromptOptions {
             context: &ContextProfileSummary {
                 profile_id: "email.gmail".to_string(),
-                family: ContextFamily::Email,
+                family: ContextFamily::WorkChat,
                 app_label: "Gmail".to_string(),
                 icon_key: "gmail".to_string(),
                 override_id: None,

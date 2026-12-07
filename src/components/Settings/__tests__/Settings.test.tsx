@@ -12,7 +12,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, waitFor, act, cleanup } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, act, cleanup, within } from '@testing-library/react'
 import React from 'react'
 import { useAppStore } from '../../../stores/appStore'
 
@@ -816,20 +816,34 @@ describe('Settings Scenes', () => {
 
   it('assigns scenes to app categories without leaving settings dirty', async () => {
     seedScenes({ custom_scenes: [warmEmail] })
-    const persistedAssignments = [{ family: 'email' as const, scene_id: 'custom_email' }]
+    const persistedAssignments = [{ family: 'document' as const, scene_id: 'custom_email' }]
     vi.mocked(setFamilySceneAssignment).mockResolvedValue(persistedAssignments)
 
     renderScenes()
 
-    const emailSelect = screen.getByRole('combobox', { name: 'Email' })
-    expect(emailSelect).toHaveAttribute('data-value', '')
-    expect(emailSelect).toHaveTextContent('No scene')
-    expect(screen.getByLabelText('Other apps')).toBeInTheDocument()
+    const documentSelect = screen.getByRole('combobox', { name: 'Docs and notes' })
+    expect(documentSelect).toHaveAttribute('data-value', '')
+    expect(documentSelect).toHaveTextContent('No scene')
+    for (const name of [
+      'Work chat',
+      'Personal chat',
+      'AI prompts and editors',
+      'Code collaboration',
+    ])
+      expect(screen.getByRole('combobox', { name })).toBeInTheDocument()
+    for (const name of [
+      'Email',
+      'Support replies',
+      'Social posts',
+      'Project management',
+      'Other apps',
+    ])
+      expect(screen.queryByRole('combobox', { name })).toBeNull()
 
-    selectByValue(emailSelect, 'custom_email')
+    selectByValue(documentSelect, 'custom_email')
 
     await waitFor(() => {
-      expect(setFamilySceneAssignment).toHaveBeenCalledWith('email', 'custom_email')
+      expect(setFamilySceneAssignment).toHaveBeenCalledWith('document', 'custom_email')
       expect(useAppStore.getState().savedConfig?.family_scene_assignments).toEqual(
         persistedAssignments,
       )
@@ -907,11 +921,11 @@ describe('Settings Scenes', () => {
   it('edits a scene and shows where it is used', async () => {
     seedScenes({
       custom_scenes: [warmEmail],
-      family_scene_assignments: [{ family: 'email', scene_id: 'custom_email' }],
+      family_scene_assignments: [{ family: 'document', scene_id: 'custom_email' }],
     })
     renderScenes()
 
-    expect(screen.getByText('Used for：Email')).toBeInTheDocument()
+    expect(screen.getByText('Used for：Docs and notes')).toBeInTheDocument()
     fireEvent.click(screen.getByText('Edit'))
     fireEvent.click(screen.getByRole('button', { name: 'Formal' }))
     fireEvent.change(screen.getByLabelText('Extra instructions'), {
@@ -949,7 +963,7 @@ describe('Settings Scenes', () => {
   it('removes category assignments when a scene is deleted', async () => {
     seedScenes({
       custom_scenes: [warmEmail],
-      family_scene_assignments: [{ family: 'email', scene_id: 'custom_email' }],
+      family_scene_assignments: [{ family: 'document', scene_id: 'custom_email' }],
     })
     renderScenes()
 
@@ -966,7 +980,7 @@ describe('Settings Scenes', () => {
       custom_scenes: [
         { ...warmEmail, id: 'preset_email', name: 'Email', preset_id: 'preset_email' },
       ],
-      family_scene_assignments: [{ family: 'email', scene_id: 'preset_email' }],
+      family_scene_assignments: [{ family: 'work_chat', scene_id: 'preset_email' }],
     })
     renderScenes()
     expect(screen.getByText(/No scenes yet/)).toBeInTheDocument()
@@ -989,15 +1003,18 @@ describe('Settings Scenes', () => {
       id: 'com.tinyspeck.slackmacgap',
       name: 'Slack',
       builtinFamily: 'work_chat' as const,
+      builtinSceneId: null,
       recognized: true,
       installed: true,
       mapping: null,
     }
     const lark = { ...slack, id: 'com.electron.lark', name: 'Lark' }
+    const mail = { ...slack, id: 'com.apple.mail', name: 'Mail', builtinSceneId: 'preset_email' }
     const notes = {
       id: 'com.example.notes',
       name: 'Notes Pro',
       builtinFamily: 'general' as const,
+      builtinSceneId: null,
       recognized: false,
       installed: false,
       mapping: { id: 'm1', family: 'general' as const, sceneId: 'preset_email', enabled: true },
@@ -1007,6 +1024,7 @@ describe('Settings Scenes', () => {
         id: 'docs.example.com',
         name: 'Example Docs',
         builtinFamily: 'general' as const,
+        builtinSceneId: null,
         hosts: ['docs.example.com'],
         userRule: true,
         mapping: { id: 'm4', family: 'document' as const, sceneId: null, enabled: true },
@@ -1014,14 +1032,15 @@ describe('Settings Scenes', () => {
       {
         id: 'web.gmail',
         name: 'Gmail',
-        builtinFamily: 'email' as const,
+        builtinFamily: 'work_chat' as const,
+        builtinSceneId: 'preset_email',
         hosts: ['mail.google.com'],
         userRule: false,
         mapping: null,
       },
     ]
     vi.mocked(listSceneTargets).mockResolvedValue({
-      apps: [slack, lark, notes],
+      apps: [slack, lark, mail, notes],
       websites,
     })
     vi.mocked(updateSceneTargets).mockResolvedValue({
@@ -1053,6 +1072,17 @@ describe('Settings Scenes', () => {
     expect(screen.queryByText('Slack')).not.toBeInTheDocument()
     selectByValue(screen.getByRole('combobox', { name: 'All sources' }), '')
     expect(screen.getAllByText('Email scene').length).toBeGreaterThan(1)
+    expect(screen.getByText('Used by 2 local apps')).toBeInTheDocument()
+
+    expect(screen.queryByText('Mail')).not.toBeInTheDocument()
+    const hideOfficial = screen.getByRole('switch', { name: 'Hide Apple apps' })
+    expect(hideOfficial).toHaveAttribute('aria-checked', 'true')
+    fireEvent.click(hideOfficial)
+    expect(
+      within(screen.getByLabelText('Mail').closest('label')!).getByText('Email scene'),
+    ).toBeInTheDocument()
+    fireEvent.click(hideOfficial)
+    expect(screen.queryByText('Mail')).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByLabelText('Slack'))
     fireEvent.click(screen.getByLabelText('Lark'))

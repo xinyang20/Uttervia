@@ -20,7 +20,7 @@ describe('AppContextMeta', () => {
     const { container } = render(
       <AppContextMeta
         iconKey="gmail"
-        family="email"
+        family="work_chat"
         label="Gmail"
         time="09:42"
         providerKind="managed_cloud"

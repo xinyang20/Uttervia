@@ -42,6 +42,8 @@ pub(crate) struct InstalledApp {
     pub name: String,
     pub path: std::path::PathBuf,
     pub icon_file: Option<String>,
+    /// `LSApplicationCategoryType` declared by the bundle.
+    pub category: Option<String>,
 }
 
 #[tauri::command]
@@ -103,11 +105,16 @@ pub(crate) fn installed_applications() -> Vec<InstalledApp> {
                         .as_str()
                         .filter(|file| !file.is_empty())
                         .map(str::to_string);
+                    let category = value["LSApplicationCategoryType"]
+                        .as_str()
+                        .filter(|category| !category.is_empty())
+                        .map(str::to_string);
                     found.push(InstalledApp {
                         id: id.into(),
                         name,
                         path: path.clone(),
                         icon_file,
+                        category,
                     });
                 } else if depth > 0
                     && path.is_dir()

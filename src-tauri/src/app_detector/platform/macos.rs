@@ -30,6 +30,35 @@ pub(crate) fn native_frontmost_signals() -> Option<ContextSignals> {
                 .into_owned(),
         )
     }
+    /// Category the app declares in its Info.plist, such as developer tools or social networking.
+    unsafe fn app_category(bundle_url: *mut AnyObject) -> Option<String> {
+        if bundle_url.is_null() {
+            return None;
+        }
+        let bundle: *mut AnyObject =
+            msg_send![AnyClass::get("NSBundle")?, bundleWithURL: bundle_url];
+        if bundle.is_null() {
+            return None;
+        }
+        let string_class = AnyClass::get("NSString")?;
+        let key: *mut AnyObject = msg_send![
+            string_class,
+            stringWithUTF8String: b"LSApplicationCategoryType\0".as_ptr().cast::<std::ffi::c_char>()
+        ];
+        if key.is_null() {
+            return None;
+        }
+        let value: *mut AnyObject = msg_send![bundle, objectForInfoDictionaryKey: key];
+        if value.is_null() {
+            return None;
+        }
+        let is_string: bool = msg_send![value, isKindOfClass: string_class];
+        if is_string {
+            string(value)
+        } else {
+            None
+        }
+    }
     objc2::rc::autoreleasepool(|_| unsafe {
         let class = AnyClass::get("NSWorkspace")?;
         let workspace: *mut AnyObject = msg_send![class, sharedWorkspace];
@@ -43,10 +72,12 @@ pub(crate) fn native_frontmost_signals() -> Option<ContextSignals> {
         let pid: i32 = msg_send![app, processIdentifier];
         let identity: *mut AnyObject = msg_send![app, bundleIdentifier];
         let name: *mut AnyObject = msg_send![app, localizedName];
+        let bundle_url: *mut AnyObject = msg_send![app, bundleURL];
         Some(ContextSignals {
             process_id: u32::try_from(pid).ok(),
             native_identity: string(identity),
             process_alias: string(name),
+            app_category: app_category(bundle_url),
             ..ContextSignals::default()
         })
     })
@@ -85,6 +116,7 @@ impl ContextSignalSource for MacOsContextSource {
         let app_name = native.process_alias.clone().unwrap_or_default();
         let process_id = native.process_id;
         let native_identity = native.native_identity;
+        let app_category = native.app_category;
         let window_title = None;
 
         let browser = supported_browser(native_identity.as_deref(), &app_name);
@@ -109,6 +141,7 @@ impl ContextSignalSource for MacOsContextSource {
             process_id,
             native_identity,
             process_alias: Some(app_name),
+            app_category,
             window_title,
             browser_host,
             is_supported_browser: browser.is_some(),

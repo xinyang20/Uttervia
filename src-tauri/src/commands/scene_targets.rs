@@ -8,7 +8,7 @@ use base64::Engine;
 use serde::{Deserialize, Serialize};
 use tauri::Manager;
 
-use crate::app_detector::types::ContextFamily;
+use crate::app_detector::types::{ContextFamily, ContextSignals, ContextSource};
 use crate::app_detector::user_mappings::{
     normalize_matcher, CustomAppMapping, UserAppMappingStore, UserAppMatcher,
 };
@@ -61,6 +61,8 @@ pub struct SceneAppView {
     pub id: String,
     pub name: String,
     pub builtin_family: ContextFamily,
+    /// Scene automatic recognition suggests before the category scene, such as email for mail apps.
+    pub builtin_scene_id: Option<String>,
     pub recognized: bool,
     /// False for apps that only have a rule and were not found in the scanned folders.
     pub installed: bool,
@@ -73,6 +75,7 @@ pub struct SceneWebsiteView {
     pub id: String,
     pub name: String,
     pub builtin_family: ContextFamily,
+    pub builtin_scene_id: Option<String>,
     pub hosts: Vec<String>,
     /// Built-in entries are read-only; rule entries are websites the user saved while dictating.
     pub user_rule: bool,
@@ -86,14 +89,61 @@ pub struct SceneTargets {
     pub websites: Vec<SceneWebsiteView>,
 }
 
+struct Builtin {
+    family: ContextFamily,
+    scene_id: Option<String>,
+    recognized: bool,
+}
+
+/// Signals the detector would see for a rule target, including the scanned app's name and category.
+fn target_signals(matcher: &UserAppMatcher, installed: &[InstalledApp]) -> ContextSignals {
+    match matcher {
+        UserAppMatcher::ExactWebHost(host) => ContextSignals {
+            browser_host: Some(host.clone()),
+            is_supported_browser: true,
+            ..ContextSignals::default()
+        },
+        UserAppMatcher::NativeBundleId(id) | UserAppMatcher::NativeExecutable(id) => {
+            let app = installed.iter().find(|app| app.id.eq_ignore_ascii_case(id));
+            ContextSignals {
+                native_identity: Some(id.clone()),
+                process_alias: Some(app.map_or(id, |app| &app.name).clone()),
+                app_category: app.and_then(|app| app.category.clone()),
+                ..ContextSignals::default()
+            }
+        }
+    }
+}
+
+/// What automatic recognition picks for a target when the user has no rule for it.
+fn builtin(
+    store: &UserAppMappingStore,
+    matcher: &UserAppMatcher,
+    installed: &[InstalledApp],
+) -> Builtin {
+    let registry = store.registry();
+    let profile = registry.classify(&target_signals(matcher, installed));
+    Builtin {
+        family: profile.family,
+        scene_id: registry.scene_hint(&profile.id).map(str::to_string),
+        recognized: profile.source != ContextSource::Fallback,
+    }
+}
+
+/// Rules that pick the same category and scene as automatic recognition go back to automatic.
+fn remove_redundant_rules(
+    store: &UserAppMappingStore,
+    config: &crate::storage::AppConfig,
+    installed: &[InstalledApp],
+) -> Result<usize, String> {
+    store.remove_redundant_rules(config, |matcher| {
+        let builtin = builtin(store, matcher, installed);
+        (builtin.family, builtin.scene_id)
+    })
+}
+
 fn targets(store: &UserAppMappingStore, apps: &[InstalledApp]) -> SceneTargets {
     let registry = store.registry();
-    let native_ids: HashSet<String> = registry
-        .definitions()
-        .iter()
-        .flat_map(|definition| definition.native_identities.iter())
-        .map(|id| id.to_ascii_lowercase())
-        .collect();
     let rules = store.rules();
     let rule_for = |matcher: &UserAppMatcher| {
         rules
@@ -109,11 +159,13 @@ fn targets(store: &UserAppMappingStore, apps: &[InstalledApp]) -> SceneTargets {
         .iter()
         .map(|app| {
             let matcher = UserAppMatcher::NativeBundleId(app.id.clone());
+            let builtin = builtin(store, &matcher, apps);
             SceneAppView {
                 id: app.id.clone(),
                 name: app.name.clone(),
-                builtin_family: store.builtin_family(&matcher),
-                recognized: native_ids.contains(&app.id.to_ascii_lowercase()),
+                builtin_family: builtin.family,
+                builtin_scene_id: builtin.scene_id,
+                recognized: builtin.recognized,
                 installed: true,
                 mapping: normalize_matcher(matcher).ok().and_then(|m| rule_for(&m)),
             }
@@ -128,11 +180,13 @@ fn targets(store: &UserAppMappingStore, apps: &[InstalledApp]) -> SceneTargets {
         if installed_ids.contains(&id.to_ascii_lowercase()) {
             continue;
         }
+        let builtin = builtin(store, &rule.matcher, apps);
         app_views.push(SceneAppView {
             id: id.clone(),
             name: rule.label.clone(),
-            builtin_family: store.builtin_family(&rule.matcher),
-            recognized: native_ids.contains(&id.to_ascii_lowercase()),
+            builtin_family: builtin.family,
+            builtin_scene_id: builtin.scene_id,
+            recognized: builtin.recognized,
             installed: false,
             mapping: Some(rule.clone().into()),
         });
@@ -142,18 +196,22 @@ fn targets(store: &UserAppMappingStore, apps: &[InstalledApp]) -> SceneTargets {
     let mut websites: Vec<SceneWebsiteView> = rules
         .iter()
         .filter_map(|rule| match &rule.matcher {
-            UserAppMatcher::ExactWebHost(host) => Some(SceneWebsiteView {
-                id: host.clone(),
-                name: rule.label.clone(),
-                builtin_family: store.builtin_family(&rule.matcher),
-                hosts: vec![host.clone()],
-                user_rule: true,
-                mapping: Some(rule.clone().into()),
-            }),
+            UserAppMatcher::ExactWebHost(host) => {
+                let builtin = builtin(store, &rule.matcher, apps);
+                Some(SceneWebsiteView {
+                    id: host.clone(),
+                    name: rule.label.clone(),
+                    builtin_family: builtin.family,
+                    builtin_scene_id: builtin.scene_id,
+                    hosts: vec![host.clone()],
+                    user_rule: true,
+                    mapping: Some(rule.clone().into()),
+                })
+            }
             _ => None,
         })
         .collect();
-    let mut builtin: Vec<SceneWebsiteView> = registry
+    let mut builtin_sites: Vec<SceneWebsiteView> = registry
         .definitions()
         .iter()
         .filter(|definition| definition.family != ContextFamily::General)
@@ -169,6 +227,7 @@ fn targets(store: &UserAppMappingStore, apps: &[InstalledApp]) -> SceneTargets {
                 id: definition.id.clone(),
                 name: definition.app_label.clone(),
                 builtin_family: definition.family,
+                builtin_scene_id: definition.scene_id.clone(),
                 hosts,
                 user_rule: false,
                 mapping: None,
@@ -176,8 +235,8 @@ fn targets(store: &UserAppMappingStore, apps: &[InstalledApp]) -> SceneTargets {
         })
         .collect();
     websites.sort_by_key(|site| site.name.to_lowercase());
-    builtin.sort_by_key(|site| site.name.to_lowercase());
-    websites.extend(builtin);
+    builtin_sites.sort_by_key(|site| site.name.to_lowercase());
+    websites.extend(builtin_sites);
     SceneTargets {
         apps: app_views,
         websites,
@@ -188,11 +247,21 @@ fn targets(store: &UserAppMappingStore, apps: &[InstalledApp]) -> SceneTargets {
 pub async fn list_scene_targets(
     cache: tauri::State<'_, InstalledAppCache>,
     store: tauri::State<'_, UserAppMappingStore>,
+    detector: tauri::State<'_, ContextDetectorHandle>,
+    config_manager: tauri::State<'_, crate::storage::ConfigManager>,
 ) -> Result<SceneTargets, String> {
     let apps = tauri::async_runtime::spawn_blocking(installed_applications)
         .await
         .map_err(|error| error.to_string())?;
     cache.replace(apps.clone());
+    match config_manager.load().await {
+        Ok(config) => match remove_redundant_rules(&store, &config, &apps) {
+            Ok(0) => {}
+            Ok(_) => detector.notify_focus_changed(),
+            Err(error) => tracing::warn!("Could not tidy app rules: {error}"),
+        },
+        Err(error) => tracing::warn!("Could not load settings to tidy app rules: {error}"),
+    }
     Ok(targets(&store, &apps))
 }
 
@@ -242,7 +311,7 @@ fn selected_targets(
                 .find(|rule| matches!(&rule.matcher, UserAppMatcher::NativeExecutable(value) if value.eq_ignore_ascii_case(id)))
                 .map(|rule| rule.matcher.clone())
                 .unwrap_or_else(|| UserAppMatcher::NativeBundleId(id.clone()));
-            let family = store.builtin_family(&matcher);
+            let family = builtin(store, &matcher, installed).family;
             selected.push((matcher, label, family));
         }
     }
@@ -253,7 +322,7 @@ fn selected_targets(
             selected.push((
                 rule.matcher.clone(),
                 rule.label.clone(),
-                store.builtin_family(&rule.matcher),
+                builtin(store, &rule.matcher, installed).family,
             ));
         }
     }
@@ -273,6 +342,10 @@ pub async fn update_scene_targets(
     if selected.is_empty() {
         return Err("scene_targets_not_found".to_string());
     }
+    let config = config_manager
+        .load()
+        .await
+        .map_err(|error| error.to_string())?;
 
     if input.reset {
         let matchers: Vec<UserAppMatcher> = selected
@@ -285,10 +358,6 @@ pub async fn update_scene_targets(
             None => None,
             Some(id) if id.is_empty() => Some(None),
             Some(id) => {
-                let config = config_manager
-                    .load()
-                    .await
-                    .map_err(|error| error.to_string())?;
                 if id != crate::scenes::NO_SCENE_ID && !crate::storage::scene_exists(&config, &id) {
                     return Err("scene_not_found".to_string());
                 }
@@ -299,6 +368,7 @@ pub async fn update_scene_targets(
             return Ok(targets(&store, &installed));
         }
         store.update_rules(&selected, input.family, scene)?;
+        remove_redundant_rules(&store, &config, &installed)?;
     }
     detector.notify_focus_changed();
     Ok(targets(&store, &installed))
@@ -408,6 +478,7 @@ mod tests {
             name: name.to_string(),
             path: PathBuf::from(format!("/Applications/{name}.app")),
             icon_file: None,
+            category: None,
         }
     }
 
@@ -530,6 +601,90 @@ mod tests {
         let cleared = targets(&store, &[]);
         assert!(cleared.apps.is_empty());
         assert!(cleared.websites.iter().all(|site| !site.user_rule));
+    }
+
+    #[test]
+    fn lists_scene_hints_and_app_categories() {
+        let store = UserAppMappingStore::memory(AppRegistry::builtin().unwrap());
+        let tool = InstalledApp {
+            category: Some("public.app-category.developer-tools".into()),
+            ..app("com.example.tool", "Example Tool")
+        };
+        let listed = targets(&store, &[app("com.apple.mail", "Mail"), tool]);
+        let mail = find(&listed, "com.apple.mail");
+        assert_eq!(
+            (mail.builtin_family, mail.builtin_scene_id.as_deref()),
+            (ContextFamily::WorkChat, Some("preset_email"))
+        );
+        let tool = find(&listed, "com.example.tool");
+        assert!(tool.recognized);
+        assert_eq!(tool.builtin_family, ContextFamily::DeveloperCollaboration);
+        assert!(listed.websites.iter().any(|site| site.id == "email.gmail"
+            && site.builtin_scene_id.as_deref() == Some("preset_email")));
+    }
+
+    #[test]
+    fn rules_matching_automatic_recognition_return_to_automatic() {
+        let mut config = crate::storage::AppConfig::default();
+        crate::scenes::seed_presets(&mut config);
+        let store = UserAppMappingStore::memory(AppRegistry::builtin().unwrap());
+        let apps = vec![
+            app("com.microsoft.vscode", "Code"),
+            app("com.apple.dt.xcode", "Xcode"),
+            app("com.hnc.discord", "Discord"),
+            app("com.apple.mail", "Mail"),
+            app("com.openai.codex", "Codex"),
+        ];
+        let rule = |id: &str, family, scene: Option<&str>| {
+            store
+                .update_rules(
+                    &[(UserAppMatcher::NativeBundleId(id.into()), id.into(), family)],
+                    Some(family),
+                    Some(scene.map(str::to_string)),
+                )
+                .unwrap()
+        };
+        // Same category, following the category scene.
+        rule(
+            "com.microsoft.vscode",
+            ContextFamily::DeveloperCollaboration,
+            None,
+        );
+        // Same category with the scene that category already uses.
+        rule(
+            "com.apple.dt.xcode",
+            ContextFamily::DeveloperCollaboration,
+            Some("preset_code"),
+        );
+        // Different category with the same scene stays a rule.
+        rule("com.hnc.discord", ContextFamily::WorkChat, None);
+        // Mail suggests the email scene, so following the chat scene is a real change.
+        rule("com.apple.mail", ContextFamily::WorkChat, None);
+        rule(
+            "com.openai.codex",
+            ContextFamily::PromptOrCode,
+            Some("preset_email"),
+        );
+
+        assert_eq!(remove_redundant_rules(&store, &config, &apps).unwrap(), 2);
+        let listed = targets(&store, &apps);
+        let custom: Vec<_> = listed
+            .apps
+            .iter()
+            .filter(|app| app.mapping.is_some())
+            .map(|app| app.id.as_str())
+            .collect();
+        assert_eq!(
+            custom,
+            vec!["com.openai.codex", "com.hnc.discord", "com.apple.mail"]
+        );
+
+        rule(
+            "com.apple.mail",
+            ContextFamily::WorkChat,
+            Some("preset_email"),
+        );
+        assert_eq!(remove_redundant_rules(&store, &config, &apps).unwrap(), 1);
     }
 
     #[test]

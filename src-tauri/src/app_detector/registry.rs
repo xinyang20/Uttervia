@@ -22,6 +22,8 @@ pub struct AppRegistry {
     host_suffixes: Vec<(String, usize)>,
     native_identities: HashMap<String, usize>,
     process_aliases: HashMap<String, usize>,
+    native_prefixes: Vec<(String, usize)>,
+    app_categories: HashMap<String, usize>,
     title_markers: Vec<TitleMatcher>,
 }
 
@@ -54,6 +56,8 @@ impl AppRegistry {
             host_suffixes: Vec::new(),
             native_identities: HashMap::new(),
             process_aliases: HashMap::new(),
+            native_prefixes: Vec::new(),
+            app_categories: HashMap::new(),
             title_markers: Vec::new(),
         };
 
@@ -75,6 +79,16 @@ impl AppRegistry {
                     .process_aliases
                     .insert(normalize_identity(alias), index);
             }
+            for prefix in &definition.native_prefixes {
+                registry
+                    .native_prefixes
+                    .push((normalize_identity(prefix), index));
+            }
+            for category in &definition.app_categories {
+                registry
+                    .app_categories
+                    .insert(normalize_identity(category), index);
+            }
             for marker in &definition.title_markers {
                 registry.title_markers.push(TitleMatcher {
                     profile_index: index,
@@ -93,6 +107,9 @@ impl AppRegistry {
         registry
             .host_suffixes
             .sort_by(|(left, _), (right, _)| right.len().cmp(&left.len()).then(left.cmp(right)));
+        registry
+            .native_prefixes
+            .sort_by(|(left, _), (right, _)| right.len().cmp(&left.len()).then(left.cmp(right)));
 
         Ok(registry)
     }
@@ -109,6 +126,13 @@ impl AppRegistry {
         self.profile_ids
             .get(id)
             .map(|index| self.profiles[*index].clone())
+    }
+
+    /// Scene a built-in profile suggests before its category scene, such as the email scene.
+    pub fn scene_hint(&self, profile_id: &str) -> Option<&str> {
+        self.profile_ids
+            .get(profile_id)
+            .and_then(|index| self.definitions[*index].scene_id.as_deref())
     }
 
     pub(crate) fn classify(&self, signals: &ContextSignals) -> ContextProfile {
@@ -151,6 +175,13 @@ impl AppRegistry {
             if let Some(index) = self.native_identities.get(&identity).copied() {
                 return self.matched_profile(index, ContextSource::NativeProcess, 1.0);
             }
+            if let Some((_, index)) = self
+                .native_prefixes
+                .iter()
+                .find(|(prefix, _)| identity.starts_with(prefix.as_str()))
+            {
+                return self.generic_profile(*index, signals, 0.9);
+            }
         }
 
         if let Some(alias) = signals.process_alias.as_deref().map(normalize_identity) {
@@ -190,6 +221,17 @@ impl AppRegistry {
             }
         }
 
+        if !signals.is_supported_browser {
+            if let Some(index) = signals
+                .app_category
+                .as_deref()
+                .map(normalize_identity)
+                .and_then(|category| self.app_categories.get(&category).copied())
+            {
+                return self.generic_profile(index, signals, 0.7);
+            }
+        }
+
         if signals.is_supported_browser {
             ContextProfile::general_browser()
         } else {
@@ -206,6 +248,25 @@ impl AppRegistry {
         let mut profile = self.profiles[index].clone();
         profile.source = source;
         profile.confidence = confidence;
+        profile
+    }
+
+    /// Vendor and category matches cover many apps, so they keep the app's own name.
+    fn generic_profile(
+        &self,
+        index: usize,
+        signals: &ContextSignals,
+        confidence: f32,
+    ) -> ContextProfile {
+        let mut profile = self.matched_profile(index, ContextSource::NativeProcess, confidence);
+        if let Some(name) = signals
+            .process_alias
+            .as_deref()
+            .map(str::trim)
+            .filter(|name| !name.is_empty())
+        {
+            profile.app_label = name.chars().take(40).collect();
+        }
         profile
     }
 }
@@ -242,6 +303,8 @@ fn validate_definitions(definitions: &[ProfileDefinition]) -> Result<(), String>
     let mut host_suffixes = HashMap::<String, &str>::new();
     let mut native_identities = HashMap::<String, &str>::new();
     let mut process_aliases = HashMap::<String, &str>::new();
+    let mut native_prefixes = HashMap::<String, &str>::new();
+    let mut app_categories = HashMap::<String, &str>::new();
 
     for definition in definitions {
         if !is_valid_profile_id(&definition.id) {
@@ -267,6 +330,8 @@ fn validate_definitions(definitions: &[ProfileDefinition]) -> Result<(), String>
             && definition.native_identities.is_empty()
             && definition.process_aliases.is_empty()
             && definition.title_markers.is_empty()
+            && definition.native_prefixes.is_empty()
+            && definition.app_categories.is_empty()
         {
             return Err(format!("profile {} has no matcher", definition.id));
         }
@@ -307,6 +372,29 @@ fn validate_definitions(definitions: &[ProfileDefinition]) -> Result<(), String>
             "process alias",
             normalize_identity,
         )?;
+        validate_unique_values(
+            &definition.id,
+            &definition.native_prefixes,
+            &mut native_prefixes,
+            "native prefix",
+            normalize_identity,
+        )?;
+        validate_unique_values(
+            &definition.id,
+            &definition.app_categories,
+            &mut app_categories,
+            "app category",
+            normalize_identity,
+        )?;
+        for prefix in &definition.native_prefixes {
+            let prefix = normalize_identity(prefix);
+            if prefix.len() < 3 || !prefix.ends_with('.') || prefix.starts_with('.') {
+                return Err(format!(
+                    "profile {} has an unbounded native prefix {}",
+                    definition.id, prefix
+                ));
+            }
+        }
 
         for host in definition
             .exact_hosts
@@ -357,15 +445,11 @@ fn validate_unique_values<'a>(
 fn profile_prefix_matches_family(id: &str, family: ContextFamily) -> bool {
     let prefix = id.split('.').next().unwrap_or_default();
     match family {
-        ContextFamily::Email => prefix == "email",
-        ContextFamily::WorkChat => prefix == "chat",
-        ContextFamily::PersonalChat => prefix == "message",
-        ContextFamily::Document => prefix == "doc",
-        ContextFamily::ProjectManagement => prefix == "project",
+        ContextFamily::WorkChat => matches!(prefix, "chat" | "email" | "support"),
+        ContextFamily::PersonalChat => matches!(prefix, "message" | "social"),
+        ContextFamily::Document => matches!(prefix, "doc" | "project"),
         ContextFamily::DeveloperCollaboration => prefix == "dev",
         ContextFamily::PromptOrCode => matches!(prefix, "code" | "prompt"),
-        ContextFamily::Support => prefix == "support",
-        ContextFamily::Social => prefix == "social",
         ContextFamily::General => prefix == "general",
     }
 }
@@ -433,7 +517,13 @@ mod tests {
                     native_identity: Some(format!("{identity}.evil")),
                     ..ContextSignals::default()
                 };
-                assert_ne!(registry.classify(&near_match).id, definition.id);
+                let covered_by_prefix = definition
+                    .native_prefixes
+                    .iter()
+                    .any(|prefix| identity.starts_with(prefix.as_str()));
+                if !covered_by_prefix {
+                    assert_ne!(registry.classify(&near_match).id, definition.id);
+                }
             }
             for alias in &definition.process_aliases {
                 let signals = ContextSignals {
@@ -491,7 +581,7 @@ mod tests {
 
         let invalid = ProfileDefinition {
             id: "email.invalid".to_string(),
-            family: ContextFamily::Email,
+            family: ContextFamily::WorkChat,
             app_label: "Invalid".to_string(),
             icon_key: "email".to_string(),
             override_id: Some("free-form-prompt".to_string()),
@@ -500,9 +590,166 @@ mod tests {
             native_identities: Vec::new(),
             process_aliases: Vec::new(),
             title_markers: Vec::new(),
+            native_prefixes: Vec::new(),
+            app_categories: Vec::new(),
+            scene_id: None,
             release_tier: ReleaseTier::Extended,
         };
         assert!(AppRegistry::build(vec![invalid]).is_err());
+    }
+
+    fn native_app(identity: &str, name: &str, category: Option<&str>) -> ContextSignals {
+        ContextSignals {
+            native_identity: Some(identity.to_string()),
+            process_alias: Some(name.to_string()),
+            app_category: category.map(str::to_string),
+            ..ContextSignals::default()
+        }
+    }
+
+    #[test]
+    fn app_registry_matches_vendor_prefixes_with_the_app_name() {
+        let registry = AppRegistry::builtin().unwrap();
+        let toolbox = registry.classify(&native_app(
+            "com.jetbrains.toolbox",
+            "JetBrains Toolbox",
+            None,
+        ));
+        assert_eq!(toolbox.id, "dev.jetbrains");
+        assert_eq!(toolbox.app_label, "JetBrains Toolbox");
+        let codex = registry.classify(&native_app("com.openai.codex", "Codex", None));
+        assert_eq!(
+            (codex.id.as_str(), codex.family),
+            ("prompt.chatgpt", ContextFamily::PromptOrCode)
+        );
+        assert_eq!(
+            registry
+                .classify(&native_app("ai.elementlabs.lmstudio", "LM Studio", None))
+                .family,
+            ContextFamily::PromptOrCode
+        );
+        assert_eq!(
+            registry
+                .classify(&native_app("com.openaixyz.app", "Other", None))
+                .id,
+            "general.native"
+        );
+        assert_eq!(
+            registry.classify(&native_app("mail.ai", "Other", None)).id,
+            "general.native"
+        );
+    }
+
+    #[test]
+    fn app_registry_uses_app_category_only_as_last_resort() {
+        let registry = AppRegistry::builtin().unwrap();
+        let tool = registry.classify(&native_app(
+            "com.example.tool",
+            "Example Tool",
+            Some("public.app-category.developer-tools"),
+        ));
+        assert_eq!(tool.family, ContextFamily::DeveloperCollaboration);
+        assert_eq!(tool.app_label, "Example Tool");
+        assert_eq!(
+            registry
+                .classify(&native_app(
+                    "com.example.friends",
+                    "Friends",
+                    Some("public.app-category.social-networking"),
+                ))
+                .family,
+            ContextFamily::PersonalChat
+        );
+        // A specific entry still wins over the bundle's declared category.
+        assert_eq!(
+            registry
+                .classify(&native_app(
+                    "com.tencent.qq",
+                    "QQ",
+                    Some("public.app-category.developer-tools"),
+                ))
+                .id,
+            "message.qq"
+        );
+        assert_eq!(
+            registry
+                .classify(&native_app(
+                    "com.example.planner",
+                    "Planner",
+                    Some("public.app-category.productivity"),
+                ))
+                .id,
+            "general.native"
+        );
+        let browser = ContextSignals {
+            is_supported_browser: true,
+            ..native_app(
+                "com.example.browser",
+                "Browser",
+                Some("public.app-category.developer-tools"),
+            )
+        };
+        assert_eq!(registry.classify(&browser).id, "general.browser");
+    }
+
+    #[test]
+    fn app_registry_sorts_ai_tools_and_ides_like_the_reference_setup() {
+        let registry = AppRegistry::builtin().unwrap();
+        for id in [
+            "com.exafunction.windsurf",
+            "com.electron.factory",
+            "com.openai.codex",
+            "com.google.geminimacos",
+            "com.anysphere.sand",
+            "com.google.antigravity",
+            "ai.elementlabs.lmstudio",
+            "ai.unsloth.studio",
+            "dev.zcode.app",
+            "ai.opencode.desktop",
+            "com.deepseek.dsh",
+        ] {
+            assert_eq!(
+                registry.classify(&native_app(id, "App", None)).family,
+                ContextFamily::PromptOrCode,
+                "{id}"
+            );
+        }
+        for id in [
+            "com.microsoft.vscode",
+            "com.apple.dt.xcode",
+            "com.danpristupov.fork",
+            "com.github.electron",
+            "com.jetbrains.webstorm",
+            "com.jetbrains.intellij",
+            "com.jetbrains.toolbox",
+            "com.jetbrains.pycharm",
+            "com.dbx.app",
+            "cn.apifox.app",
+        ] {
+            assert_eq!(
+                registry.classify(&native_app(id, "App", None)).family,
+                ContextFamily::DeveloperCollaboration,
+                "{id}"
+            );
+        }
+    }
+
+    #[test]
+    fn app_registry_email_apps_suggest_the_email_scene() {
+        let registry = AppRegistry::builtin().unwrap();
+        let mail = registry.classify(&native_app("com.apple.mail", "Mail", None));
+        assert_eq!(mail.family, ContextFamily::WorkChat);
+        assert_eq!(registry.scene_hint(&mail.id), Some("preset_email"));
+        assert_eq!(registry.scene_hint("chat.slack"), None);
+        assert!(registry
+            .definitions()
+            .iter()
+            .filter_map(|definition| definition.scene_id.as_deref())
+            .all(|scene_id| crate::scenes::default_preset_scene(
+                &crate::storage::AppConfig::default(),
+                scene_id
+            )
+            .is_some()));
     }
 
     #[test]
@@ -519,6 +766,9 @@ mod tests {
                 native_identities: Vec::new(),
                 process_aliases: Vec::new(),
                 title_markers: Vec::new(),
+                native_prefixes: Vec::new(),
+                app_categories: Vec::new(),
+                scene_id: None,
                 release_tier: ReleaseTier::Extended,
             })
             .collect();

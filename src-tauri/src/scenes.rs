@@ -116,11 +116,7 @@ struct Preset {
 const PRESETS: &[Preset] = &[
     Preset {
         id: "preset_chat",
-        families: &[
-            ContextFamily::WorkChat,
-            ContextFamily::PersonalChat,
-            ContextFamily::Social,
-        ],
+        families: &[ContextFamily::WorkChat, ContextFamily::PersonalChat],
         name: ("聊天消息", "Chat messages"),
         description: (
             "微信、飞书、Slack 等即时聊天和社交应用。",
@@ -136,11 +132,12 @@ const PRESETS: &[Preset] = &[
     },
     Preset {
         id: "preset_email",
-        families: &[ContextFamily::Email, ContextFamily::Support],
+        // Not tied to a category: recognized mail and support apps pick it automatically.
+        families: &[],
         name: ("邮件", "Email"),
         description: (
-            "邮件和客服回复。",
-            "Email and customer support replies.",
+            "邮件和客服回复，识别出的邮件应用会自动使用。",
+            "Email and customer support replies. Recognized mail apps use it automatically.",
         ),
         prompt: (
             "整理为邮件正文：说到收件人时加上称呼，正文分成简短段落，结尾可以加一句简短问候；不要生成主题，不要承诺原话没有说的内容。",
@@ -152,7 +149,7 @@ const PRESETS: &[Preset] = &[
     },
     Preset {
         id: "preset_document",
-        families: &[ContextFamily::Document, ContextFamily::ProjectManagement],
+        families: &[ContextFamily::Document],
         name: ("文档笔记", "Docs and notes"),
         description: (
             "文档、笔记和项目管理工具。",
@@ -226,39 +223,31 @@ pub fn default_preset_scene(config: &AppConfig, preset_id: &str) -> Option<Custo
     ))
 }
 
-fn legacy_system_family(scene_id: &str) -> Option<ContextFamily> {
+fn legacy_system_scene(
+    scene_id: &str,
+) -> Option<((&'static str, &'static str), Option<ContextFamily>)> {
+    // Categories that were merged into others keep the old scene but give it no category.
     Some(match scene_id {
-        "system_email" => ContextFamily::Email,
-        "system_work_chat" => ContextFamily::WorkChat,
-        "system_personal_chat" => ContextFamily::PersonalChat,
-        "system_document" => ContextFamily::Document,
-        "system_project_management" => ContextFamily::ProjectManagement,
-        "system_developer_collaboration" => ContextFamily::DeveloperCollaboration,
-        "system_prompt_or_code" => ContextFamily::PromptOrCode,
-        "system_support" => ContextFamily::Support,
-        "system_social" => ContextFamily::Social,
+        "system_email" => (("邮件", "Email"), None),
+        "system_work_chat" => (("工作聊天", "Work chat"), Some(ContextFamily::WorkChat)),
+        "system_personal_chat" => (
+            ("个人聊天", "Personal chat"),
+            Some(ContextFamily::PersonalChat),
+        ),
+        "system_document" => (("文档", "Documents"), Some(ContextFamily::Document)),
+        "system_project_management" => (("项目管理", "Project management"), None),
+        "system_developer_collaboration" => (
+            ("开发协作", "Developer collaboration"),
+            Some(ContextFamily::DeveloperCollaboration),
+        ),
+        "system_prompt_or_code" => (
+            ("提示词与代码", "Prompts and code"),
+            Some(ContextFamily::PromptOrCode),
+        ),
+        "system_support" => (("客服", "Support"), None),
+        "system_social" => (("社交", "Social"), None),
         _ => return None,
     })
-}
-
-fn family_name(family: ContextFamily, chinese: bool) -> &'static str {
-    let (zh, en) = match family {
-        ContextFamily::Email => ("邮件", "Email"),
-        ContextFamily::WorkChat => ("工作聊天", "Work chat"),
-        ContextFamily::PersonalChat => ("个人聊天", "Personal chat"),
-        ContextFamily::Document => ("文档", "Documents"),
-        ContextFamily::ProjectManagement => ("项目管理", "Project management"),
-        ContextFamily::DeveloperCollaboration => ("开发协作", "Developer collaboration"),
-        ContextFamily::PromptOrCode => ("提示词与代码", "Prompts and code"),
-        ContextFamily::Support => ("客服", "Support"),
-        ContextFamily::Social => ("社交", "Social"),
-        ContextFamily::General => ("其他应用", "Other apps"),
-    };
-    if chinese {
-        zh
-    } else {
-        en
-    }
 }
 
 fn assign_if_free(assignments: &mut Vec<FamilySceneAssignment>, family: ContextFamily, id: &str) {
@@ -306,7 +295,7 @@ pub(crate) fn seed_presets(config: &mut AppConfig) {
         .retain(|assignment| ids.contains(assignment.scene_id.trim()));
 
     for item in std::mem::take(&mut config.system_scene_overrides) {
-        let Some(family) = legacy_system_family(item.id.trim()) else {
+        let Some((label, family)) = legacy_system_scene(item.id.trim()) else {
             continue;
         };
         let prompt = item.prompt_template.trim();
@@ -318,9 +307,9 @@ pub(crate) fn seed_presets(config: &mut AppConfig) {
             continue;
         }
         let name = if chinese {
-            format!("{}（旧版设置）", family_name(family, true))
+            format!("{}（旧版设置）", label.0)
         } else {
-            format!("{} (previous)", family_name(family, false))
+            format!("{} (previous)", label.1)
         };
         config.custom_scenes.push(CustomScene {
             id: id.clone(),
@@ -330,7 +319,9 @@ pub(crate) fn seed_presets(config: &mut AppConfig) {
             updated_at: timestamp.clone(),
             ..CustomScene::default()
         });
-        assign_if_free(&mut config.family_scene_assignments, family, &id);
+        if let Some(family) = family {
+            assign_if_free(&mut config.family_scene_assignments, family, &id);
+        }
     }
 
     restore_missing_presets(config);
@@ -398,6 +389,35 @@ pub fn find_scene<'a>(config: &'a AppConfig, scene_id: &str) -> Option<&'a Custo
         .find(|scene| scene.id == scene_id)
 }
 
+/// Scene an app gets from its app rule, then its category, whether or not scenes are turned on.
+fn app_scene<'a>(
+    config: &'a AppConfig,
+    family: ContextFamily,
+    mapped_scene_id: Option<&str>,
+) -> Option<(&'a CustomScene, SceneOrigin)> {
+    if mapped_scene_id.is_some_and(|id| id.trim() == NO_SCENE_ID) {
+        return None;
+    }
+    if let Some(scene) = mapped_scene_id.and_then(|id| find_scene(config, id)) {
+        return Some((scene, SceneOrigin::App));
+    }
+    config
+        .family_scene_assignments
+        .iter()
+        .find(|assignment| assignment.family == family)
+        .and_then(|assignment| find_scene(config, &assignment.scene_id))
+        .map(|scene| (scene, SceneOrigin::Family))
+}
+
+/// Id of the scene [`app_scene`] picks, used to compare an app rule with automatic recognition.
+pub fn app_scene_id<'a>(
+    config: &'a AppConfig,
+    family: ContextFamily,
+    mapped_scene_id: Option<&str>,
+) -> Option<&'a str> {
+    app_scene(config, family, mapped_scene_id).map(|(scene, _)| scene.id.as_str())
+}
+
 /// Scene used when the user has not chosen one for this dictation.
 pub fn automatic_scene(
     config: &AppConfig,
@@ -407,24 +427,10 @@ pub fn automatic_scene(
     if !config.context_adaptation_enabled {
         return None;
     }
-    if mapped_scene_id.is_some_and(|id| id.trim() == NO_SCENE_ID) {
-        return None;
-    }
-    if let Some(scene) = mapped_scene_id.and_then(|id| find_scene(config, id)) {
-        return Some(ResolvedScene {
-            scene: scene.clone(),
-            origin: SceneOrigin::App,
-        });
-    }
-    config
-        .family_scene_assignments
-        .iter()
-        .find(|assignment| assignment.family == family)
-        .and_then(|assignment| find_scene(config, &assignment.scene_id))
-        .map(|scene| ResolvedScene {
-            scene: scene.clone(),
-            origin: SceneOrigin::Family,
-        })
+    app_scene(config, family, mapped_scene_id).map(|(scene, origin)| ResolvedScene {
+        scene: scene.clone(),
+        origin,
+    })
 }
 
 /// Priority: this dictation's choice, then the app rule, then the app category.
@@ -834,8 +840,13 @@ mod tests {
                 .find(|a| a.family == family)
                 .map(|a| a.scene_id.as_str())
         };
-        assert_eq!(scene_for(ContextFamily::Email), Some("custom_legacy_email"));
-        assert_eq!(scene_for(ContextFamily::Support), Some("preset_email"));
+        assert_eq!(scene_for(ContextFamily::WorkChat), Some("preset_chat"));
+        assert!(config
+            .family_scene_assignments
+            .iter()
+            .all(|assignment| assignment.scene_id != "custom_legacy_email"));
+        assert!(find_scene(&config, "custom_legacy_email")
+            .is_some_and(|scene| scene.name == "邮件（旧版设置）"));
         assert_eq!(scene_for(ContextFamily::Document), Some("preset_document"));
         assert_eq!(scene_for(ContextFamily::General), None);
         assert!(config.system_scene_overrides.is_empty());

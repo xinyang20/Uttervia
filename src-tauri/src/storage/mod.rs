@@ -694,6 +694,17 @@ impl AppConfig {
                     serde_json::Value::Array(Vec::new()),
                 );
             }
+            if let Some(assignments) = object
+                .get_mut("family_scene_assignments")
+                .and_then(serde_json::Value::as_array_mut)
+            {
+                // Merged categories follow the category they joined instead of keeping their own scene.
+                assignments.retain(|assignment| {
+                    !assignment["family"]
+                        .as_str()
+                        .is_some_and(ContextFamily::is_merged_name)
+                });
+            }
         }
         let has_capsule_auto_hide = value
             .as_object()
@@ -1050,7 +1061,9 @@ fn sanitize_family_scene_assignments(
         assignment.scene_id = sanitize_scene_string(&assignment.scene_id, SCENE_ID_MAX_CHARS);
     }
     assignments.retain(|assignment| {
-        valid_ids.contains(assignment.scene_id.as_str()) && seen_families.insert(assignment.family)
+        assignment.family != ContextFamily::General
+            && valid_ids.contains(assignment.scene_id.as_str())
+            && seen_families.insert(assignment.family)
     });
 }
 
@@ -1763,32 +1776,18 @@ fn legacy_profile_for_name(registry: &AppRegistry, app_name: &str) -> Option<Con
 
 fn context_family_db_value(family: ContextFamily) -> &'static str {
     match family {
-        ContextFamily::Email => "email",
         ContextFamily::WorkChat => "work_chat",
         ContextFamily::PersonalChat => "personal_chat",
         ContextFamily::Document => "document",
-        ContextFamily::ProjectManagement => "project_management",
         ContextFamily::DeveloperCollaboration => "developer_collaboration",
         ContextFamily::PromptOrCode => "prompt_or_code",
-        ContextFamily::Support => "support",
-        ContextFamily::Social => "social",
         ContextFamily::General => "general",
     }
 }
 
 fn context_family_from_db(value: &str) -> ContextFamily {
-    match value {
-        "email" => ContextFamily::Email,
-        "work_chat" => ContextFamily::WorkChat,
-        "personal_chat" => ContextFamily::PersonalChat,
-        "document" => ContextFamily::Document,
-        "project_management" => ContextFamily::ProjectManagement,
-        "developer_collaboration" => ContextFamily::DeveloperCollaboration,
-        "prompt_or_code" => ContextFamily::PromptOrCode,
-        "support" => ContextFamily::Support,
-        "social" => ContextFamily::Social,
-        _ => ContextFamily::General,
-    }
+    serde_json::from_value(serde_json::Value::String(value.to_string()))
+        .unwrap_or(ContextFamily::General)
 }
 
 // ─── DictionaryStore (SQLite backed) ───
@@ -2860,7 +2859,9 @@ mod tests {
             }
         ]);
         value["family_scene_assignments"] = serde_json::json!([
+            { "family": "email", "scene_id": "custom_focus" },
             { "family": "email", "scene_id": "  builtin_professional_email  " },
+            { "family": "project_management", "scene_id": "custom_focus" },
             { "family": "work_chat", "scene_id": " custom_focus " },
             { "family": "work_chat", "scene_id": "custom_focus" },
             { "family": "general", "scene_id": "custom_focus" },
@@ -2871,16 +2872,10 @@ mod tests {
 
         assert_eq!(
             config.family_scene_assignments,
-            vec![
-                FamilySceneAssignment {
-                    family: ContextFamily::WorkChat,
-                    scene_id: "custom_focus".to_string(),
-                },
-                FamilySceneAssignment {
-                    family: ContextFamily::General,
-                    scene_id: "custom_focus".to_string(),
-                },
-            ]
+            vec![FamilySceneAssignment {
+                family: ContextFamily::WorkChat,
+                scene_id: "custom_focus".to_string(),
+            },]
         );
     }
 
@@ -3625,7 +3620,7 @@ mod tests {
         assert_eq!(entries[1].context_profile_id, "email.gmail");
         assert_eq!(entries[1].context_label, "Gmail");
         assert_eq!(entries[1].context_icon_key, "gmail");
-        assert_eq!(entries[1].context_family, ContextFamily::Email);
+        assert_eq!(entries[1].context_family, ContextFamily::WorkChat);
         assert_eq!(entries[1].provider_kind, HistoryProviderKind::Local);
         assert_eq!(entries[0].context_profile_id, "general.native");
         assert_eq!(entries[0].context_label, "General");

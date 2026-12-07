@@ -462,15 +462,11 @@
     "editShortcut": "修改选区"
   },
   "contextFamilies": {
-    "email": "邮件",
     "work_chat": "工作聊天",
     "personal_chat": "私人聊天",
     "document": "文档",
-    "project_management": "项目管理",
     "developer_collaboration": "开发协作",
     "prompt_or_code": "提示词或代码",
-    "support": "客户支持",
-    "social": "社交",
     "general": "通用"
   },
   "dictionary": {

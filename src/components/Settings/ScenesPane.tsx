@@ -20,12 +20,14 @@ import {
 } from '../../lib/tauri'
 import { importCustomScenesJson, serializeCustomScenes } from '../../lib/scenes/sceneImportExport'
 import {
-  SCENE_FAMILIES,
+  CATEGORY_FAMILIES,
   SCENE_REPLACEMENTS_MAX,
   invalidRegex,
+  isOfficialApp,
   normalizeSceneFormatting,
   normalizeSceneStyle,
   effectiveAppFamily,
+  effectiveAppScene,
   sceneSummary,
   useSceneCopy,
   type SceneCopy,
@@ -132,14 +134,24 @@ export function ScenesPane() {
 
   const sceneTargets = useSceneTargets()
   const [familyFilter, setFamilyFilter] = useState<ContextFamily | ''>('')
+  const [hideOfficial, setHideOfficial] = useState(true)
   const appsByFamily = useMemo(() => {
     const groups = new Map<ContextFamily, SceneAppTarget[]>()
     for (const app of sceneTargets.targets?.apps ?? []) {
+      if (hideOfficial && isOfficialApp(app)) continue
       const family = effectiveAppFamily(app)
       groups.set(family, [...(groups.get(family) ?? []), app])
     }
     return groups
-  }, [sceneTargets.targets])
+  }, [hideOfficial, sceneTargets.targets])
+  const appCountByScene = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const app of sceneTargets.targets?.apps ?? []) {
+      const id = effectiveAppScene(config, app)?.id
+      if (id) counts.set(id, (counts.get(id) ?? 0) + 1)
+    }
+    return counts
+  }, [config, sceneTargets.targets])
   const showFamilyApps = (family: ContextFamily) => {
     setFamilyFilter(family)
     document.getElementById('scene-apps')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
@@ -285,7 +297,7 @@ export function ScenesPane() {
           </p>
         </div>
         <div className="grid grid-cols-1 gap-2 min-[840px]:grid-cols-2">
-          {SCENE_FAMILIES.map((family) => {
+          {CATEGORY_FAMILIES.map((family) => {
             const selected =
               config.family_scene_assignments.find((assignment) => assignment.family === family)
                 ?.scene_id ?? ''
@@ -346,6 +358,8 @@ export function ScenesPane() {
         loading={sceneTargets.loading}
         error={sceneTargets.error}
         familyFilter={familyFilter}
+        hideOfficial={hideOfficial}
+        onHideOfficialChange={setHideOfficial}
         onFamilyFilterChange={setFamilyFilter}
         onReload={() => void sceneTargets.reload()}
         onTargetsChange={sceneTargets.setTargets}
@@ -440,6 +454,7 @@ export function ScenesPane() {
                   copy={copy}
                   scene={scene}
                   families={families}
+                  appCount={appCountByScene.get(scene.id) ?? 0}
                   confirmingDelete={deleteCandidateId === scene.id}
                   onEdit={() => setEditor(withOptions(scene))}
                   onDuplicate={() => void handleDuplicate(scene)}
@@ -466,6 +481,7 @@ function SceneCard({
   copy,
   scene,
   families,
+  appCount,
   confirmingDelete,
   onEdit,
   onDuplicate,
@@ -476,6 +492,7 @@ function SceneCard({
   copy: SceneCopy
   scene: CustomScene
   families: ContextFamily[]
+  appCount: number
   confirmingDelete: boolean
   onEdit: () => void
   onDuplicate: () => void
@@ -533,7 +550,9 @@ function SceneCard({
       <p className="mt-2 text-[11px] text-text-tertiary">
         {families.length > 0
           ? `${copy.usedBy}：${families.map((family) => copy.families[family]).join('、')}`
-          : copy.notUsed}
+          : appCount > 0
+            ? copy.usedByApps(appCount)
+            : copy.notUsed}
       </p>
       {confirmingDelete && (
         <div className="mt-2 rounded-[8px] border border-error/20 bg-error/10 px-3 py-2">

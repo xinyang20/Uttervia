@@ -10,15 +10,11 @@ import { useSceneCopy } from '../../lib/scenes/sceneOptions'
 const NO_SCENE_ID = 'none'
 
 const CONTEXT_FAMILIES: ContextFamily[] = [
-  'email',
   'work_chat',
   'personal_chat',
   'document',
-  'project_management',
-  'developer_collaboration',
   'prompt_or_code',
-  'support',
-  'social',
+  'developer_collaboration',
   'general',
 ]
 

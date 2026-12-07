@@ -236,14 +236,14 @@ mod context_prompt_contract_tests {
 
     #[test]
     fn context_prompt_families_are_distinct_without_app_labels_or_raw_signals() {
-        let email = prompt_for(&context(ContextFamily::Email, Some("gmail")));
+        let email = prompt_for(&context(ContextFamily::WorkChat, Some("gmail")));
         let chat = prompt_for(&context(ContextFamily::WorkChat, Some("slack")));
         let code = prompt_for(&context(
             ContextFamily::DeveloperCollaboration,
             Some("github"),
         ));
 
-        assert!(email.contains("email body"));
+        assert!(email.contains("artifact=Email"));
         assert!(chat.contains("concise"));
         assert!(code.contains("technical identifiers"));
         for prompt in [email, chat, code] {
@@ -282,7 +282,7 @@ mod context_prompt_contract_tests {
         )
         .unwrap();
         let prompt = build_context_system_prompt(ContextPromptOptions {
-            context: &context(ContextFamily::Email, None),
+            context: &context(ContextFamily::WorkChat, None),
             dictionary: &[],
             correction_rules: &[],
             polish_style: "clean",
@@ -310,15 +310,11 @@ mod context_prompt_contract_tests {
         let families = family_fixture["families"].as_object().unwrap();
         for family in [
             "general",
-            "email",
             "work_chat",
             "personal_chat",
             "document",
-            "project_management",
             "developer_collaboration",
             "prompt_or_code",
-            "support",
-            "social",
         ] {
             assert!(families.contains_key(family), "missing {family} fixture");
         }

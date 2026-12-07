@@ -4,12 +4,8 @@ import {
   Code2,
   FileText,
   GitPullRequest,
-  Headphones,
-  ListTodo,
-  Mail,
   MessageCircle,
   MessagesSquare,
-  Share2,
 } from 'lucide-react'
 
 import type { ContextFamily } from '../stores/appStore'
@@ -21,15 +17,11 @@ interface Props {
 }
 
 const FALLBACK_ICON_BY_FAMILY: Record<ContextFamily, LucideIcon> = {
-  email: Mail,
   work_chat: MessagesSquare,
   personal_chat: MessageCircle,
   document: FileText,
-  project_management: ListTodo,
   developer_collaboration: GitPullRequest,
   prompt_or_code: Code2,
-  support: Headphones,
-  social: Share2,
   general: AppWindow,
 }
 

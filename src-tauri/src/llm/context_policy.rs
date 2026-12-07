@@ -23,16 +23,6 @@ impl ContextPolicy {
         use MarkupPolicy::*;
 
         match family {
-            ContextFamily::Email => Self {
-                artifact_kind: Email,
-                formality: Professional,
-                density: Balanced,
-                markup: PlainText,
-                list_behavior: NumberWhenExplicit,
-                sentence_completeness: true,
-                preserve_technical_tokens: true,
-                forbidden_additions: &["subject line", "recipient not spoken"],
-            },
             ContextFamily::WorkChat => Self {
                 artifact_kind: Message,
                 formality: Neutral,
@@ -63,16 +53,6 @@ impl ContextPolicy {
                 preserve_technical_tokens: true,
                 forbidden_additions: &["title", "executive summary", "citation"],
             },
-            ContextFamily::ProjectManagement => Self {
-                artifact_kind: TaskUpdate,
-                formality: Neutral,
-                density: Compact,
-                markup: Light,
-                list_behavior: Preserve,
-                sentence_completeness: true,
-                preserve_technical_tokens: true,
-                forbidden_additions: &["assignee", "deadline", "ticket field"],
-            },
             ContextFamily::DeveloperCollaboration => Self {
                 artifact_kind: DeveloperNote,
                 formality: Neutral,
@@ -92,26 +72,6 @@ impl ContextPolicy {
                 sentence_completeness: true,
                 preserve_technical_tokens: true,
                 forbidden_additions: &["code", "requirements", "acceptance criteria"],
-            },
-            ContextFamily::Support => Self {
-                artifact_kind: SupportReply,
-                formality: Professional,
-                density: Balanced,
-                markup: PlainText,
-                list_behavior: NumberWhenExplicit,
-                sentence_completeness: true,
-                preserve_technical_tokens: true,
-                forbidden_additions: &["policy", "refund promise", "resolution guarantee"],
-            },
-            ContextFamily::Social => Self {
-                artifact_kind: SocialPost,
-                formality: Casual,
-                density: Compact,
-                markup: PlainText,
-                list_behavior: Preserve,
-                sentence_completeness: true,
-                preserve_technical_tokens: false,
-                forbidden_additions: &["hashtag", "emoji", "call to action"],
             },
             ContextFamily::General => Self {
                 artifact_kind: Prose,
@@ -137,9 +97,6 @@ impl ContextPolicy {
 
     pub fn render_family_rules(&self, family: ContextFamily) -> String {
         let family_rule = match family {
-            ContextFamily::Email => {
-                "Email: produce an email body when there is enough content. Use a greeting when the recipient is spoken, concise body paragraphs, and a light closing when appropriate. Do not generate a subject unless explicitly requested."
-            }
             ContextFamily::WorkChat => {
                 "Work chat: keep it casual and concise while preserving the user's tone. Use short sentences or simple line breaks when helpful. No greeting or sign-off."
             }
@@ -147,22 +104,13 @@ impl ContextPolicy {
                 "Personal chat: keep the user's casual voice and short-message rhythm; do not turn it into a status report."
             }
             ContextFamily::Document => {
-                "Document: use coherent paragraphs. Use short headings or bullet points when the spoken structure has sections, takeaways, or multiple items."
-            }
-            ContextFamily::ProjectManagement => {
-                "Project management: format as a compact update with bullets for progress, blockers, and next steps when spoken. Do not invent owners, deadlines, or ticket fields."
+                "Document: use coherent paragraphs. Use short headings or bullet points when the spoken structure has sections, takeaways, or multiple items. For task or project updates, use bullets for progress, blockers, and next steps when spoken. Do not invent owners, deadlines, or ticket fields."
             }
             ContextFamily::DeveloperCollaboration => {
                 "Developer collaboration: format as a concise review or engineering note. Use bullets for issue, impact, and suggestion when helpful. Preserve technical identifiers, API names, versions, paths, and error tokens exactly."
             }
             ContextFamily::PromptOrCode => {
                 "Prompt or code surface: make the spoken request explicit and usable. Use compact bullets for goal, constraints, and output shape when implied, but never invent code or unstated requirements."
-            }
-            ContextFamily::Support => {
-                "Support: write a clear, empathetic reply. Use short paragraphs or numbered steps when next actions are spoken. Do not invent policy, entitlement, refund, or resolution claims."
-            }
-            ContextFamily::Social => {
-                "Social: keep the user's voice and make it readable as a short post. No hashtags, emoji, or calls to action unless spoken."
             }
             ContextFamily::General => {
                 "General: lightly polish into directly usable prose without assuming an artifact type."
@@ -192,13 +140,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn context_policy_forbids_unspoken_social_and_support_content() {
-        let social = ContextPolicy::for_family(ContextFamily::Social);
-        assert!(social.forbidden_additions.contains(&"hashtag"));
-        assert!(social.forbidden_additions.contains(&"emoji"));
+    fn context_policy_keeps_chat_messages_free_of_letter_framing() {
+        let chat = ContextPolicy::for_family(ContextFamily::WorkChat);
+        assert!(chat.forbidden_additions.contains(&"greeting"));
+        assert!(chat.forbidden_additions.contains(&"sign-off"));
 
-        let support = ContextPolicy::for_family(ContextFamily::Support);
-        assert!(support.forbidden_additions.contains(&"refund promise"));
-        assert!(support.forbidden_additions.contains(&"policy"));
+        let personal = ContextPolicy::for_family(ContextFamily::PersonalChat);
+        assert!(personal.forbidden_additions.contains(&"business framing"));
     }
 }

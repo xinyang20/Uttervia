@@ -287,9 +287,10 @@ pub(crate) fn resolve_profile(
 ) -> ResolvedProfile {
     let builtin = registry.classify(signals);
     let Some(mapping) = mappings.find_match(signals) else {
+        let mapped_scene_id = registry.scene_hint(&builtin.id).map(str::to_string);
         return ResolvedProfile {
             profile: builtin,
-            mapped_scene_id: None,
+            mapped_scene_id,
         };
     };
     ResolvedProfile {
@@ -570,9 +571,29 @@ impl UserAppMappingStore {
             .to_vec()
     }
 
-    /// Category the built-in registry gives a rule target, ignoring user rules.
-    pub(crate) fn builtin_family(&self, matcher: &UserAppMatcher) -> ContextFamily {
-        self.registry.classify(&signals_for_matcher(matcher)).family
+    /// Removes enabled rules that pick the same category and scene as automatic recognition.
+    /// `builtin` returns the automatic category and suggested scene for a rule's target.
+    pub(crate) fn remove_redundant_rules(
+        &self,
+        config: &crate::storage::AppConfig,
+        builtin: impl Fn(&UserAppMatcher) -> (ContextFamily, Option<String>),
+    ) -> Result<usize, String> {
+        let redundant: Vec<UserAppMatcher> = self
+            .rules()
+            .into_iter()
+            .filter(|rule| {
+                let (family, scene_hint) = builtin(&rule.matcher);
+                rule.enabled
+                    && rule.family == family
+                    && crate::scenes::app_scene_id(config, rule.family, rule.scene_id.as_deref())
+                        == crate::scenes::app_scene_id(config, family, scene_hint.as_deref())
+            })
+            .map(|rule| rule.matcher)
+            .collect();
+        if !redundant.is_empty() {
+            self.remove_rules(&redundant)?;
+        }
+        Ok(redundant.len())
     }
 
     pub(crate) fn registry(&self) -> &AppRegistry {
@@ -670,7 +691,7 @@ mod tests {
         let created = collection
             .remember_scene(
                 &candidate,
-                ContextFamily::Email,
+                ContextFamily::WorkChat,
                 Some("preset_email".into()),
             )
             .unwrap();
@@ -759,7 +780,7 @@ mod tests {
             .save_candidate(
                 &web_candidate(2, "DOCS.EXAMPLE.COM"),
                 "Duplicate",
-                ContextFamily::Email,
+                ContextFamily::WorkChat,
                 None,
             )
             .is_err());
@@ -809,8 +830,15 @@ mod tests {
         let builtin = registry.classify(&signals);
         let resolved = resolve_profile(&registry, &collection, &signals);
 
-        assert_eq!(builtin.family, ContextFamily::Email);
+        assert_eq!(builtin.family, ContextFamily::WorkChat);
         assert_eq!(resolved.profile.family, ContextFamily::PersonalChat);
+        assert_eq!(resolved.mapped_scene_id, None);
+        assert_eq!(
+            resolve_profile(&registry, &UserAppMappingCollection::default(), &signals)
+                .mapped_scene_id
+                .as_deref(),
+            Some("preset_email")
+        );
         assert_eq!(resolved.profile.app_label, "Personal Gmail");
         assert_eq!(
             resolved.profile.source,

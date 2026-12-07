@@ -462,15 +462,11 @@
     "editShortcut": "選択範囲を編集"
   },
   "contextFamilies": {
-    "email": "メールアドレス",
     "work_chat": "仕事のチャット",
     "personal_chat": "個人のチャット",
     "document": "文書",
-    "project_management": "プロジェクト管理",
     "developer_collaboration": "開発者の協業",
     "prompt_or_code": "指示またはコード",
-    "support": "カスタマーサポート",
-    "social": "ソーシャル",
     "general": "一般"
   },
   "dictionary": {

@@ -109,6 +109,8 @@ export interface SceneAppTarget {
   id: string
   name: string
   builtinFamily: ContextFamily
+  /** Scene automatic recognition suggests before the category scene, such as Email for mail apps. */
+  builtinSceneId: string | null
   recognized: boolean
   /** False for apps that only have a rule and were not found in the scanned folders. */
   installed: boolean
@@ -126,6 +128,7 @@ export interface SceneWebsiteTarget {
   id: string
   name: string
   builtinFamily: ContextFamily
+  builtinSceneId: string | null
   hosts: string[]
   /** Built-in entries are read-only; rule entries were saved by the user while dictating. */
   userRule: boolean

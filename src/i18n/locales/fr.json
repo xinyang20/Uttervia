@@ -462,15 +462,11 @@
     "editShortcut": "Modifier la sélection"
   },
   "contextFamilies": {
-    "email": "E-mail",
     "work_chat": "Discussion professionnelle",
     "personal_chat": "Discussion personnelle",
     "document": "Document",
-    "project_management": "Gestion de projet",
     "developer_collaboration": "Collaboration entre développeurs",
     "prompt_or_code": "Consigne ou code",
-    "support": "Assistance",
-    "social": "Réseaux sociaux",
     "general": "Général"
   },
   "dictionary": {
