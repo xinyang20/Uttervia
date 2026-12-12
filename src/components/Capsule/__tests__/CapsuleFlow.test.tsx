@@ -1,5 +1,5 @@
 import React from 'react'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { invoke } from '@tauri-apps/api/core'
 import { useAppStore } from '../../../stores/appStore'
@@ -9,6 +9,7 @@ import {
   setSessionScene,
 } from '../../../lib/tauri'
 import { Capsule } from '../index'
+import { CapsuleRecording } from '../CapsuleRecording'
 
 const { startDragging } = vi.hoisted(() => ({
   startDragging: vi.fn().mockResolvedValue(undefined),
@@ -101,6 +102,26 @@ describe('Capsule flow states', () => {
     })
     render(<Capsule />)
     expect(screen.getByTestId('live-transcript')).toHaveTextContent('明天 review Uttervia 的设置')
+  })
+
+  it('scrolls a wrapped preview to the newest line before paint', () => {
+    const positions: number[] = []
+    function RecordingWithLayoutCheck() {
+      const text = useAppStore((s) => s.partialTranscript)
+      React.useLayoutEffect(() => {
+        positions.push(screen.getByTestId('live-transcript').scrollTop)
+      }, [text])
+      return <CapsuleRecording />
+    }
+    const height = vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(40)
+    try {
+      render(<RecordingWithLayoutCheck />)
+      height.mockReturnValue(60)
+      act(() => useAppStore.getState().setPartialTranscript('第一行\n第二行\n刚说的短句'))
+      expect(positions).toEqual([40, 60])
+    } finally {
+      height.mockRestore()
+    }
   })
 
   it('renders thinking state during polishing', () => {

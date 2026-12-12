@@ -34,7 +34,7 @@ describe('Uttervia navigation', () => {
       </MainLayout>,
     )
     expect(screen.getByText('Uttervia')).toBeInTheDocument()
-    expect(screen.getByText('Uttervia · 0.0.1')).toBeInTheDocument()
+    expect(screen.getByText('Uttervia · 0.0.2')).toBeInTheDocument()
     expect(screen.getAllByRole('button')).toHaveLength(7)
     fireEvent.click(screen.getByRole('button', { name: 'Input statistics' }))
     expect(window.location.hash).toBe('#/statistics')

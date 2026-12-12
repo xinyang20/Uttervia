@@ -144,8 +144,13 @@ describe('useTauriEvents', () => {
     expect(usePipelineFailureStore.getState().failure).toBeNull()
   })
 
-  it('clears stale capsule errors when a new pipeline run starts preparing', async () => {
-    useAppStore.setState({ pipelineError: 'Previous failure' })
+  it('clears stale errors and text before a shortcut starts another recording', async () => {
+    useAppStore.setState({
+      pipelineError: 'Previous failure',
+      partialTranscript: '上一段预览',
+      finalTranscript: '上一段结果',
+      polishedText: '上一次润色',
+    })
     render(<HookHarness />)
 
     await waitFor(() => {
@@ -156,7 +161,17 @@ describe('useTauriEvents', () => {
       eventListeners.get('pipeline:state')?.({ payload: 'preparing' })
     })
 
-    expect(useAppStore.getState().pipelineError).toBeNull()
+    expect(useAppStore.getState()).toMatchObject({
+      pipelineError: null,
+      partialTranscript: '',
+      finalTranscript: '',
+      polishedText: '',
+    })
+    act(() => {
+      eventListeners.get('pipeline:state')?.({ payload: 'recording' })
+      eventListeners.get('stt:partial')?.({ payload: '本次预览' })
+    })
+    expect(useAppStore.getState().partialTranscript).toBe('本次预览')
   })
 
   it('forwards one Rust session-invalid event to the shared coordinator in Strict Mode', async () => {

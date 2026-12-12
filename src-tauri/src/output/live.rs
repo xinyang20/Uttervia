@@ -68,6 +68,22 @@ impl InsertionState {
         value
     }
 
+    /// Leave the unchanged prefix in place so an append never highlights the
+    /// preceding sentence. Compare scalars before converting to AX UTF-16 offsets.
+    fn changed_tail<'a>(&self, text: &'a str) -> (TextRange, &'a str) {
+        let mut start = 0;
+        let mut range = self.range;
+        for (before, after) in self.text.chars().zip(text.chars()) {
+            if before != after {
+                break;
+            }
+            start += before.len_utf8();
+            range.location += before.len_utf16();
+            range.length -= before.len_utf16();
+        }
+        (range, &text[start..])
+    }
+
     fn commit(&mut self, text: &str, value: Vec<u16>) {
         self.range.length = text.encode_utf16().count();
         self.text = text.to_string();
@@ -441,9 +457,12 @@ mod platform {
                 return Ok(());
             }
             let next_value = self.state.next_value(text);
-            let replacement = make_string(text)?;
+            let (range, tail) = self.state.changed_tail(text);
+            let replacement = make_string(tail)?;
             let attribute = make_string("AXSelectedText")?;
-            set_selected_range(&self.field, self.state.range)?;
+            if range.length != 0 {
+                set_selected_range(&self.field, range)?;
+            }
             if unsafe { AXUIElementSetAttributeValue(self.field.0, attribute.0, replacement.0) }
                 != AX_SUCCESS
             {
@@ -643,6 +662,33 @@ mod tests {
             String::from_utf16(&input.next_value("明天四点")).unwrap(),
             "前文明天四点后文"
         );
+    }
+
+    #[test]
+    fn live_updates_only_select_the_unstable_suffix() {
+        let mut input = state("前后", 1);
+        let before = "明天🙂三点。";
+        input.commit(before, input.next_value(before));
+        let (range, tail) = input.changed_tail("明天🙂三点。继续");
+        assert_eq!(range, input.caret());
+        assert_eq!(tail, "继续");
+        for (text, start, replacement) in [
+            ("明天🙂四点。", 5, "四点。"),
+            ("明天🙃", 3, "🙃"),
+            ("明天🙂三点", 7, ""),
+            ("", 1, ""),
+        ] {
+            let (range, tail) = input.changed_tail(text);
+            assert_eq!(range.location, start);
+            assert_eq!(range.location + range.length, input.caret().location);
+            assert_eq!(tail, replacement);
+            let mut actual = input.expected_value.clone();
+            actual.splice(
+                range.location..range.location + range.length,
+                tail.encode_utf16(),
+            );
+            assert_eq!(actual, input.next_value(text));
+        }
     }
 
     #[test]

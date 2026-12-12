@@ -404,7 +404,7 @@ fn append_dictionary_prompt(prompt: &mut String, dictionary: &[String]) {
         return;
     }
 
-    prompt.push_str("\n\nIMPORTANT: The following are the user's custom terms. Always use these exact spellings:");
+    prompt.push_str("\n\nCustom spellings: use a term only for a matching phrase in the source text. Keep the original if uncertain. Never add terms or reproduce the list.");
     for word in dictionary {
         let sanitized = sanitize_prompt_list_item(word);
         if !sanitized.is_empty() {

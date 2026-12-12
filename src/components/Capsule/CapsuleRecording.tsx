@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { motion, useReducedMotion } from 'framer-motion'
 import { X } from 'lucide-react'
@@ -16,7 +16,8 @@ export function CapsuleRecording() {
   const editingSelection = useAppStore((s) => s.editingSelection)
   const previewRef = useRef<HTMLParagraphElement>(null)
 
-  useEffect(() => {
+  // Keep the newest line in view before the webview paints a wrapped update.
+  useLayoutEffect(() => {
     if (previewRef.current) previewRef.current.scrollTop = previewRef.current.scrollHeight
   }, [partialTranscript])
 

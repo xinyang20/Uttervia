@@ -1,6 +1,6 @@
 [project]
 name = "uttervia-runtime"
-version = "0.0.1"
+version = "0.0.2"
 description = "Local, offline MLX text polishing worker for Uttervia"
 requires-python = ">=3.12,<3.13"
 dependencies = ["mlx-lm==0.32.2"]

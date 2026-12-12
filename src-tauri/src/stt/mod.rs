@@ -124,18 +124,13 @@ pub async fn create_provider_for_app(
     provider: &str,
     custom: Option<WhisperCompatConfig>,
     client: Option<reqwest::Client>,
+    entries: Vec<crate::storage::DictionaryEntry>,
     public_terms: std::sync::Arc<crate::term_match::PublicTerms>,
 ) -> Result<Box<dyn SttProvider>, AppError> {
     if provider == "local-model" {
-        use tauri::Manager;
         let models = crate::commands::local_models::configure_models(app)
             .await
             .map_err(AppError::Config)?;
-        let entries = app
-            .state::<crate::storage::DictionaryStore>()
-            .list()
-            .await
-            .unwrap_or_default();
         Ok(Box::new(local::LocalSttProvider::new(
             models,
             entries,

@@ -285,3 +285,14 @@ const observer = new IntersectionObserver(
 )
 observer.observe(hero)
 observer.observe(document.querySelector('#modes'))
+
+const sceneOptions = document.querySelectorAll('.scene-options button')
+for (const option of sceneOptions) {
+  option.addEventListener('click', () => {
+    for (const item of sceneOptions) {
+      const selected = item === option
+      item.setAttribute('aria-pressed', String(selected))
+      document.getElementById(item.getAttribute('aria-controls')).hidden = !selected
+    }
+  })
+}

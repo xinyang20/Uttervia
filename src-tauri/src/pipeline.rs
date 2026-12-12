@@ -808,7 +808,7 @@ pub struct PipelineHandle {
     selection_anchor: Arc<Mutex<Option<output::live::SelectionAnchor>>>,
     preloaded_config: Arc<Mutex<Option<storage::AppConfig>>>,
     preloaded_app_ctx: Arc<Mutex<Option<RecordingContext>>>,
-    preloaded_dictionary: Arc<Mutex<Option<Vec<String>>>>,
+    preloaded_dictionary: Arc<Mutex<Option<Vec<storage::DictionaryEntry>>>>,
     preloaded_public_terms: Arc<Mutex<Arc<crate::term_match::PublicTerms>>>,
     preloaded_correction_rules: Arc<Mutex<Option<Vec<llm::CorrectionRule>>>>,
     preloaded_selected_text: Arc<Mutex<Option<String>>>,
@@ -825,12 +825,28 @@ pub struct PipelineHandle {
     pipeline_lock: Arc<tokio::sync::Mutex<()>>,
 }
 
-fn dictionary_hints(
+fn dictation_dictionary(
+    provider: &str,
     text: &str,
     personal: &[storage::DictionaryEntry],
     public: &crate::term_match::PublicTerms,
     rules: &[llm::CorrectionRule],
-) -> Vec<llm::TermHint> {
+) -> (Vec<String>, Vec<llm::TermHint>) {
+    if provider != "local-model" {
+        // These providers put the dictionary directly into the system message.
+        let words =
+            crate::term_match::relevant_words(text, personal, crate::term_match::PROMPT_WORD_LIMIT);
+        return (words, Vec::new());
+    }
+    // Only the matched hints enter Gemma's prompt. Keep the complete word
+    // list locally for output validation before calling the insert callback.
+    let mut words: Vec<_> = personal
+        .iter()
+        .chain(&public.entries)
+        .map(|entry| entry.word.clone())
+        .collect();
+    words.sort();
+    words.dedup();
     let mut hints = crate::term_match::find_term_hints(text, personal, public);
     // Explicit replacement outputs remain preferred even when they are public aliases.
     hints.retain(|hint| {
@@ -842,7 +858,7 @@ fn dictionary_hints(
                 && (source.contains(&replacement) || replacement.contains(&source))
         })
     });
-    hints
+    (words, hints)
 }
 
 struct PolishTextInput<'a> {
@@ -852,7 +868,7 @@ struct PolishTextInput<'a> {
     voice_mode: crate::voice_intent::VoiceMode,
     config: &'a storage::AppConfig,
     app_ctx: &'a RecordingContext,
-    dictionary_words: Vec<String>,
+    dictionary_entries: Vec<storage::DictionaryEntry>,
     public_terms: Arc<crate::term_match::PublicTerms>,
     correction_rules: Vec<llm::CorrectionRule>,
     selected_text: Option<String>,
@@ -1325,6 +1341,33 @@ impl PipelineHandle {
         }
     }
 
+    fn take_live_dictation(
+        &self,
+        control: Option<&SttTaskControl>,
+    ) -> Option<LiveDictationSession> {
+        let id = control?.id;
+        let mut live = self
+            .live_dictation
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        if live.as_ref()?.0 != id {
+            return None;
+        }
+        live.take().map(|(_, session)| session)
+    }
+
+    fn report_no_speech(&self, control: Option<&SttTaskControl>) {
+        // A provisional result can disappear entirely at finalization. The
+        // normal live-output checks still protect a moved caret or edited field.
+        if let Some(mut live) = self.take_live_dictation(control) {
+            live.update("");
+        }
+        let _ = self
+            .app_handle
+            .emit("pipeline:error", no_speech_user_error());
+        self.set_state(PipelineState::Idle);
+    }
+
     fn begin_output_session(&self) -> Arc<AtomicBool> {
         let session = replace_output_session(&self.output_session);
         *self.output_focus.lock().unwrap_or_else(|e| e.into_inner()) = None;
@@ -1474,7 +1517,8 @@ impl PipelineHandle {
             .lock()
             .unwrap_or_else(|e| e.into_inner()) = public_terms.clone();
         let dictionary_store = self.app_handle.state::<storage::DictionaryStore>();
-        let dict_words = dictionary_store.words().await;
+        // Recognition and polishing use the same snapshot for this recording.
+        let dictionary_entries = dictionary_store.list().await.unwrap_or_default();
         let correction_rules = dictionary_store
             .enabled_correction_rules()
             .await
@@ -1489,7 +1533,7 @@ impl PipelineHandle {
         *self
             .preloaded_dictionary
             .lock()
-            .unwrap_or_else(|e| e.into_inner()) = Some(dict_words);
+            .unwrap_or_else(|e| e.into_inner()) = Some(dictionary_entries.clone());
         *self
             .preloaded_correction_rules
             .lock()
@@ -1643,6 +1687,7 @@ impl PipelineHandle {
             &config_data.stt_provider,
             custom_whisper_config,
             Some(self.shared_client.clone()),
+            dictionary_entries,
             public_terms,
         )
         .await
@@ -2303,7 +2348,7 @@ impl PipelineHandle {
                 .lock()
                 .unwrap_or_else(|e| e.into_inner()),
         );
-        let dictionary_words = self
+        let dictionary_entries = self
             .preloaded_dictionary
             .lock()
             .unwrap_or_else(|e| e.into_inner())
@@ -2363,13 +2408,10 @@ impl PipelineHandle {
         let original_raw_text = raw_text;
         let raw_text = crate::dictation_text::clean_start(&original_raw_text).to_string();
         if raw_text.is_empty() {
-            let _ = self
-                .app_handle
-                .emit("pipeline:error", no_speech_user_error());
             if let Some(control) = &stt_control {
                 self.clear_stt_session(control.id);
             }
-            self.set_state(PipelineState::Idle);
+            self.report_no_speech(stt_control.as_ref());
             return Ok(());
         }
         let voice_intent =
@@ -2393,23 +2435,13 @@ impl PipelineHandle {
         }
 
         // ── Phase 2: LLM polish + output ───────────────────────────────
-        let live_session = {
-            let mut live = self
-                .live_dictation
-                .lock()
-                .unwrap_or_else(|e| e.into_inner());
-            if live.as_ref().map(|(id, _)| *id) == stt_control.as_ref().map(|control| control.id) {
-                live.take().map(|(_, session)| session)
-            } else {
-                None
-            }
-        };
+        let live_session = self.take_live_dictation(stt_control.as_ref());
         let corrected_live = if is_dictation {
             crate::dictation_text::apply_correction_rules(&raw_text, &correction_rules)
         } else {
             raw_text.clone()
         };
-        // The final live update replaces the whole range this session typed, so scene text rules can still apply.
+        // The final live update can revise any part of this session's text.
         let corrected_live = match crate::scenes::resolve_scene(
             &config,
             app_ctx.profile.family,
@@ -2522,7 +2554,7 @@ impl PipelineHandle {
                 voice_mode,
                 config: &config,
                 app_ctx: &app_ctx,
-                dictionary_words,
+                dictionary_entries,
                 public_terms,
                 correction_rules,
                 selected_text,
@@ -2686,10 +2718,7 @@ impl PipelineHandle {
             .to_string();
 
         if raw_text.is_empty() {
-            let _ = self
-                .app_handle
-                .emit("pipeline:error", no_speech_user_error());
-            self.set_state(PipelineState::Idle);
+            self.report_no_speech(stt_control.as_ref());
             return Ok(None);
         }
 
@@ -2706,7 +2735,7 @@ impl PipelineHandle {
             voice_mode,
             config,
             app_ctx,
-            mut dictionary_words,
+            dictionary_entries,
             public_terms,
             correction_rules,
             selected_text,
@@ -2944,23 +2973,22 @@ impl PipelineHandle {
         } else {
             String::new()
         };
-        let term_hints = if config.llm_provider == "local-model" && ordinary_dictation {
-            let entries = self
-                .app_handle
-                .state::<storage::DictionaryStore>()
-                .list()
-                .await
-                .unwrap_or_default();
-            dictionary_words = entries
-                .iter()
-                .chain(public_terms.entries.iter())
-                .map(|entry| entry.word.clone())
-                .collect();
-            dictionary_words.sort();
-            dictionary_words.dedup();
-            dictionary_hints(provider_text, &entries, &public_terms, &correction_rules)
+        let (dictionary_words, term_hints) = if ordinary_dictation {
+            dictation_dictionary(
+                &config.llm_provider,
+                provider_text,
+                &dictionary_entries,
+                &public_terms,
+                &correction_rules,
+            )
         } else {
-            Vec::new()
+            (
+                dictionary_entries
+                    .into_iter()
+                    .map(|entry| entry.word)
+                    .collect(),
+                Vec::new(),
+            )
         };
         let req = PolishRequest {
             raw_text: provider_text.to_string(),
@@ -4529,10 +4557,35 @@ mod tests {
         }]);
         let corrected = crate::dictation_text::apply_correction_rules("使用接玛", &rules);
         assert_eq!(corrected, "使用杰玛");
-        assert!(dictionary_hints(&corrected, &[], &public, &rules).is_empty());
+        let (words, hints) = dictation_dictionary("local-model", &corrected, &[], &public, &rules);
+        assert_eq!(words, ["Gemma"]);
+        assert!(hints.is_empty());
         assert_eq!(
-            dictionary_hints(&corrected, &[], &public, &[])[0].candidates,
+            dictation_dictionary("local-model", &corrected, &[], &public, &[]).1[0].candidates,
             ["Gemma"]
         );
+    }
+
+    #[test]
+    fn external_polish_gets_only_relevant_personal_spellings() {
+        let entry = |id, word: &str| storage::DictionaryEntry {
+            id,
+            word: word.into(),
+            pronunciation: None,
+            usage_weight: 0,
+        };
+        let personal = [entry(1, "Gemma"), entry(2, "PrivateName")];
+        let public = crate::term_match::PublicTerms::new(vec![entry(-1, "PyTorch")]);
+        for provider in ["cloud", "openai"] {
+            let (words, hints) =
+                dictation_dictionary(provider, "用 gemma 和 PyTorch", &personal, &public, &[]);
+            assert_eq!(words, ["Gemma"]);
+            assert!(hints.is_empty());
+            assert!(
+                dictation_dictionary(provider, "明天开会", &personal, &public, &[])
+                    .0
+                    .is_empty()
+            );
+        }
     }
 }

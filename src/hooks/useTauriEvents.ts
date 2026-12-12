@@ -117,7 +117,11 @@ export function useTauriEvents(withHistory = true) {
     addListener<string>('llm:chunk', appendPolishedChunk)
     addListener<PipelineState>('pipeline:state', (state) => {
       setPipelineState(state)
-      if (state === 'preparing') useAppStore.setState({ editNotice: null, editingSelection: false })
+      if (state === 'preparing') {
+        // Global shortcuts start in Rust and bypass useRecording.startRecording.
+        useAppStore.getState().resetRecording()
+        useAppStore.setState({ editNotice: null, editingSelection: false })
+      }
       if (state === 'idle') useAppStore.setState({ editingSelection: false })
       if (state === 'preparing' || state === 'recording') {
         setLastInsertResult(null)

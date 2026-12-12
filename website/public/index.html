@@ -44,6 +44,7 @@
     <div class="wrap header-inner">
       <a class="brand" href="./index.html" aria-label="Uttervia 首页"><img src="./assets/uttervia.svg" width="32" height="32" alt="">Uttervia</a>
       <nav aria-label="主导航">
+        <a href="#scenes">场景</a>
         <a href="#modes">怎么用</a>
         <a href="#local">本地运行</a>
         <a href="#install">安装</a>
@@ -58,13 +59,13 @@
     <section class="hero wrap" aria-labelledby="headline">
       <div class="intro">
         <p class="meta-line">免费 · GPL-3.0 开源<span data-release hidden> · <a data-release-link href="https://github.com/xinyang20/Uttervia/releases/latest">最新版本 <span data-release-version></span></a><span data-release-date></span></span></p>
-        <h1 id="headline">在任何输入框里，<br>直接说。</h1>
+        <h1 id="headline">在任何输入框里，<br><span>直接说。</span></h1>
         <p class="lede">按下 <span class="keys"><kbd>⌃</kbd><kbd>⇧</kbd><kbd>Space</kbd></span> 开口说话，再按一次，文字就会输入到光标处。支持中文、英文和中英混说，识别与整理默认在本地完成。</p>
         <div class="actions">
           <a class="button primary" href="https://github.com/xinyang20/Uttervia/releases/latest/download/Uttervia.dmg"><svg class="icon" aria-hidden="true"><use href="#download"/></svg>下载 macOS 版</a>
-          <a class="button secondary" href="https://github.com/xinyang20/Uttervia">查看源码</a>
+          <a class="button secondary" href="#scenes">试试场景<svg class="icon" aria-hidden="true"><path d="M12 4v16m-6-6 6 6 6-6"/></svg></a>
         </div>
-        <p class="compat">支持 Apple Silicon Mac（macOS 13.3+），安装包<span data-dmg-size>约 37 MB</span>，首次使用时下载语音模型。<a href="https://github.com/xinyang20/Uttervia/releases/latest">版本说明<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a></p>
+        <p class="compat">支持 Apple Silicon Mac（macOS 13.3+），首次使用时下载语音模型。<a href="https://github.com/xinyang20/Uttervia/releases/latest">版本说明<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a></p>
       </div>
 
       <figure class="stage hero-stage" data-scene="hero" aria-label="演示：在邮件里口述一段话，Uttervia 的浮窗显示识别中的文字，结束后整句写入邮件正文。">
@@ -83,20 +84,47 @@
         <div class="capsule" data-state="idle" aria-hidden="true">
           <div class="cap-part cap-idle"><svg class="icon"><use href="#mic"/></svg></div>
           <div class="cap-part cap-rec">
-            <div class="cap-row"><b class="pulse"></b><span class="bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="grow"></span><span class="timer">0:00</span><svg class="icon"><use href="#close"/></svg></div>
+            <div class="cap-row"><b class="pulse"></b><span class="bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="chip">邮件</span><span class="grow"></span><span class="timer">0:00</span><svg class="icon"><use href="#close"/></svg></div>
             <p class="cap-preview">正在听，识别结果会在这里显示…</p>
           </div>
           <div class="cap-part cap-busy"><span class="spinner"></span><span class="cap-busy-text">转录中…</span></div>
           <div class="cap-part cap-done"><svg class="icon"><use href="#check"/></svg>完成</div>
         </div>
-        <figcaption><button class="replay" type="button" data-play hidden><svg class="icon" aria-hidden="true"><use href="#replay"/></svg>重播演示</button></figcaption>
+        <figcaption><span class="demo-label">邮件听写示例</span><button class="replay" type="button" data-play hidden><svg class="icon" aria-hidden="true"><use href="#replay"/></svg>重播演示</button></figcaption>
       </figure>
+    </section>
+
+    <section id="scenes" aria-labelledby="scene-title">
+      <div class="wrap scene-layout">
+        <div class="section-head">
+          <p class="eyebrow">场景适配 · v0.0.2</p>
+          <h2 id="scene-title">同一句话，换个写法</h2>
+          <p>Uttervia 根据当前应用选择场景。录音时，你可以在浮窗里只切换这一次，也可以让它记住这个应用的选择。</p>
+          <p>在「场景」页批量设置应用，或为网站单独指定场景。你可以自定义语气和格式，也可以选择不使用场景。关闭 AI 整理后，标点、空格和替换规则仍然生效。</p>
+        </div>
+        <div class="comparison">
+          <div class="spoken"><svg class="icon" aria-hidden="true"><use href="#mic"/></svg><p>“嗯，大家记得周五之前把 README 更新一下，然后跑一下 pnpm test。”</p></div>
+          <div class="scene-options" role="group" aria-label="选择场景">
+            <button type="button" aria-pressed="true" aria-controls="example-0"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 11a9 9 0 0 1-12 8.5L3 21l1.5-5A9 9 0 1 1 21 11ZM8 11h.1m4 0h.1m4 0h.1"/></svg>聊天消息</button>
+            <button type="button" aria-pressed="false" aria-controls="example-1"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 6l9 7 9-7"/></svg>邮件</button>
+            <button type="button" aria-pressed="false" aria-controls="example-2"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h14v18H5zM9 8h6m-6 4h6m-6 4h3"/></svg>文档笔记</button>
+            <button type="button" aria-pressed="false" aria-controls="example-3"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>代码与 AI</button>
+          </div>
+          <div class="scene-output" aria-live="polite">
+            <small>AI 整理示例</small>
+            <p id="example-0">大家周五前记得更新 README，再跑一下 pnpm test</p>
+            <p id="example-1" hidden>大家好，<br>请在周五前更新 README，并运行 pnpm test。<br>谢谢！</p>
+            <p id="example-2" hidden>周五前完成以下两项任务：<br>1. 更新 README。<br>2. 运行 pnpm test。</p>
+            <p id="example-3" hidden>- 更新 README<br>- 运行 pnpm test<br>截止时间：周五前</p>
+          </div>
+        </div>
+      </div>
     </section>
 
     <section class="modes" id="modes" aria-labelledby="modes-title">
       <div class="wrap">
         <div class="section-head">
-          <h2 id="modes-title">三个快捷键</h2>
+          <h2 id="modes-title">三种语音操作</h2>
           <p>听写、语音改字、翻译各对应一个快捷键。快捷键可自定义，也支持改为按住说话、松开结束。</p>
         </div>
 
@@ -211,7 +239,7 @@
         <div><dt>AI 整理与翻译</dt><dd>本地运行 Gemma 4 E2B 处理整理、翻译与改写。关闭 AI 整理时，听写只做语音识别，不启动 AI 模型。</dd></div>
         <div><dt>隐私与离线</dt><dd>无需注册登录，音频和文字默认不上传云端。应用不收集使用统计或崩溃报告，也不自动检查更新。</dd></div>
         <div><dt>本地数据</dt><dd>个人词典、听写历史和保存的修改记录全部存于本地，随时可以删除或清空。录音识别完成后不保存。</dd></div>
-        <div><dt>第三方服务</dt><dd>支持按需接入你自己的云端语音或大模型 API，费用由对应服务商收取。使用云端大模型时，识别文字、个人词典词条和语音改字时选中的文字会发送至该服务商；开启个人风格后，风格说明和相关样例也会一并发送。</dd></div>
+        <div><dt>第三方服务</dt><dd>支持按需接入你自己的云端语音或大模型 API，费用由对应服务商收取。使用云端大模型时，识别文字、场景要求、个人词典词条和语音改字时选中的文字会发送至该服务商；开启个人风格后，风格说明和相关样例也会一并发送。</dd></div>
       </dl>
     </section>
 
@@ -221,7 +249,7 @@
           <h2 id="details-title">更多细节</h2>
         </div>
         <div class="detail-grid">
-          <article><h3>个人词典</h3><p>把常说的人名、产品名和术语加进词典，AI 整理时会自动按你的写法修正，常用词条自动靠前。</p></article>
+          <article><h3>个人词典</h3><p>在独立的「词典」页管理人名、产品名和术语，AI 整理时会自动按你的写法修正，常用词条自动靠前。</p></article>
           <article><h3>个人风格</h3><p>仅从你在历史记录中主动保存的修改样例学习，让润色更贴合你的表达习惯，随时可关闭或删除。</p></article>
           <article><h3>指定应用仅复制</h3><p>对指定应用设为“仅复制”后，听写结果只写入剪贴板，由你按 <kbd>⌘V</kbd> 确认粘贴，不自动输入也不读取选区。</p></article>
           <article><h3>历史与统计</h3><p>支持回看每次听写的识别原文与整理结果，并按日、周、月统计字数、用时和输入速度。</p></article>

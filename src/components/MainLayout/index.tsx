@@ -8,6 +8,7 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { APP_VERSION } from '../../lib/constants'
 import { useRoute, type Route } from '../../lib/router'
 import { useGlassStyle } from '../../hooks/glassAppearance'
 import { RequiredPermissions } from './RequiredPermissions'
@@ -52,7 +53,7 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
             </button>
           ))}
         </nav>
-        <p className="px-5 py-4 text-[11px] text-text-tertiary">Uttervia · 0.0.1</p>
+        <p className="px-5 py-4 text-[11px] text-text-tertiary">Uttervia · {APP_VERSION}</p>
       </aside>
       <main className="flex-1 min-w-0 flex flex-col">
         <RequiredPermissions />

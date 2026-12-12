@@ -43,6 +43,12 @@ fn numeric_facts(text: &str, resolve_corrections: bool) -> Vec<String> {
     facts
 }
 
+fn term_count(text: &str, word: &str) -> usize {
+    text.match_indices(word)
+        .filter(|(at, _)| crate::term_match::term_boundaries_match(text, word, *at))
+        .count()
+}
+
 fn check_term_output(
     original: &str,
     output: &str,
@@ -65,23 +71,45 @@ fn check_term_output(
             "本地润色改变了数字，保留替换规则处理后的识别文本".into(),
         ));
     }
-    if hints.is_empty() {
-        return Ok(());
-    }
-    let original = original.to_lowercase();
+    let mut allowed = original.to_lowercase();
     let output = output.to_lowercase();
-    let candidates: Vec<_> = hints
-        .iter()
-        .flat_map(|hint| &hint.candidates)
-        .map(|word| word.to_lowercase())
-        .collect();
+    // Each hint can account for one substitution, never for a list of
+    // alternatives or a term appended alongside the unchanged source.
+    let mut cursor = 0;
+    for hint in hints {
+        let source = hint.source.to_lowercase();
+        let Some(start) = allowed[cursor..]
+            .match_indices(&source)
+            .map(|(at, _)| cursor + at)
+            .find(|&at| crate::term_match::term_boundaries_match(&allowed, &source, at))
+        else {
+            continue;
+        };
+        cursor = start + source.len();
+        let before = term_count(&allowed, &source);
+        let after = term_count(&output, &source);
+        if let Some(candidate) =
+            hint.candidates
+                .iter()
+                .map(|word| word.to_lowercase())
+                .find(|word| {
+                    // A saved alias can also be part of its full name.
+                    after < before + term_count(word, &source)
+                        && term_count(&output, word) > term_count(&allowed, word)
+                })
+        {
+            allowed.replace_range(start..cursor, &candidate);
+            cursor = start + candidate.len();
+        }
+    }
     if dictionary.iter().any(|word| {
         let word = word.to_lowercase();
-        output.contains(&word) && !original.contains(&word) && !candidates.contains(&word)
+        let count = term_count(&output, &word);
+        count > 0 && count > term_count(&allowed, &word)
     }) {
-        tracing::warn!("Local polish rejected: unprovided_dictionary_term");
+        tracing::warn!("Local polish rejected: unexpected_dictionary_term");
         return Err(AppError::Config(
-            "本地润色加入了未提供的词条，保留替换规则处理后的识别文本".into(),
+            "本地润色加入了原文中没有的词条，保留替换规则处理后的识别文本".into(),
         ));
     }
     Ok(())
@@ -232,6 +260,42 @@ mod tests {
             &hints
         )
         .is_ok());
+    }
+
+    #[test]
+    fn rejects_unrelated_terms_and_repetitions_even_without_hints() {
+        let dictionary = vec!["Gemma".into(), "AI".into(), "向量检索".into()];
+        assert!(check_term_output("明天开会", "明天开会，Gemma。", &dictionary, &[]).is_err());
+        assert!(check_term_output("用 Gemma", "用 Gemma，Gemma。", &dictionary, &[]).is_err());
+        assert!(check_term_output("用 gemma", "用 Gemma。", &dictionary, &[]).is_ok());
+        assert!(check_term_output("用 ai", "用 AI。", &dictionary, &[]).is_ok());
+        assert!(check_term_output("用这个", "用这个 chair。", &dictionary, &[]).is_ok());
+        assert!(check_term_output("chair", "AI", &dictionary, &[]).is_err());
+    }
+
+    #[test]
+    fn a_candidate_can_replace_a_source_but_cannot_be_appended_to_it() {
+        let dictionary = vec!["Gemma".into()];
+        let hints = vec![TermHint {
+            source: "杰玛".into(),
+            candidates: dictionary.clone(),
+        }];
+        assert!(check_term_output("试试杰玛", "试试 Gemma。", &dictionary, &hints).is_ok());
+        assert!(check_term_output("试试杰玛", "试试杰玛，Gemma。", &dictionary, &hints).is_err());
+        assert!(check_term_output("试试杰玛", "试试 Gemma Gemma。", &dictionary, &hints).is_err());
+    }
+
+    #[test]
+    fn a_saved_short_name_can_expand_once_per_mention() {
+        let dictionary = vec!["紫荆花园".into(), "紫荆公园".into()];
+        let hint = TermHint {
+            source: "紫荆".into(),
+            candidates: dictionary.clone(),
+        };
+        let hints = [hint.clone(), hint];
+        assert!(check_term_output("紫荆和紫荆", "紫荆花园和紫荆公园", &dictionary, &hints).is_ok());
+        assert!(check_term_output("紫荆", "紫荆花园和紫荆公园", &dictionary, &hints[..1]).is_err());
+        assert!(check_term_output("紫荆", "紫荆和紫荆花园", &dictionary, &hints[..1]).is_err());
     }
 
     #[test]

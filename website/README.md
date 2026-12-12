@@ -20,7 +20,7 @@ pnpm run preview
 
 ## 素材
 
-站点图标来自项目的 `src/assets/uttervia.svg`。首页和“三个快捷键”中的窗口与浮窗示意由 HTML 和 CSS 绘制，浮窗的尺寸、配色和文案对照 `src/components/Capsule/` 中的实际界面。演示使用预设文本在浏览器中播放，不申请麦克风权限，两种语言的演示文案在 `demo.js` 开头按页面语言选择。系统开启“减少动态效果”时不自动播放，点击按钮直接显示结果。
+站点图标来自项目的 `src/assets/uttervia.svg`。首页和“三种语音操作”中的窗口与浮窗示意由 HTML 和 CSS 绘制，浮窗的尺寸、配色和文案对照 `src/components/Capsule/` 中的实际界面。演示使用预设文本在浏览器中播放，不申请麦克风权限，两种语言的听写演示文案在 `demo.js` 开头按页面语言选择。系统开启“减少动态效果”时不自动播放，点击按钮直接显示结果。首屏波纹背景为 `public/assets/waves.svg`。场景对比使用两个首页内的预设文本，按 `src-tauri/src/scenes.rs` 中的四个场景编写，不调用模型。
 
 正文和标题使用衬线字体 Noto Serif SC（思源宋体的 Noto 版本），按 SIL Open Font License 1.1 授权，可免费商用、嵌入网页和随站点分发。`public/fonts/noto-serif-sc.woff2` 是仅含本站所用字符和 400–700 字重的子集，字体内保留版权与许可信息，同目录的 `OFL.txt` 附有完整许可。字体文件随站点一起部署，访问时不请求第三方字体服务。窗口和浮窗示意保留系统无衬线字体，与 macOS 和 Uttervia 的实际界面一致。
 

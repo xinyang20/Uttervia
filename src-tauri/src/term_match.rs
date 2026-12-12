@@ -3,6 +3,8 @@ use pinyin::{Pinyin, ToPinyin};
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, HashSet};
 
+pub(crate) const PROMPT_WORD_LIMIT: usize = 40;
+
 struct Unit {
     start: usize,
     end: usize,
@@ -54,7 +56,7 @@ fn keys(entry: &DictionaryEntry, strict: bool) -> Keys {
             .filter(|key| !key.is_empty())
     });
     if let Some(value) = entry.pronunciation.as_deref() {
-        // Public pronunciations are pack aliases, including exact Chinese aliases.
+        // Strict matching also accepts an explicitly written Chinese alias.
         if strict || !value.chars().any(|c| c.to_pinyin().is_some()) {
             let key = literal_key(value);
             if !key.is_empty() {
@@ -64,12 +66,12 @@ fn keys(entry: &DictionaryEntry, strict: bool) -> Keys {
     }
     let pinyin: Vec<Vec<Pinyin>> = std::iter::once(entry.word.as_str())
         .chain(entry.pronunciation.as_deref())
-        // A public phonetic key must represent the whole name, not just its Chinese suffix.
+        // Never infer a mixed name such as "AI助手" from just "助手".
+        // An explicitly saved all-Chinese pronunciation is still a full alias.
         .filter(|value| {
-            !strict
-                || value
-                    .chars()
-                    .all(|c| c.is_whitespace() || c.to_pinyin().is_some())
+            value
+                .chars()
+                .all(|c| c.is_whitespace() || c.to_pinyin().is_some())
         })
         .map(|value| value.chars().filter_map(|c| c.to_pinyin()).collect())
         .filter(|key: &Vec<Pinyin>| key.len() >= 2)
@@ -333,22 +335,21 @@ pub(crate) fn term_boundaries_match(text: &str, word: &str, i: usize) -> bool {
 }
 
 pub fn relevant_words(text: &str, entries: &[DictionaryEntry], limit: usize) -> Vec<String> {
-    let matched: HashSet<_> = matches(text, entries, false, None)
-        .into_iter()
-        .map(|hit| hit.entry.id)
-        .collect();
-    let mut entries: Vec<_> = entries.iter().collect();
-    entries.sort_by_key(|entry| {
+    // A recognizer can transcribe its prompt verbatim. Only boost strong matches
+    // from the current audio. Weaker homophones remain candidates for polishing.
+    let mut hits = matches(text, entries, true, None);
+    hits.sort_by_key(|hit| {
         (
-            !matched.contains(&entry.id),
-            Reverse(entry.usage_weight),
-            Reverse(entry.id),
+            hit.rank,
+            Reverse(hit.entry.usage_weight),
+            Reverse(hit.entry.id),
         )
     });
-    entries
-        .into_iter()
+    let mut seen = HashSet::new();
+    hits.into_iter()
+        .filter(|hit| seen.insert(hit.entry.id))
         .take(limit)
-        .map(|entry| entry.word.clone())
+        .map(|hit| hit.entry.word.clone())
         .collect()
 }
 
@@ -463,17 +464,48 @@ mod tests {
     }
 
     #[test]
-    fn relevant_words_include_correct_terms_before_recent_fillers() {
+    fn recognition_never_fills_unused_slots_with_recent_or_frequent_terms() {
         let entries = [
             entry(1, "向量检索", None),
             entry(2, "Rust", None),
-            entry(3, "Gemma", None),
+            DictionaryEntry {
+                usage_weight: 50,
+                ..entry(3, "Gemma", Some("杰玛"))
+            },
         ];
+        assert_eq!(relevant_words("向量检索", &entries, 2), ["向量检索"]);
+        assert!(relevant_words("", &entries, 2).is_empty());
+        assert!(relevant_words("明天去开会", &entries, 2).is_empty());
+        assert_eq!(relevant_words("杰玛和 Rust", &entries, 1), ["Gemma"]);
+    }
+
+    #[test]
+    fn recognition_does_not_boost_a_partial_name_or_weak_homophone() {
+        let entries = [
+            entry(1, "AI助手", None),
+            entry(2, "量子", None),
+            entry(3, "向量检索", None),
+        ];
+        assert!(relevant_words("助手和两子", &entries, 10).is_empty());
+        assert_eq!(relevant_words("向量减索", &entries, 10), ["向量检索"]);
+    }
+
+    #[test]
+    fn personal_mixed_names_need_the_complete_name_or_a_saved_pronunciation() {
+        let entries = [
+            entry(1, "AI助手", Some("爱爱助手")),
+            entry(2, "工程组2", None),
+        ];
+        let public = PublicTerms::default();
+        assert!(find_term_hints("请叫助手过来，联系工程组", &entries, &public).is_empty());
         assert_eq!(
-            relevant_words("向量检索", &entries, 2),
-            ["向量检索", "Gemma"]
+            find_term_hints("请打开爱爱助手", &entries, &public)[0].candidates,
+            ["AI助手"]
         );
-        assert_eq!(relevant_words("", &entries, 2), ["Gemma", "Rust"]);
+        assert_eq!(
+            find_term_hints("打开 ai 助手", &entries, &public)[0].candidates,
+            ["AI助手"]
+        );
     }
     #[test]
     fn public_matches_require_three_identical_tones_but_allow_exact_aliases() {

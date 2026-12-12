@@ -44,6 +44,7 @@
     <div class="wrap header-inner">
       <a class="brand" href="./index.html" aria-label="Uttervia home"><img src="../assets/uttervia.svg" width="32" height="32" alt="">Uttervia</a>
       <nav aria-label="Main">
+        <a href="#scenes">Scenes</a>
         <a href="#modes">How it works</a>
         <a href="#local">On your Mac</a>
         <a href="#install">Install</a>
@@ -58,13 +59,13 @@
     <section class="hero wrap" aria-labelledby="headline">
       <div class="intro">
         <p class="meta-line">Free · Open source under GPL-3.0<span data-release hidden> · <a data-release-link href="https://github.com/xinyang20/Uttervia/releases/latest">Latest version <span data-release-version></span></a><span data-release-date></span></span></p>
-        <h1 id="headline">Just talk,<br>in any text field.</h1>
+        <h1 id="headline"><span>Just talk,</span><br>in any text field.</h1>
         <p class="lede">Press <span class="keys"><kbd>⌃</kbd><kbd>⇧</kbd><kbd>Space</kbd></span> and start talking. Press it again, and your words appear at the cursor. Works with Chinese, English, and a mix of both. Recognition and cleanup run on your Mac by default.</p>
         <div class="actions">
           <a class="button primary" href="https://github.com/xinyang20/Uttervia/releases/latest/download/Uttervia.dmg"><svg class="icon" aria-hidden="true"><use href="#download"/></svg>Download for macOS</a>
-          <a class="button secondary" href="https://github.com/xinyang20/Uttervia">View source</a>
+          <a class="button secondary" href="#scenes">Try scenes<svg class="icon" aria-hidden="true"><path d="M12 4v16m-6-6 6 6 6-6"/></svg></a>
         </div>
-        <p class="compat">For Apple Silicon Macs (macOS 13.3 or later). The installer is <span data-dmg-size>about 37 MB</span>, and the speech model downloads on first use.<a href="https://github.com/xinyang20/Uttervia/releases/latest">Release notes<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a></p>
+        <p class="compat">For Apple Silicon Macs (macOS 13.3 or later). The speech model downloads on first use.<a href="https://github.com/xinyang20/Uttervia/releases/latest">Release notes<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a></p>
       </div>
 
       <figure class="stage hero-stage" data-scene="hero" aria-label="Demo: dictating a paragraph in an email. The Uttervia capsule shows the text as it is recognized, then the full sentence is typed into the message.">
@@ -83,20 +84,47 @@
         <div class="capsule" data-state="idle" aria-hidden="true">
           <div class="cap-part cap-idle"><svg class="icon"><use href="#mic"/></svg></div>
           <div class="cap-part cap-rec">
-            <div class="cap-row"><b class="pulse"></b><span class="bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="grow"></span><span class="timer">0:00</span><svg class="icon"><use href="#close"/></svg></div>
+            <div class="cap-row"><b class="pulse"></b><span class="bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="chip">Email</span><span class="grow"></span><span class="timer">0:00</span><svg class="icon"><use href="#close"/></svg></div>
             <p class="cap-preview">Listening… recognized text appears here.</p>
           </div>
           <div class="cap-part cap-busy"><span class="spinner"></span><span class="cap-busy-text">Transcribing…</span></div>
           <div class="cap-part cap-done"><svg class="icon"><use href="#check"/></svg>Done</div>
         </div>
-        <figcaption><button class="replay" type="button" data-play hidden><svg class="icon" aria-hidden="true"><use href="#replay"/></svg>Replay demo</button></figcaption>
+        <figcaption><span class="demo-label">Email dictation demo</span><button class="replay" type="button" data-play hidden><svg class="icon" aria-hidden="true"><use href="#replay"/></svg>Replay demo</button></figcaption>
       </figure>
+    </section>
+
+    <section id="scenes" aria-labelledby="scene-title">
+      <div class="wrap scene-layout">
+        <div class="section-head">
+          <p class="eyebrow">Scenes · v0.0.2</p>
+          <h2 id="scene-title">One thought, four ways to write it</h2>
+          <p>Uttervia picks a scene based on the active app. Switch in the recording capsule for one dictation or save your choice for that app.</p>
+          <p>Assign apps in bulk or set a scene for a website. Customize tone and format, or choose no scene. Punctuation, spacing and replacement rules still work with AI cleanup off.</p>
+        </div>
+        <div class="comparison">
+          <div class="spoken"><svg class="icon" aria-hidden="true"><use href="#mic"/></svg><p>“Um, everyone, remember to update the README before Friday and, uh, run pnpm test.”</p></div>
+          <div class="scene-options" role="group" aria-label="Choose a scene">
+            <button type="button" aria-pressed="true" aria-controls="example-0"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 11a9 9 0 0 1-12 8.5L3 21l1.5-5A9 9 0 1 1 21 11ZM8 11h.1m4 0h.1m4 0h.1"/></svg>Chat messages</button>
+            <button type="button" aria-pressed="false" aria-controls="example-1"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 6l9 7 9-7"/></svg>Email</button>
+            <button type="button" aria-pressed="false" aria-controls="example-2"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h14v18H5zM9 8h6m-6 4h6m-6 4h3"/></svg>Docs and notes</button>
+            <button type="button" aria-pressed="false" aria-controls="example-3"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Code and AI</button>
+          </div>
+          <div class="scene-output" aria-live="polite">
+            <small>AI cleanup example</small>
+            <p id="example-0">Hey everyone, please update the README and run pnpm test before Friday</p>
+            <p id="example-1" hidden>Hi everyone,<br>Please update the README and run pnpm test before Friday.<br>Thanks!</p>
+            <p id="example-2" hidden>Before Friday:<br>1. Update the README.<br>2. Run pnpm test.</p>
+            <p id="example-3" hidden>- Update the README<br>- Run pnpm test<br>Deadline: before Friday</p>
+          </div>
+        </div>
+      </div>
     </section>
 
     <section class="modes" id="modes" aria-labelledby="modes-title">
       <div class="wrap">
         <div class="section-head">
-          <h2 id="modes-title">Three shortcuts</h2>
+          <h2 id="modes-title">Three voice actions</h2>
           <p>Dictation, voice editing, and translation each have their own shortcut. You can change them, or switch to push-to-talk: hold to speak, release to finish.</p>
         </div>
 
@@ -211,7 +239,7 @@
         <div><dt>AI cleanup and translation</dt><dd>Gemma 4 E2B runs locally for cleanup, translation, and rewriting. With AI cleanup off, dictation only runs speech recognition and never starts the AI model.</dd></div>
         <div><dt>Privacy and offline use</dt><dd>No sign-up or login. Audio and text aren't uploaded by default. The app collects no usage analytics or crash reports and doesn't check for updates automatically.</dd></div>
         <div><dt>Local data</dt><dd>Your personal dictionary, dictation history, and saved edits are stored on your Mac, and you can delete them at any time. Recordings are not kept after recognition.</dd></div>
-        <div><dt>Third-party services</dt><dd>You can connect your own cloud speech or LLM API if you want, and the provider bills you directly. With a cloud LLM, the transcript, your dictionary terms, and any text you select for voice editing are sent to that provider. With personal style on, your style notes and related examples are sent as well.</dd></div>
+        <div><dt>Third-party services</dt><dd>You can connect your own cloud speech or LLM API if you want, and the provider bills you directly. With a cloud LLM, the transcript, scene instructions, your dictionary terms, and any text you select for voice editing are sent to that provider. With personal style on, your style notes and related examples are sent as well.</dd></div>
       </dl>
     </section>
 
@@ -221,7 +249,7 @@
           <h2 id="details-title">More details</h2>
         </div>
         <div class="detail-grid">
-          <article><h3>Personal dictionary</h3><p>Add the names, product names, and terms you use often. AI cleanup corrects them to your spelling, and frequently used entries move to the top.</p></article>
+          <article><h3>Personal dictionary</h3><p>Manage names, products and technical terms on the Dictionary page. AI cleanup corrects them to your spelling, and frequently used entries move to the top.</p></article>
           <article><h3>Personal style</h3><p>Learns only from edits you explicitly save in your history, so polishing matches how you write. Turn it off or delete it at any time.</p></article>
           <article><h3>Copy-only apps</h3><p>Set an app to copy only, and results go to the clipboard for you to paste with <kbd>⌘V</kbd>. Nothing is typed automatically, and the selection is never read.</p></article>
           <article><h3>History and stats</h3><p>Review the raw transcript and cleaned-up text of every dictation, with daily, weekly, and monthly stats for words, time, and speaking speed.</p></article>
