@@ -5,10 +5,12 @@ import { X } from 'lucide-react'
 export function ReadingDialog({
   title,
   onDismiss,
+  footer,
   children,
 }: {
   title: string
   onDismiss: () => void
+  footer?: ReactNode
   children: ReactNode
 }) {
   const { t } = useTranslation()
@@ -52,6 +54,11 @@ export function ReadingDialog({
           </button>
         </header>
         <div className="min-h-0 overflow-y-auto px-4 py-3">{children}</div>
+        {footer && (
+          <footer className="flex items-center gap-2 border-t border-border px-4 py-3">
+            {footer}
+          </footer>
+        )}
       </div>
     </dialog>
   )

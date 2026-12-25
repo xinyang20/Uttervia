@@ -1,104 +1,153 @@
-import { useEffect, useState } from 'react'
-import { Download, RefreshCw, X } from 'lucide-react'
-import { check, type Update } from '@tauri-apps/plugin-updater'
-import { relaunch } from '@tauri-apps/plugin-process'
+import { useEffect } from 'react'
+import { exit } from '@tauri-apps/plugin-process'
 import { useTranslation } from 'react-i18next'
+import { ReadingDialog } from './ReadingDialog'
+import { toast } from './toast-service'
+import {
+  hasUpdate,
+  markUpdatePrompted,
+  openUpdatePage,
+  useUpdateStore,
+  type UpdateState,
+} from '../stores/updateStore'
 
-type InstallState = 'idle' | 'installing' | 'error'
+const primaryButton =
+  'rounded-lg border-none bg-accent px-3.5 py-2 text-[13px] font-medium text-white cursor-pointer hover:bg-accent-hover disabled:opacity-60'
+const plainButton =
+  'rounded-lg border border-border bg-bg-secondary px-3.5 py-2 text-[13px] text-text-primary cursor-pointer hover:border-text-tertiary disabled:opacity-60'
 
+function open(page: Parameters<typeof openUpdatePage>[0]) {
+  void openUpdatePage(page).catch((error) => toast(String(error), 'error'))
+}
+
+function UpdateNotes({ state }: { state: UpdateState }) {
+  const { t, i18n } = useTranslation()
+  const order = i18n.language.startsWith('zh') ? ['zh-Hans', 'en'] : ['en', 'zh-Hans']
+  return (
+    <>
+      <div className="max-h-[40vh] space-y-4 overflow-y-auto rounded-[10px] border border-border bg-bg-primary px-4 py-3">
+        {state.notes.map(({ version, notes }) => (
+          <section key={version} aria-label={version}>
+            {state.notes.length > 1 && (
+              <h3 className="mb-1.5 text-[12px] font-medium text-text-tertiary">{version}</h3>
+            )}
+            <ul className="list-disc space-y-1.5 pl-4 text-[13px] leading-relaxed text-text-primary marker:text-accent">
+              {(order.map((language) => notes[language]).find((lines) => lines?.length) ?? []).map(
+                (line) => (
+                  <li key={line}>{line}</li>
+                ),
+              )}
+            </ul>
+          </section>
+        ))}
+      </div>
+      <p className="mt-3 text-[12px] leading-relaxed text-text-secondary">
+        {t('updates.instructions')}
+      </p>
+    </>
+  )
+}
+
+/** Offered once per version. Afterwards it opens only from the entries that stay in the app. */
 export function UpdatePrompt() {
   const { t } = useTranslation()
-  const [update, setUpdate] = useState<Update | null>(null)
-  const [dismissed, setDismissed] = useState(false)
-  const [installState, setInstallState] = useState<InstallState>('idle')
+  const state = useUpdateStore((s) => s.state)
+  const detailsOpen = useUpdateStore((s) => s.detailsOpen)
+  const closeDetails = useUpdateStore((s) => s.closeDetails)
+  const visible = detailsOpen && hasUpdate(state)
+  const version = visible ? state.version : null
 
   useEffect(() => {
-    let cancelled = false
-
-    check()
-      .then((availableUpdate) => {
-        if (!cancelled && availableUpdate) {
-          setUpdate(availableUpdate)
-        }
-      })
-      .catch((error) => {
-        console.warn('Failed to check for updates:', error)
-      })
-
-    return () => {
-      cancelled = true
+    if (!version) return
+    // The main window can stay hidden for days. Count the offer only once it is on screen.
+    const mark = () => {
+      if (document.visibilityState !== 'visible') return
+      document.removeEventListener('visibilitychange', mark)
+      void markUpdatePrompted(version).catch(() => {})
     }
-  }, [])
+    document.addEventListener('visibilitychange', mark)
+    mark()
+    return () => document.removeEventListener('visibilitychange', mark)
+  }, [version])
 
-  if (!update || dismissed) return null
-
-  const installUpdate = async () => {
-    setInstallState('installing')
-    try {
-      await update.downloadAndInstall()
-      await relaunch()
-    } catch (error) {
-      console.warn('Failed to install update:', error)
-      setInstallState('error')
-    }
+  if (!visible) return null
+  const dismiss = () => {
+    void markUpdatePrompted(state.version).catch(() => {})
+    closeDetails()
   }
-
-  const installing = installState === 'installing'
-
   return (
-    <div
-      className="fixed right-4 bottom-4 z-[9998] w-[min(360px,calc(100vw-32px))] rounded-[8px] border border-border bg-bg-secondary p-4 shadow-xl"
-      role="status"
-      aria-live="polite"
-    >
-      <div className="flex items-start gap-3">
-        <div className="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-[8px] bg-accent/10 text-accent">
-          <Download size={17} />
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <h2 className="text-[14px] font-semibold text-text-primary">
-                {t('updates.availableTitle', 'Update available')}
-              </h2>
-              <p className="mt-1 text-[12px] leading-5 text-text-secondary">
-                {t('updates.availableBody', 'Version {{version}} is ready to install.', {
-                  version: update.version,
-                })}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setDismissed(true)}
-              className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-[6px] border border-transparent text-text-tertiary transition-colors hover:border-border hover:text-text-primary"
-              aria-label={t('updates.dismiss', 'Dismiss')}
-            >
-              <X size={15} />
-            </button>
-          </div>
-
-          {installState === 'error' && (
-            <p className="mt-3 text-[12px] leading-5 text-error">
-              {t(
-                'updates.error',
-                'Update failed. Please download the latest version from the website.',
-              )}
-            </p>
-          )}
-
+    <ReadingDialog
+      title={t('updates.title', { version: state.version })}
+      onDismiss={dismiss}
+      footer={
+        <>
+          <button type="button" className={plainButton} onClick={() => open('releases')}>
+            {t('updates.viewOnGitHub')}
+          </button>
+          <span className="flex-1" />
+          <button type="button" className={plainButton} onClick={dismiss}>
+            {t('common.close')}
+          </button>
           <button
             type="button"
-            onClick={installUpdate}
-            disabled={installing}
-            className="mt-3 inline-flex h-9 items-center justify-center gap-2 rounded-[7px] bg-accent px-3 text-[13px] font-medium text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-70"
+            className={primaryButton}
+            onClick={() => {
+              open('download')
+              dismiss()
+            }}
           >
-            {installing ? <RefreshCw size={14} className="animate-spin" /> : <Download size={14} />}
-            {installing
-              ? t('updates.installing', 'Installing...')
-              : t('updates.install', 'Install update')}
+            {t('updates.download')}
+          </button>
+        </>
+      }
+    >
+      <p className="mb-3 text-[13px] leading-relaxed text-text-secondary">
+        {t('updates.summary', { current: state.currentVersion })}
+      </p>
+      <UpdateNotes state={state} />
+    </ReadingDialog>
+  )
+}
+
+/** Replaces the whole app while the installed version is older than the oldest supported one. */
+export function RequiredUpdate() {
+  const { t } = useTranslation()
+  const { state, checking, problem, check } = useUpdateStore()
+  if (!hasUpdate(state)) return null
+  return (
+    <main className="flex h-screen w-full items-center justify-center overflow-y-auto bg-bg-primary p-8 text-text-primary">
+      <div className="w-full max-w-lg">
+        <h1 className="text-[20px] font-semibold">{t('updates.requiredTitle')}</h1>
+        <p className="mb-4 mt-2 text-[13px] leading-relaxed text-text-secondary">
+          {t('updates.requiredSummary', { current: state.currentVersion, version: state.version })}
+        </p>
+        <UpdateNotes state={state} />
+        {problem && (
+          <p role="alert" className="mt-3 text-[12px] text-error">
+            {t(`updates.problems.${problem}`)}
+          </p>
+        )}
+        <div className="mt-5 flex flex-wrap gap-2">
+          <button type="button" className={primaryButton} onClick={() => open('download')}>
+            {t('updates.download')}
+          </button>
+          <button
+            type="button"
+            className={plainButton}
+            disabled={checking}
+            onClick={() => void check()}
+          >
+            {checking ? t('updates.checking') : t('updates.checkAgain')}
+          </button>
+          <button type="button" className={plainButton} onClick={() => open('data')}>
+            {t('updates.openData')}
+          </button>
+          <span className="flex-1" />
+          <button type="button" className={plainButton} onClick={() => void exit(0)}>
+            {t('updates.quit')}
           </button>
         </div>
       </div>
-    </div>
+    </main>
   )
 }

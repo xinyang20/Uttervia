@@ -11,6 +11,7 @@ import {
 } from '../../lib/voicePermissions'
 import { requestAccessibilityPermission, resumeHotkey } from '../../lib/tauri'
 import { useAppStore } from '../../stores/appStore'
+import { useUpdateStore } from '../../stores/updateStore'
 
 export function RequiredPermissions({
   showReady = false,
@@ -22,6 +23,7 @@ export function RequiredPermissions({
   const { i18n } = useTranslation()
   const zh = i18n.language.startsWith('zh')
   const text = (cn: string, en: string) => (zh ? cn : en)
+  const replaced = useUpdateStore((s) => s.state?.reauthorize === true)
   const [status, setStatus] = useState<VoicePermissions | null>(null)
   const [failed, setFailed] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -179,6 +181,14 @@ export function RequiredPermissions({
           {text(
             '在“系统设置 → 隐私与安全性”中为 Uttervia 开启所需权限。',
             'Allow Uttervia in System Settings → Privacy & Security.',
+          )}
+        </p>
+      )}
+      {!status.accessibility && replaced && (
+        <p className="mb-3 mt-2 text-xs leading-relaxed text-text-secondary">
+          {text(
+            '刚更新过 Uttervia？列表中的旧条目可能仍显示为开启，但已对新版无效。请先在辅助功能列表中选中 Uttervia 并点“−”删除，再重新添加并开启。',
+            'Just updated Uttervia? The old entry may still look enabled but no longer applies. Select Uttervia in the Accessibility list, remove it with “−”, then add it again and turn it on.',
           )}
         </p>
       )}

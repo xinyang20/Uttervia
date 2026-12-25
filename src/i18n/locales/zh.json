@@ -703,12 +703,32 @@
     "reload": "重新加载"
   },
   "updates": {
-    "availableTitle": "有可用更新",
-    "availableBody": "版本 {{version}} 已可安装。",
-    "install": "安装更新",
-    "installing": "安装中...",
-    "dismiss": "关闭",
-    "error": "更新失败。请从官网下载安装最新版本。"
+    "title": "有新版本 {{version}}",
+    "summary": "当前版本 {{current}}。关闭后可在侧栏、菜单栏图标菜单或“设置 → 关于”中继续更新。",
+    "requiredTitle": "需要更新 Uttervia",
+    "requiredSummary": "当前版本 {{current}} 已停止使用，请更新到 {{version}}。已有数据保留在本机。",
+    "instructions": "下载后退出 Uttervia，把新版拖进“应用程序”替换旧版，历史、词典和设置会保留。首次打开如被拦截，到“系统设置 → 隐私与安全性”点“仍要打开”。更新后可能需要重新授权辅助功能，钥匙串也可能再次询问。",
+    "download": "下载新版本",
+    "viewOnGitHub": "在 GitHub 查看",
+    "checkAgain": "重新检查",
+    "checking": "正在检查…",
+    "openData": "打开数据目录",
+    "quit": "退出",
+    "entry": "新版本 {{version}}",
+    "section": "更新",
+    "currentVersion": "当前版本 {{version}}",
+    "check": "检查更新",
+    "view": "查看更新",
+    "automatic": "自动检查更新",
+    "automaticHint": "启动后和之后每 24 小时从 GitHub 读取版本信息，不发送语音、文字或使用数据。",
+    "upToDate": "已是最新版本",
+    "neverChecked": "尚未检查更新",
+    "unsupported": "新版本 {{version}} 需要更高版本的 macOS，当前版本可继续使用。",
+    "problems": {
+      "unreachable": "无法连接 GitHub，请检查网络后重试。",
+      "unpublished": "GitHub 上暂时没有更新信息。",
+      "invalid": "无法识别 GitHub 上的更新信息，请到发布页面查看。"
+    }
   },
   "common": {
     "save": "保存",

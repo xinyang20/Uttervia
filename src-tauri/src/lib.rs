@@ -5,6 +5,7 @@ pub mod cloud_request;
 pub mod commands;
 pub mod credentials;
 mod data_import;
+mod data_upgrade;
 pub mod dictation_text;
 pub mod dictionary_io;
 pub mod error;
@@ -28,6 +29,7 @@ pub mod stt_finalize;
 pub mod term_match;
 pub mod term_packs;
 pub mod tray;
+mod updates;
 pub mod voice_intent;
 mod window_state;
 
@@ -934,6 +936,12 @@ pub fn run() {
             let data_dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&data_dir)?;
             let db_path = data_dir.join("uttervia.db");
+            let updates = updates::Updates::load(&data_dir, db_path.is_file());
+            if let Err(issue) = data_upgrade::prepare(&data_dir) {
+                data_upgrade::explain(&issue);
+                std::process::exit(1);
+            }
+            app.manage(updates);
 
             let local_models =
                 local_models::LocalModels::discover(&app_handle).map_err(anyhow::Error::msg)?;
@@ -947,6 +955,7 @@ pub fn run() {
             let personalization_store = personalization::PersonalizationStore::new(
                 data_dir.join("personalization.sqlite"),
             )?;
+            data_upgrade::finish(&data_dir)?;
 
             let shared_client = build_shared_http_client();
 
@@ -1147,6 +1156,14 @@ pub fn run() {
                             refresh_tray(app);
                         }
                     }
+                    "update" => {
+                        if let Some(window) = app.get_webview_window("main") {
+                            let _ = window.emit("updates:open", ());
+                            let _ = window.show();
+                            let _ = window.set_focus();
+                            refresh_tray(app);
+                        }
+                    }
                     "about" => {
                         if let Some(window) = app.get_webview_window("main") {
                             let _ = window.emit("tray:about", ());
@@ -1218,6 +1235,8 @@ pub fn run() {
                     let _ = window.set_focus();
                 }
             }
+
+            updates::start(app_handle.clone());
 
             tracing::info!("Uttervia started");
 
@@ -1328,6 +1347,11 @@ pub fn run() {
             commands::misc::get_system_diagnostics,
             audio::devices::get_audio_input_devices,
             commands::config::set_auto_start,
+            updates::get_update_state,
+            updates::check_for_updates,
+            updates::set_automatic_updates,
+            updates::mark_update_prompted,
+            updates::open_update_page,
             commands::config::set_capsule_auto_hide,
             commands::config::get_session_token,
             commands::config::set_session_token,

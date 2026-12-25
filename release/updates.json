@@ -1,0 +1,21 @@
+{
+  "minimumVersion": "0.0.1",
+  "minimumSystem": "13.3",
+  "unreleased": {
+    "notes": {
+      "zh-Hans": [
+        "应用内可检查更新并查看更新内容，在“设置 → 关于”可关闭自动检查。",
+        "升级本地数据前自动备份历史、词典、个人风格和设置，保留最近两份。",
+        "本地模型支持多选下载和统一加载。",
+        "更新后辅助功能权限失效时，会提示如何重新授权。"
+      ],
+      "en": [
+        "Check for updates and read what changed inside the app. Automatic checks can be turned off in Settings → About.",
+        "History, dictionary, personal style and settings are backed up before local data is upgraded, keeping the two most recent copies.",
+        "Select several local models to download and load them together.",
+        "If Accessibility access stops working after an update, the app explains how to grant it again."
+      ]
+    }
+  },
+  "releases": []
+}

@@ -1321,8 +1321,11 @@ impl HistoryStore {
     pub fn new(db_path: PathBuf) -> Result<Self> {
         let conn = Connection::open(&db_path)?;
         conn.execute_batch("PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;")?;
-        conn.execute_batch(include_str!("../../../runtime/schema/history.sql"))?;
-        ensure_history_optional_columns(&conn)?;
+        // An interrupted upgrade must leave the previous structure intact.
+        let transaction = conn.unchecked_transaction()?;
+        transaction.execute_batch(include_str!("../../../runtime/schema/history.sql"))?;
+        ensure_history_optional_columns(&transaction)?;
+        transaction.commit()?;
         migrate_legacy_history_context(&conn)?;
         Ok(Self {
             conn: Mutex::new(conn),

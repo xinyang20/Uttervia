@@ -703,12 +703,32 @@
     "reload": "Recargar"
   },
   "updates": {
-    "availableTitle": "Actualización disponible",
-    "availableBody": "La versión {{version}} está lista para instalarse.",
-    "install": "Instalar actualización",
-    "installing": "Instalando...",
-    "dismiss": "Descartar",
-    "error": "La actualización falló. Descarga la última versión desde el sitio web."
+    "title": "La versión {{version}} está disponible",
+    "summary": "Tienes la versión {{current}}. Después de cerrar, puedes actualizar desde la barra lateral, el icono de la barra de menús o Configuración → Acerca de.",
+    "requiredTitle": "Es necesario actualizar Uttervia",
+    "requiredSummary": "La versión {{current}} ya no se puede usar. Actualiza a {{version}}. Tus datos permanecen en este Mac.",
+    "instructions": "Después de descargarla, sal de Uttervia y arrastra la nueva versión a Aplicaciones para sustituir la anterior. Se conservan el historial, el diccionario y la configuración. Si macOS bloquea la primera apertura, ve a Ajustes del Sistema → Privacidad y seguridad y haz clic en Abrir igualmente. Puede que tengas que volver a conceder el acceso de Accesibilidad y que el llavero pida permiso.",
+    "download": "Descargar actualización",
+    "viewOnGitHub": "Ver en GitHub",
+    "checkAgain": "Comprobar de nuevo",
+    "checking": "Comprobando…",
+    "openData": "Abrir carpeta de datos",
+    "quit": "Salir",
+    "entry": "Nueva versión {{version}}",
+    "section": "Actualizaciones",
+    "currentVersion": "Versión actual {{version}}",
+    "check": "Buscar actualizaciones",
+    "view": "Ver actualización",
+    "automatic": "Buscar actualizaciones automáticamente",
+    "automaticHint": "Lee la información de versión de GitHub tras el inicio y cada 24 horas. No se envían datos de voz, texto ni uso.",
+    "upToDate": "Actualizado",
+    "neverChecked": "Aún sin comprobar",
+    "unsupported": "La versión {{version}} requiere un macOS más reciente. Puedes seguir usando la versión actual.",
+    "problems": {
+      "unreachable": "No se pudo conectar con GitHub. Comprueba la red e inténtalo de nuevo.",
+      "unpublished": "Todavía no hay información de actualización en GitHub.",
+      "invalid": "No se pudo leer la información de actualización de GitHub. Consulta la página de versiones."
+    }
   },
   "common": {
     "save": "Guardar",

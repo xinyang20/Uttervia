@@ -703,12 +703,32 @@
     "reload": "Reload"
   },
   "updates": {
-    "availableTitle": "Update available",
-    "availableBody": "Version {{version}} is ready to install.",
-    "install": "Install update",
-    "installing": "Installing...",
-    "dismiss": "Dismiss",
-    "error": "Update failed. Please download the latest version from the website."
+    "title": "Version {{version}} is available",
+    "summary": "You have version {{current}}. After closing this, you can still update from the sidebar, the menu bar icon or Settings → About.",
+    "requiredTitle": "Uttervia needs an update",
+    "requiredSummary": "Version {{current}} can no longer be used. Update to {{version}}. Your existing data stays on this Mac.",
+    "instructions": "After downloading, quit Uttervia and drag the new version into Applications to replace the old one. Your history, dictionary and settings are kept. If macOS blocks the first launch, go to System Settings → Privacy & Security and click Open Anyway. You may need to grant Accessibility access again, and the keychain may ask for permission.",
+    "download": "Download update",
+    "viewOnGitHub": "View on GitHub",
+    "checkAgain": "Check again",
+    "checking": "Checking…",
+    "openData": "Open data folder",
+    "quit": "Quit",
+    "entry": "Update to {{version}}",
+    "section": "Updates",
+    "currentVersion": "Current version {{version}}",
+    "check": "Check for updates",
+    "view": "View update",
+    "automatic": "Check for updates automatically",
+    "automaticHint": "Reads version information from GitHub after launch and every 24 hours. No speech, text or usage data is sent.",
+    "upToDate": "Up to date",
+    "neverChecked": "Not checked yet",
+    "unsupported": "Version {{version}} needs a newer macOS. You can keep using the current version.",
+    "problems": {
+      "unreachable": "Couldn’t reach GitHub. Check your network and try again.",
+      "unpublished": "No update information is available on GitHub yet.",
+      "invalid": "The update information on GitHub couldn’t be read. Check the releases page."
+    }
   },
   "common": {
     "save": "Save",

@@ -2723,16 +2723,6 @@
   },
   {
     "ecosystem": "Node production",
-    "name": "@tauri-apps/plugin-updater",
-    "version": "2.10.1",
-    "license": "MIT OR Apache-2.0",
-    "source": "https://github.com/tauri-apps/plugins-workspace",
-    "licenseFiles": [
-      "LICENSE.spdx"
-    ]
-  },
-  {
-    "ecosystem": "Node production",
     "name": "better-auth",
     "version": "1.6.25",
     "license": "MIT",
@@ -4842,17 +4832,6 @@
   },
   {
     "ecosystem": "Rust resolved (all targets / build / test)",
-    "name": "filetime",
-    "version": "0.2.29",
-    "license": "MIT/Apache-2.0",
-    "source": "https://github.com/alexcrichton/filetime",
-    "licenseFiles": [
-      "LICENSE-APACHE",
-      "LICENSE-MIT"
-    ]
-  },
-  {
-    "ecosystem": "Rust resolved (all targets / build / test)",
     "name": "find-msvc-tools",
     "version": "0.1.9",
     "license": "MIT OR Apache-2.0",
@@ -6222,16 +6201,6 @@
   },
   {
     "ecosystem": "Rust resolved (all targets / build / test)",
-    "name": "minisign-verify",
-    "version": "0.2.5",
-    "license": "MIT",
-    "source": "https://github.com/jedisct1/rust-minisign-verify",
-    "licenseFiles": [
-      "LICENSE"
-    ]
-  },
-  {
-    "ecosystem": "Rust resolved (all targets / build / test)",
     "name": "miniz_oxide",
     "version": "0.8.9",
     "license": "MIT OR Zlib OR Apache-2.0",
@@ -6274,16 +6243,6 @@
       "LICENSE-APACHE",
       "LICENSE-MIT",
       "LICENSE.spdx"
-    ]
-  },
-  {
-    "ecosystem": "Rust resolved (all targets / build / test)",
-    "name": "multer",
-    "version": "3.1.0",
-    "license": "MIT",
-    "source": "https://github.com/rwf2/multer",
-    "licenseFiles": [
-      "LICENSE"
     ]
   },
   {
@@ -6682,16 +6641,6 @@
   },
   {
     "ecosystem": "Rust resolved (all targets / build / test)",
-    "name": "objc2-osa-kit",
-    "version": "0.3.2",
-    "license": "Zlib OR Apache-2.0 OR MIT",
-    "source": "https://github.com/madsmtm/objc2",
-    "licenseFiles": [
-      "upstream/objc2-osa-kit--0.3.2.txt"
-    ]
-  },
-  {
-    "ecosystem": "Rust resolved (all targets / build / test)",
     "name": "objc2-quartz-core",
     "version": "0.3.2",
     "license": "Zlib OR Apache-2.0 OR MIT",
@@ -6863,17 +6812,6 @@
     "source": "https://github.com/oconnor663/os_pipe.rs",
     "licenseFiles": [
       "LICENSE"
-    ]
-  },
-  {
-    "ecosystem": "Rust resolved (all targets / build / test)",
-    "name": "osakit",
-    "version": "0.3.1",
-    "license": "MIT OR Apache-2.0",
-    "source": "https://github.com/mdevils/rust-osakit",
-    "licenseFiles": [
-      "LICENSE-APACHE",
-      "LICENSE-MIT"
     ]
   },
   {
@@ -7528,19 +7466,6 @@
   },
   {
     "ecosystem": "Rust resolved (all targets / build / test)",
-    "name": "rustls-native-certs",
-    "version": "0.8.4",
-    "license": "Apache-2.0 OR ISC OR MIT",
-    "source": "https://github.com/rustls/rustls-native-certs",
-    "licenseFiles": [
-      "LICENSE",
-      "LICENSE-APACHE",
-      "LICENSE-ISC",
-      "LICENSE-MIT"
-    ]
-  },
-  {
-    "ecosystem": "Rust resolved (all targets / build / test)",
     "name": "rustls-pki-types",
     "version": "1.14.1",
     "license": "MIT OR Apache-2.0",
@@ -7548,27 +7473,6 @@
     "licenseFiles": [
       "LICENSE-APACHE",
       "LICENSE-MIT"
-    ]
-  },
-  {
-    "ecosystem": "Rust resolved (all targets / build / test)",
-    "name": "rustls-platform-verifier",
-    "version": "0.7.0",
-    "license": "MIT OR Apache-2.0",
-    "source": "https://github.com/rustls/rustls-platform-verifier",
-    "licenseFiles": [
-      "LICENSE-APACHE",
-      "LICENSE-MIT"
-    ]
-  },
-  {
-    "ecosystem": "Rust resolved (all targets / build / test)",
-    "name": "rustls-platform-verifier-android",
-    "version": "0.1.1",
-    "license": "MIT OR Apache-2.0",
-    "source": "https://github.com/rustls/rustls-platform-verifier",
-    "licenseFiles": [
-      "upstream/rustls-platform-verifier-android--0.1.1.txt"
     ]
   },
   {
@@ -8077,16 +7981,6 @@
   },
   {
     "ecosystem": "Rust resolved (all targets / build / test)",
-    "name": "spin",
-    "version": "0.9.9",
-    "license": "MIT",
-    "source": "https://github.com/mvdnes/spin-rs.git",
-    "licenseFiles": [
-      "LICENSE"
-    ]
-  },
-  {
-    "ecosystem": "Rust resolved (all targets / build / test)",
     "name": "stable_deref_trait",
     "version": "1.2.1",
     "license": "MIT OR Apache-2.0",
@@ -8269,17 +8163,6 @@
   },
   {
     "ecosystem": "Rust resolved (all targets / build / test)",
-    "name": "tar",
-    "version": "0.4.46",
-    "license": "MIT OR Apache-2.0",
-    "source": "https://github.com/composefs/tar-rs",
-    "licenseFiles": [
-      "LICENSE-APACHE",
-      "LICENSE-MIT"
-    ]
-  },
-  {
-    "ecosystem": "Rust resolved (all targets / build / test)",
     "name": "target-lexicon",
     "version": "0.12.16",
     "license": "Apache-2.0 WITH LLVM-exception",
@@ -8430,18 +8313,6 @@
     "ecosystem": "Rust resolved (all targets / build / test)",
     "name": "tauri-plugin-store",
     "version": "2.4.3",
-    "license": "Apache-2.0 OR MIT",
-    "source": "https://github.com/tauri-apps/plugins-workspace",
-    "licenseFiles": [
-      "LICENSE.spdx",
-      "LICENSE_APACHE-2.0",
-      "LICENSE_MIT"
-    ]
-  },
-  {
-    "ecosystem": "Rust resolved (all targets / build / test)",
-    "name": "tauri-plugin-updater",
-    "version": "2.10.1",
     "license": "Apache-2.0 OR MIT",
     "source": "https://github.com/tauri-apps/plugins-workspace",
     "licenseFiles": [
@@ -9507,16 +9378,6 @@
   },
   {
     "ecosystem": "Rust resolved (all targets / build / test)",
-    "name": "webpki-root-certs",
-    "version": "1.0.8",
-    "license": "CDLA-Permissive-2.0",
-    "source": "https://github.com/rustls/webpki-roots",
-    "licenseFiles": [
-      "LICENSE"
-    ]
-  },
-  {
-    "ecosystem": "Rust resolved (all targets / build / test)",
     "name": "webview2-com",
     "version": "0.38.2",
     "license": "MIT",
@@ -10459,17 +10320,6 @@
     "version": "0.13.2",
     "license": "MIT OR Apache-2.0",
     "source": "https://github.com/psychon/x11rb",
-    "licenseFiles": [
-      "LICENSE-APACHE",
-      "LICENSE-MIT"
-    ]
-  },
-  {
-    "ecosystem": "Rust resolved (all targets / build / test)",
-    "name": "xattr",
-    "version": "1.6.1",
-    "license": "MIT OR Apache-2.0",
-    "source": "https://github.com/Stebalien/xattr",
     "licenseFiles": [
       "LICENSE-APACHE",
       "LICENSE-MIT"

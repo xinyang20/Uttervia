@@ -26,6 +26,9 @@ import { MainLayout } from './components/MainLayout'
 import { HomePage } from './components/HomePage'
 import { OutputPreview } from './components/OutputPreview'
 import { ToastContainer } from './components/Toast'
+import { RequiredUpdate, UpdatePrompt } from './components/UpdatePrompt'
+import { useUpdateEvents } from './hooks/useUpdateEvents'
+import { useUpdateStore } from './stores/updateStore'
 
 function CapsuleApp() {
   useTauriEvents(false)
@@ -84,6 +87,8 @@ function PreviewApp() {
 function MainApp() {
   useTauriEvents()
   useTheme()
+  useUpdateEvents()
+  const updateRequired = useUpdateStore((s) => s.state?.status === 'required')
 
   const onboardingCompleted = useAppStore((s) => s.onboardingCompleted)
   const setOnboardingCompleted = useAppStore((s) => s.setOnboardingCompleted)
@@ -160,6 +165,13 @@ function MainApp() {
     setHotkeyRegistrationError,
   ])
 
+  if (updateRequired)
+    return (
+      <>
+        <RequiredUpdate />
+        <ToastContainer />
+      </>
+    )
   if (!loaded)
     return (
       <div className="flex items-center justify-center h-screen">
@@ -193,6 +205,7 @@ function MainApp() {
       {route === 'personalization' && <PersonalizationPage />}
       {route === 'dictionary' && <DictionaryPage />}
       {route === 'scenes' && <ScenesPage />}
+      <UpdatePrompt />
       <ToastContainer />
     </MainLayout>
   )

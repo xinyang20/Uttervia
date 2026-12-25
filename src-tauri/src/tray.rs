@@ -10,6 +10,7 @@ pub struct TrayHandle {
 }
 
 struct TrayLabels {
+    update: &'static str,
     show_window: &'static str,
     hide_window: &'static str,
     start_recording: &'static str,
@@ -26,6 +27,7 @@ struct TrayLabels {
 fn get_tray_labels(lang: &str) -> TrayLabels {
     match lang {
         "zh" => TrayLabels {
+            update: "新版本",
             show_window: "显示窗口",
             hide_window: "隐藏窗口",
             start_recording: "开始录音",
@@ -39,6 +41,7 @@ fn get_tray_labels(lang: &str) -> TrayLabels {
             quit: "退出",
         },
         "ja" => TrayLabels {
+            update: "新バージョン",
             show_window: "ウィンドウを表示",
             hide_window: "ウィンドウを隠す",
             start_recording: "録音を開始",
@@ -52,6 +55,7 @@ fn get_tray_labels(lang: &str) -> TrayLabels {
             quit: "終了",
         },
         "ko" => TrayLabels {
+            update: "새 버전",
             show_window: "창 보이기",
             hide_window: "창 숨기기",
             start_recording: "녹음 시작",
@@ -65,6 +69,7 @@ fn get_tray_labels(lang: &str) -> TrayLabels {
             quit: "종료",
         },
         "fr" => TrayLabels {
+            update: "Nouvelle version",
             show_window: "Afficher la fenêtre",
             hide_window: "Masquer la fenêtre",
             start_recording: "Démarrer l'enregistrement",
@@ -78,6 +83,7 @@ fn get_tray_labels(lang: &str) -> TrayLabels {
             quit: "Quitter",
         },
         "de" => TrayLabels {
+            update: "Neue Version",
             show_window: "Fenster anzeigen",
             hide_window: "Fenster ausblenden",
             start_recording: "Aufnahme starten",
@@ -91,6 +97,7 @@ fn get_tray_labels(lang: &str) -> TrayLabels {
             quit: "Beenden",
         },
         "es" => TrayLabels {
+            update: "Nueva versión",
             show_window: "Mostrar ventana",
             hide_window: "Ocultar ventana",
             start_recording: "Iniciar grabación",
@@ -104,6 +111,7 @@ fn get_tray_labels(lang: &str) -> TrayLabels {
             quit: "Salir",
         },
         "pt" => TrayLabels {
+            update: "Nova versão",
             show_window: "Mostrar janela",
             hide_window: "Ocultar janela",
             start_recording: "Iniciar gravação",
@@ -117,6 +125,7 @@ fn get_tray_labels(lang: &str) -> TrayLabels {
             quit: "Sair",
         },
         "ru" => TrayLabels {
+            update: "Новая версия",
             show_window: "Показать окно",
             hide_window: "Скрыть окно",
             start_recording: "Начать запись",
@@ -130,6 +139,7 @@ fn get_tray_labels(lang: &str) -> TrayLabels {
             quit: "Выход",
         },
         "it" => TrayLabels {
+            update: "Nuova versione",
             show_window: "Mostra finestra",
             hide_window: "Nascondi finestra",
             start_recording: "Inizia registrazione",
@@ -143,6 +153,7 @@ fn get_tray_labels(lang: &str) -> TrayLabels {
             quit: "Esci",
         },
         _ => TrayLabels {
+            update: "New version",
             show_window: "Show Window",
             hide_window: "Hide Window",
             start_recording: "Start Recording",
@@ -203,6 +214,19 @@ pub fn build_tray_menu(
     let lang = tray_language(app);
     let labels = get_tray_labels(&lang);
 
+    let update = app
+        .try_state::<crate::updates::Updates>()
+        .and_then(|updates| updates.available_version())
+        .map(|version| {
+            MenuItem::with_id(
+                app,
+                "update",
+                format!("{} {version}", labels.update),
+                true,
+                None::<&str>,
+            )
+        })
+        .transpose()?;
     let show_hide = MenuItem::with_id(
         app,
         "show_hide",
@@ -267,6 +291,9 @@ pub fn build_tray_menu(
             &quit,
         ],
     )?;
+    if let Some(update) = update {
+        menu.prepend(&update)?;
+    }
     Ok(menu)
 }
 

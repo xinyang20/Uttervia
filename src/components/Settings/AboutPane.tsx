@@ -5,6 +5,7 @@ import notices from '../../../THIRD_PARTY_NOTICES.md?raw'
 import projectLicense from '../../../LICENSE?raw'
 import { useEffect, useState } from 'react'
 import { ReadingDialog } from '../ReadingDialog'
+import { UpdateSection } from './UpdateSection'
 import { isMacPlatform } from '../../lib/accessibility'
 import { useAppStore } from '../../stores/appStore'
 import { APP_NAME, APP_VERSION, UI_LANGUAGES } from '../../lib/constants'
@@ -67,6 +68,11 @@ export function AboutPane() {
           </button>
           {importMessage && <p role="status">{importMessage}</p>}
         </div>
+      )}
+      {isMacPlatform() && (
+        <SectionCard title={t('updates.section')}>
+          <UpdateSection />
+        </SectionCard>
       )}
       {/* Language */}
       <SectionCard title={t('settings.language')}>

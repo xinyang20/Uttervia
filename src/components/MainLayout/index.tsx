@@ -1,6 +1,7 @@
 import {
   BookOpen,
   ChartNoAxesColumn,
+  CircleArrowDown,
   History,
   Home,
   LayoutGrid,
@@ -11,6 +12,7 @@ import { useTranslation } from 'react-i18next'
 import { APP_VERSION } from '../../lib/constants'
 import { useRoute, type Route } from '../../lib/router'
 import { useGlassStyle } from '../../hooks/glassAppearance'
+import { hasUpdate, useUpdateStore } from '../../stores/updateStore'
 import { RequiredPermissions } from './RequiredPermissions'
 import { AccessibilityBanner } from './AccessibilityBanner'
 
@@ -28,6 +30,8 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
   const { route, navigate } = useRoute()
   const { t } = useTranslation()
   const glassStyle = useGlassStyle()
+  const update = useUpdateStore((s) => s.state)
+  const openUpdate = useUpdateStore((s) => s.openDetails)
 
   return (
     <div
@@ -53,6 +57,16 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
             </button>
           ))}
         </nav>
+        {hasUpdate(update) && (
+          <button
+            type="button"
+            onClick={openUpdate}
+            className="mx-3 flex items-center gap-2.5 rounded-[8px] border-none bg-accent/10 px-3 py-2.5 text-left text-[13px] font-medium text-accent cursor-pointer hover:bg-accent/15"
+          >
+            <CircleArrowDown size={16} />
+            {t('updates.entry', { version: update.version })}
+          </button>
+        )}
         <p className="px-5 py-4 text-[11px] text-text-tertiary">Uttervia · {APP_VERSION}</p>
       </aside>
       <main className="flex-1 min-w-0 flex flex-col">

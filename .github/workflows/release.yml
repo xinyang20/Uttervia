@@ -64,6 +64,14 @@ jobs:
         with:
           node-version: 24
       - uses: pnpm/action-setup@v6
+      - name: Build the in-app update manifest
+        env:
+          VERSION: ${{ matrix.release.version }}
+        run: |
+          mkdir -p outputs
+          bash release/make-latest.sh "$VERSION" \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/v$VERSION/Uttervia.dmg" outputs/latest.json
+          cat outputs/latest.json
       - run: pnpm install --frozen-lockfile
       - run: pnpm run lint
       - run: pnpm run test
@@ -81,7 +89,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: dmg-${{ matrix.release.sha }}
-          path: outputs/Uttervia.dmg
+          path: |
+            outputs/Uttervia.dmg
+            outputs/latest.json
           if-no-files-found: error
           compression-level: 0
           overwrite: true
@@ -107,7 +117,7 @@ jobs:
         with:
           name: dmg-${{ matrix.release.sha }}
           path: outputs
-      - name: Publish verified DMG with the commit message
+      - name: Publish verified DMG and update manifest with the commit message
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ matrix.release.version }}

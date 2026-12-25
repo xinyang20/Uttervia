@@ -703,12 +703,32 @@
     "reload": "再読み込み"
   },
   "updates": {
-    "availableTitle": "アップデートがあります",
-    "availableBody": "バージョン {{version}} をインストールできます。",
-    "install": "アップデートをインストール",
-    "installing": "インストール中...",
-    "dismiss": "閉じる",
-    "error": "アップデートに失敗しました。Web サイトから最新バージョンをダウンロードしてください。"
+    "title": "バージョン {{version}} が利用可能です",
+    "summary": "現在のバージョンは {{current}} です。閉じた後も、サイドバー、メニューバーアイコン、「設定 → バージョン情報」から更新できます。",
+    "requiredTitle": "Uttervia の更新が必要です",
+    "requiredSummary": "バージョン {{current}} は使用できなくなりました。{{version}} に更新してください。既存のデータはこの Mac に残ります。",
+    "instructions": "ダウンロード後に Uttervia を終了し、新しいバージョンを「アプリケーション」にドラッグして置き換えてください。履歴、辞書、設定は保持されます。初回起動がブロックされた場合は、「システム設定 → プライバシーとセキュリティ」で「このまま開く」をクリックします。アクセシビリティの再許可が必要になる場合や、キーチェーンの許可を求められる場合があります。",
+    "download": "新しいバージョンをダウンロード",
+    "viewOnGitHub": "GitHub で見る",
+    "checkAgain": "再確認",
+    "checking": "確認中…",
+    "openData": "データフォルダを開く",
+    "quit": "終了",
+    "entry": "新バージョン {{version}}",
+    "section": "アップデート",
+    "currentVersion": "現在のバージョン {{version}}",
+    "check": "更新を確認",
+    "view": "更新内容を見る",
+    "automatic": "自動的に更新を確認",
+    "automaticHint": "起動後および 24 時間ごとに GitHub からバージョン情報を読み取ります。音声、テキスト、使用データは送信しません。",
+    "upToDate": "最新バージョンです",
+    "neverChecked": "まだ確認していません",
+    "unsupported": "バージョン {{version}} にはより新しい macOS が必要です。現在のバージョンは引き続き使用できます。",
+    "problems": {
+      "unreachable": "GitHub に接続できません。ネットワークを確認して再試行してください。",
+      "unpublished": "GitHub に更新情報がまだありません。",
+      "invalid": "GitHub の更新情報を読み取れませんでした。リリースページを確認してください。"
+    }
   },
   "common": {
     "save": "保存",

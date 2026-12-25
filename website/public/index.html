@@ -237,7 +237,7 @@
       <dl class="facts">
         <div><dt>语音识别</dt><dd>默认使用本地 Qwen3-ASR，也可切换 Fun-ASR-Nano，或使用 macOS 自带的 Apple Speech。Apple Speech 在本机不支持所选语言时，macOS 可能将音频发送给 Apple 处理。</dd></div>
         <div><dt>AI 整理与翻译</dt><dd>本地运行 Gemma 4 E2B 处理整理、翻译与改写。关闭 AI 整理时，听写只做语音识别，不启动 AI 模型。</dd></div>
-        <div><dt>隐私与离线</dt><dd>无需注册登录，音频和文字默认不上传云端。应用不收集使用统计或崩溃报告，也不自动检查更新。</dd></div>
+        <div><dt>隐私与离线</dt><dd>无需注册登录，音频和文字默认不上传云端。应用不收集使用统计或崩溃报告，只会从 GitHub 读取版本信息来提醒更新，可在设置中关闭。</dd></div>
         <div><dt>本地数据</dt><dd>个人词典、听写历史和保存的修改记录全部存于本地，随时可以删除或清空。录音识别完成后不保存。</dd></div>
         <div><dt>第三方服务</dt><dd>支持按需接入你自己的云端语音或大模型 API，费用由对应服务商收取。使用云端大模型时，识别文字、场景要求、个人词典词条和语音改字时选中的文字会发送至该服务商；开启个人风格后，风格说明和相关样例也会一并发送。</dd></div>
       </dl>
@@ -298,7 +298,7 @@
         <details open><summary>真的免费吗？</summary><div><p>是的。Uttervia 全部功能免费，没有订阅或付费版本，源码基于 GNU GPL 第 3 版（GPL-3.0）完全开源。仅当你自行接入第三方云端 API 时，需按对应服务商规则付费。</p></div></details>
         <details><summary>和 Typeless 等语音输入工具相比有什么不同？</summary><div><p>Uttervia 以这类工具的跨应用听写和语音改字体验为参照，全部功能免费，源码公开，识别与整理默认在本地完成。目前只提供 Apple Silicon Mac 版本，功能仍在持续完善。Uttervia 是独立的开源项目，与 Typeless 没有隶属或合作关系。</p></div></details>
         <details><summary>识别准确率怎么样？</summary><div><p>本地默认采用 Qwen3-ASR，对中英文及中英混说有不错的识别表现，也支持切换 Fun-ASR-Nano、Apple Speech 或接入云端识别服务。搭配个人词典后，人名和专业术语的准确率会更稳。不同口音与环境下的体验仍在持续优化，遇到识别不准欢迎反馈。</p></div></details>
-        <details><summary>第一次打开时被系统拦截怎么办？</summary><div><p>由于安装包目前尚未做 Apple 公证，首次打开时 macOS 会弹出安全提示。前往“系统设置 → 隐私与安全性”，在底部点击“仍要打开”即可，之后不会再次提示。</p></div></details>
+        <details><summary>第一次打开时被系统拦截怎么办？</summary><div><p>由于安装包目前尚未做 Apple 公证，首次打开时 macOS 会弹出安全提示。前往“系统设置 → 隐私与安全性”，在底部点击“仍要打开”即可。更新到新版后可能需要再操作一次，并重新授权辅助功能。</p></div></details>
         <details><summary>辅助功能权限会被用来做什么？</summary><div><p>仅用于将识别结果输入到当前光标位置，以及在“语音改字”时读取你选中的文字。写入前会自动核对当前窗口，防止误写；密码框与设为“仅复制”的应用不会读取选区。</p></div></details>
         <details><summary>Intel Mac 或 Windows 能用吗？</summary><div><p>暂不支持，目前仅提供 Apple Silicon（M 系列芯片）Mac 版本。</p></div></details>
       </div>

@@ -1398,6 +1398,7 @@ impl PipelineHandle {
         if self.state.load(Ordering::SeqCst) != PipelineState::Idle.as_u8() {
             return Ok(());
         }
+        crate::updates::ensure_allowed(&self.app_handle).map_err(anyhow::Error::msg)?;
         let mut config_data = apply_pipeline_start_options(self.load_config().await?, options);
         crate::permissions::ensure_voice_permissions(&self.app_handle)
             .map_err(anyhow::Error::msg)?;

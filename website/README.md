@@ -16,7 +16,7 @@ pnpm run preview
 
 ## 发布安装包
 
-下载按钮指向 [GitHub 最新版 macOS 安装包](https://github.com/xinyang20/Uttervia/releases/latest/download/Uttervia.dmg)。发布提交推送到 `main` 后，GitHub Actions 自动上传 `Uttervia.dmg`，每版沿用同一文件名。发布新版本时无需重新构建官网。页面加载时由 `release.js` 读取 GitHub API 的最新 Release，显示版本号、发布日期和 `Uttervia.dmg` 的实际大小，同一浏览器会话内只请求一次。仓库未公开、没有 Release 或请求失败时，页面不显示版本号，安装包大小沿用页面中写好的约值。“版本说明”链接打开同一 Release 的页面。[GitHub Release 链接说明](https://docs.github.com/en/repositories/releasing-projects-on-github/linking-to-releases)
+下载按钮指向 [GitHub 最新版 macOS 安装包](https://github.com/xinyang20/Uttervia/releases/latest/download/Uttervia.dmg)。发布提交推送到 `main` 后，GitHub Actions 自动上传 `Uttervia.dmg`，每版沿用同一文件名。发布新版本时无需重新构建官网。页面加载时由 `release.js` 读取 GitHub API 的最新 Release，显示版本号、发布日期和 `Uttervia.dmg` 的实际大小，同一浏览器会话内只请求一次。应用内的更新提醒读取同一 Release 附带的 `latest.json`，由 `release/updates.json` 生成，不经过官网。仓库未公开、没有 Release 或请求失败时，页面不显示版本号，安装包大小沿用页面中写好的约值。“版本说明”链接打开同一 Release 的页面。[GitHub Release 链接说明](https://docs.github.com/en/repositories/releasing-projects-on-github/linking-to-releases)
 
 ## 素材
 

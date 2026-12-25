@@ -703,12 +703,32 @@
     "reload": "Recharger"
   },
   "updates": {
-    "availableTitle": "Mise à jour disponible",
-    "availableBody": "La version {{version}} est prête à être installée.",
-    "install": "Installer la mise à jour",
-    "installing": "Installation...",
-    "dismiss": "Fermer",
-    "error": "La mise à jour a échoué. Téléchargez la dernière version depuis le site web."
+    "title": "La version {{version}} est disponible",
+    "summary": "Vous utilisez la version {{current}}. Après la fermeture, vous pourrez toujours mettre à jour depuis la barre latérale, l’icône de la barre des menus ou Paramètres → À propos.",
+    "requiredTitle": "Uttervia doit être mis à jour",
+    "requiredSummary": "La version {{current}} ne peut plus être utilisée. Passez à la version {{version}}. Vos données restent sur ce Mac.",
+    "instructions": "Après le téléchargement, quittez Uttervia et faites glisser la nouvelle version dans Applications pour remplacer l’ancienne. L’historique, le dictionnaire et les paramètres sont conservés. Si macOS bloque la première ouverture, allez dans Réglages Système → Confidentialité et sécurité et cliquez sur Ouvrir quand même. L’accès Accessibilité devra peut-être être accordé de nouveau et le trousseau peut demander une autorisation.",
+    "download": "Télécharger la mise à jour",
+    "viewOnGitHub": "Voir sur GitHub",
+    "checkAgain": "Vérifier à nouveau",
+    "checking": "Vérification…",
+    "openData": "Ouvrir le dossier de données",
+    "quit": "Quitter",
+    "entry": "Nouvelle version {{version}}",
+    "section": "Mises à jour",
+    "currentVersion": "Version actuelle {{version}}",
+    "check": "Rechercher les mises à jour",
+    "view": "Voir la mise à jour",
+    "automatic": "Rechercher automatiquement les mises à jour",
+    "automaticHint": "Lit les informations de version sur GitHub après le lancement, puis toutes les 24 heures. Aucune donnée vocale, textuelle ou d’utilisation n’est envoyée.",
+    "upToDate": "À jour",
+    "neverChecked": "Pas encore vérifié",
+    "unsupported": "La version {{version}} nécessite une version plus récente de macOS. Vous pouvez continuer à utiliser la version actuelle.",
+    "problems": {
+      "unreachable": "Impossible de joindre GitHub. Vérifiez votre réseau et réessayez.",
+      "unpublished": "Aucune information de mise à jour n’est encore disponible sur GitHub.",
+      "invalid": "Les informations de mise à jour sur GitHub sont illisibles. Consultez la page des versions."
+    }
   },
   "common": {
     "save": "Enregistrer",

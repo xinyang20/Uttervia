@@ -703,12 +703,32 @@
     "reload": "Neu laden"
   },
   "updates": {
-    "availableTitle": "Aktualisierung verfügbar",
-    "availableBody": "Version {{version}} kann installiert werden.",
-    "install": "Update installieren",
-    "installing": "Wird installiert...",
-    "dismiss": "Schließen",
-    "error": "Update fehlgeschlagen. Bitte lade die neueste Version von der Website herunter."
+    "title": "Version {{version}} ist verfügbar",
+    "summary": "Du verwendest Version {{current}}. Nach dem Schließen kannst du weiterhin über die Seitenleiste, das Menüleistensymbol oder „Einstellungen → Über“ aktualisieren.",
+    "requiredTitle": "Uttervia muss aktualisiert werden",
+    "requiredSummary": "Version {{current}} kann nicht mehr verwendet werden. Aktualisiere auf {{version}}. Vorhandene Daten bleiben auf diesem Mac.",
+    "instructions": "Beende Uttervia nach dem Download und ziehe die neue Version in den Ordner „Programme“, um die alte zu ersetzen. Verlauf, Wörterbuch und Einstellungen bleiben erhalten. Blockiert macOS den ersten Start, klicke unter „Systemeinstellungen → Datenschutz & Sicherheit“ auf „Dennoch öffnen“. Eventuell musst du die Bedienungshilfen erneut erlauben, und der Schlüsselbund kann nach einer Freigabe fragen.",
+    "download": "Neue Version laden",
+    "viewOnGitHub": "Auf GitHub ansehen",
+    "checkAgain": "Erneut prüfen",
+    "checking": "Wird geprüft …",
+    "openData": "Datenordner öffnen",
+    "quit": "Beenden",
+    "entry": "Neue Version {{version}}",
+    "section": "Updates",
+    "currentVersion": "Aktuelle Version {{version}}",
+    "check": "Nach Updates suchen",
+    "view": "Update ansehen",
+    "automatic": "Automatisch nach Updates suchen",
+    "automaticHint": "Liest nach dem Start und danach alle 24 Stunden Versionsinformationen von GitHub. Es werden keine Sprach-, Text- oder Nutzungsdaten gesendet.",
+    "upToDate": "Auf dem neuesten Stand",
+    "neverChecked": "Noch nicht geprüft",
+    "unsupported": "Version {{version}} benötigt ein neueres macOS. Du kannst die aktuelle Version weiter verwenden.",
+    "problems": {
+      "unreachable": "GitHub ist nicht erreichbar. Prüfe die Netzwerkverbindung und versuche es erneut.",
+      "unpublished": "Auf GitHub sind noch keine Update-Informationen verfügbar.",
+      "invalid": "Die Update-Informationen auf GitHub konnten nicht gelesen werden. Sieh auf der Release-Seite nach."
+    }
   },
   "common": {
     "save": "Speichern",

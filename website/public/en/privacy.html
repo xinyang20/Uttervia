@@ -46,16 +46,17 @@
 
   <main id="main" class="doc wrap">
     <h1>Privacy</h1>
-    <p class="updated">Updated December 12, 2026. Applies to Uttervia 0.0.2 for macOS and this website.</p>
+    <p class="updated">Updated December 25, 2026. Applies to Uttervia for macOS and this website.</p>
 
     <h2>Summary</h2>
-    <p>Uttervia doesn't require an account. It doesn't collect usage analytics, crash reports, or advertising identifiers, and it doesn't check for updates automatically. We don't run any server that receives your voice or text. With the default settings, speech recognition and text cleanup both happen on your Mac.</p>
-    <p>The app only goes online to download models, to set up the local text-processing environment the first time, or when you choose a cloud service yourself. Each case is described below.</p>
+    <p>Uttervia doesn't require an account. It doesn't collect usage analytics, crash reports, or advertising identifiers. We don't run any server that receives your voice or text. With the default settings, speech recognition and text cleanup both happen on your Mac.</p>
+    <p>The app only goes online to check for updates, to download models, to set up the local text-processing environment the first time, or when you choose a cloud service yourself. Each case is described below.</p>
 
     <h2>What stays on your Mac</h2>
     <ul>
       <li><strong>Recordings</strong> are processed in memory and are not saved after recognition. With Fun-ASR-Nano, the audio is written to a temporary file readable only by your user account and deleted when recognition finishes.</li>
       <li><strong>Dictation history</strong> is on by default. It records the time, app name and type, scene used, raw transcript, cleaned-up text, language, and duration, and keeps up to 5,000 entries. You can turn it off in Settings or clear it from the History page.</li>
+      <li><strong>Backups before upgrades</strong> — When a new version needs to change how data is stored, it first copies your history, dictionary, personal style, and settings to the <code>Backups</code> folder in the data directory and keeps the two most recent copies. Clearing your history does not delete these backups. You can delete them yourself.</li>
       <li><strong>Scenes and apps</strong> — Opening Scenes reads installed app information and caches icons on your Mac. Custom scenes and rules for apps and websites are stored locally.</li>
       <li><strong>Your personal dictionary, correction rules, and saved edit examples</strong> contain only what you add or save yourself. You can delete them one by one or all at once.</li>
       <li><strong>API keys</strong> are stored in the macOS Keychain.</li>
@@ -64,6 +65,7 @@
 
     <h2>When the app connects to the internet</h2>
     <dl class="facts">
+      <div><dt>Update checks</dt><dd>After launch and every 24 hours, the app reads a small file describing the latest version from GitHub (github.com and githubusercontent.com). It is an ordinary file download request and never includes your voice, text, settings, or current version number. You can turn off automatic checks in Settings → About, and you download installers yourself in your browser. If a serious problem is found, very old versions may need an update before you can keep using them. Version 0.0.2 and earlier don't check for updates.</dd></div>
       <div><dt>Model downloads</dt><dd>Connects to the source you choose: Hugging Face, ModelScope, or the independent third-party mirror hf-mirror.com. Only ordinary file download requests are sent, never your voice or text. Downloads start when you click Download in Settings or onboarding. If you use a local text feature for the first time and no text model is on your Mac, it is downloaded automatically.</dd></div>
       <div><dt>Local text-processing setup</dt><dd>The first time you turn on AI cleanup, translation, or rewriting, the app downloads uv and pinned Python packages from PyPI (pypi.org and files.pythonhosted.org), and uv downloads a Python runtime published by Astral on GitHub. After setup, it runs offline.</dd></div>
       <div><dt>Cloud speech recognition</dt><dd>Off by default. When enabled, the app sends the recorded audio, model name, and language setting to the provider you choose.</dd></div>
