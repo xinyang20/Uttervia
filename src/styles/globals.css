@@ -918,3 +918,29 @@ input[type='radio']:disabled {
   cursor: not-allowed;
   opacity: 0.5;
 }
+
+.model-progress {
+  display: block;
+  appearance: none;
+  height: 6px;
+  margin: 4px 0 6px;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--color-bg-secondary);
+}
+.model-progress::-webkit-progress-bar {
+  background: var(--color-bg-secondary);
+}
+.model-progress::-webkit-progress-value {
+  background: var(--color-accent);
+  border-radius: 999px;
+}
+.model-progress:indeterminate::-webkit-progress-bar {
+  background: linear-gradient(
+    to right,
+    var(--color-bg-secondary),
+    var(--color-accent-light),
+    var(--color-bg-secondary)
+  );
+}

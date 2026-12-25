@@ -914,10 +914,22 @@ export const useAppStore = create<AppState>((set) => ({
   setConfig: (config) => set((s) => ({ config: syncHotkeyConfig(s.config, config) })),
   updateConfig: (partial) => set((s) => ({ config: syncHotkeyConfig(s.config, partial) })),
   applyPersistedConfigPatch: (patch) =>
-    set((s) => ({
-      config: syncHotkeyConfig(s.config, patch),
-      savedConfig: s.savedConfig ? syncHotkeyConfig(s.savedConfig, patch) : s.savedConfig,
-    })),
+    set((s) => {
+      const config = syncHotkeyConfig(s.config, patch)
+      if (patch.local_models && s.savedConfig) {
+        // Background downloads must not overwrite unsaved paths in Settings.
+        const draft = s.config.local_models
+        const saved = s.savedConfig.local_models
+        const edits = Object.entries(draft).filter(
+          ([key, value]) => value !== saved?.[key as keyof LocalModelsConfig],
+        )
+        config.local_models = { ...patch.local_models, ...Object.fromEntries(edits) }
+      }
+      return {
+        config,
+        savedConfig: s.savedConfig ? syncHotkeyConfig(s.savedConfig, patch) : s.savedConfig,
+      }
+    }),
 
   history: [],
   setHistory: (history) => set({ history }),

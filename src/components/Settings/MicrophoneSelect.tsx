@@ -117,8 +117,9 @@ export function MicrophoneSelect() {
         className="space-y-1 text-[12px] leading-relaxed text-text-tertiary"
       >
         <p>{t('microphone.scope')}</p>
-        <p>{t('microphone.output')}</p>
-        <p>{t('microphone.bluetooth')}</p>
+        {/bluetooth|airpods|蓝牙/i.test(selected?.name ?? defaultName ?? '') && (
+          <p>{t('microphone.bluetooth')}</p>
+        )}
       </div>
     </section>
   )

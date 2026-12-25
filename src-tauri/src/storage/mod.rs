@@ -1081,6 +1081,12 @@ pub(crate) fn config_with_native_managed_state(
     incoming.managed_stt_capability_state =
         current.and_then(|config| config.managed_stt_capability_state.clone());
     if let Some(current) = current {
+        // An onboarding or settings save can race the completion event of a background job.
+        if !current.local_models.last_download_id.is_empty()
+            && current.local_models.last_download_id != incoming.local_models.last_download_id
+        {
+            incoming.local_models = current.local_models.clone();
+        }
         // Older renderers do not send the preset version; never re-add presets the user deleted.
         incoming.scene_presets_version = incoming
             .scene_presets_version
@@ -1140,6 +1146,24 @@ impl ConfigManager {
         *self.cache.lock().unwrap_or_else(|e| e.into_inner()) = Some(config);
 
         Ok(())
+    }
+
+    // A background download can finish while the user edits unrelated settings.
+    pub(crate) fn edit_local_models(
+        &self,
+        edit: impl FnOnce(&mut crate::local_models::LocalModelsConfig) -> bool,
+    ) -> Result<Option<crate::local_models::LocalModelsConfig>> {
+        let mut cache = self.cache.lock().unwrap_or_else(|e| e.into_inner());
+        let mut config = cache
+            .clone()
+            .ok_or_else(|| anyhow::anyhow!("设置尚未加载"))?;
+        if !edit(&mut config.local_models) {
+            return Ok(None);
+        }
+        self.persist_config(&config)?;
+        let models = config.local_models.clone();
+        *cache = Some(config);
+        Ok(Some(models))
     }
 
     pub async fn save_renderer_config(
@@ -2932,6 +2956,18 @@ mod tests {
         assert_eq!(scene.formatting.cjk_spacing, "");
         assert_eq!(scene.formatting.replacements.len(), 1);
         assert!(scene.formatting.replacements[0].enabled);
+    }
+
+    #[test]
+    fn stale_renderer_saves_keep_downloads_and_fresh_edits_can_replace_them() {
+        let mut current = AppConfig::default();
+        current.local_models.last_download_id = "completed".into();
+        current.local_models.polish_model_dir = "/downloaded".into();
+        let mut next = config_with_native_managed_state(AppConfig::default(), Some(&current));
+        assert_eq!(next.local_models.polish_model_dir, "/downloaded");
+        next.local_models.polish_model_dir = "/selected".into();
+        let fresh = config_with_native_managed_state(next, Some(&current));
+        assert_eq!(fresh.local_models.polish_model_dir, "/selected");
     }
 
     #[test]

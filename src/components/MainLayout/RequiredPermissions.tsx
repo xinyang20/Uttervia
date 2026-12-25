@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { listen } from '@tauri-apps/api/event'
 import { ShieldAlert, CheckCircle2 } from 'lucide-react'
+import { OptionsSection } from '../OptionsSection'
 import { useTranslation } from 'react-i18next'
 import { isMacPlatform } from '../../lib/accessibility'
 import {
@@ -130,10 +131,7 @@ export function RequiredPermissions({
         <span className={ready ? 'text-success' : 'text-error'}>
           {ready
             ? text('权限已齐全，可以使用语音输入', 'Permissions ready for voice input')
-            : text(
-                '请先完成授权，语音输入暂不可用',
-                'Authorize permissions before using voice input',
-              )}
+            : text('完成授权后即可开始听写', 'Allow access to start dictating')}
         </span>
       </div>
       <div className="mt-3 flex flex-wrap gap-3 text-xs items-center">
@@ -179,18 +177,20 @@ export function RequiredPermissions({
       {!ready && (
         <p className="mt-3 text-xs leading-relaxed text-text-secondary">
           {text(
-            '请在“系统设置 → 隐私与安全性”中允许当前 Uttervia 使用麦克风和辅助功能。两项授权完成前，听写、翻译、选区修改（包括仅复制模式）均不可启动。设置和历史记录仍可查看。',
-            'Allow Microphone and Accessibility for the current Uttervia in System Settings → Privacy & Security. Dictation, translation and selection editing, including copy-only mode, are blocked until both are granted. Settings and history remain available.',
+            '在“系统设置 → 隐私与安全性”中为 Uttervia 开启所需权限。',
+            'Allow Uttervia in System Settings → Privacy & Security.',
           )}
         </p>
       )}
       {!status.accessibility && (
-        <p className="mt-1 text-xs leading-relaxed text-text-secondary">
-          {text(
-            '若辅助功能开关已开启但仍显示未授权，请移除旧的 Uttervia 项目，再添加当前 outputs 中的应用并重新开启；必要时退出并重开 Uttervia。',
-            'If Accessibility is enabled but still unverified, remove the stale Uttervia entry and add the current app from outputs, then enable it again. Restart Uttervia if needed.',
-          )}
-        </p>
+        <OptionsSection title={text('辅助功能授权遇到问题？', 'Trouble with Accessibility?')}>
+          <p className="text-xs text-text-secondary">
+            {text(
+              '在辅助功能列表中重新添加当前使用的 Uttervia，然后点“重新检查”。',
+              'Add the current Uttervia app to Accessibility again, then choose Check again.',
+            )}
+          </p>
+        </OptionsSection>
       )}
       {failed && status && (
         <p className="mt-2 text-xs text-error">

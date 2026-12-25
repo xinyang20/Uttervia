@@ -10,6 +10,7 @@ import {
   setAutoStart,
 } from '../../../lib/tauri'
 import { toast } from '../../toast-service'
+import { loadLocalModels } from '../../../lib/localModels'
 import { prepareWritingRuntime } from '../../../lib/writingRuntime'
 
 type SaveResult = 'idle' | 'success' | 'error'
@@ -47,6 +48,15 @@ export function DirtyBar() {
         autoStartApplied = true
       }
       await updateConfig(config)
+      if (
+        config.stt_provider === 'local-model' &&
+        config.local_models.asr_model_path &&
+        (savedConfig?.stt_provider !== config.stt_provider ||
+          savedConfig.local_models.asr_model_path !== config.local_models.asr_model_path ||
+          savedConfig.local_models.asr_projector_path !== config.local_models.asr_projector_path ||
+          savedConfig.local_models.llama_server_path !== config.local_models.llama_server_path)
+      )
+        void loadLocalModels('speech').catch((reason) => toast(String(reason), 'error'))
       if (
         config.llm_provider === 'local-model' &&
         config.polish_enabled &&

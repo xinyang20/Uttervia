@@ -59,7 +59,9 @@ describe('PersonalizationPage', () => {
     await waitFor(() =>
       expect(savePersonalizationSettings).toHaveBeenCalledWith(true, '保留英文术语'),
     )
-    expect(screen.getByText(/如果选择云端模型/)).toBeInTheDocument()
+    expect(
+      screen.getByText(/云端润色或改写时.*最多两条相关样例.*发送至所选服务商/),
+    ).toBeInTheDocument()
   })
 
   it('deletes an individual example without discarding unsaved preferences', async () => {

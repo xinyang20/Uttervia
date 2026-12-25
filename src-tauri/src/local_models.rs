@@ -180,7 +180,7 @@ impl LocalModels {
         child
     }
 
-    pub fn stop_processes_now(&self) {
+    fn interrupt_active_children(&self) {
         for child in self
             .0
             .children
@@ -189,6 +189,18 @@ impl LocalModels {
             .iter()
             .filter_map(Weak::upgrade)
         {
+            // The ASR supervisor owns stdin until shutdown. The writing worker
+            // has already moved its stdin into PolishProcess.
+            #[cfg(unix)]
+            if child
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .stdin
+                .take()
+                .is_some()
+            {
+                continue;
+            }
             stop_child(&child);
         }
     }
@@ -249,7 +261,7 @@ impl LocalModels {
         let mut process = self.0.asr.lock().await;
         if config.asr_engine == "fun-asr-nano" {
             if let Some(previous) = process.take() {
-                stop_child(&previous.child);
+                stop_asr(&previous.child).await;
             }
             if !Path::new(&config.asr_model_path).is_file()
                 || !self.0.engine_dir.join("audio/audiocpp_cli").is_file()
@@ -275,7 +287,7 @@ impl LocalModels {
             }
         }
         if let Some(previous) = process.take() {
-            stop_child(&previous.child);
+            stop_asr(&previous.child).await;
         }
         self.set_status(true, "loading", &config.asr_model_path, None);
         match self.spawn_asr(&config).await {
@@ -596,16 +608,28 @@ impl LocalModels {
     }
 
     pub async fn unload(&self) {
-        self.stop_processes_now();
-        if let Some(process) = self.0.asr.lock().await.take() {
-            stop_child(&process.child);
-        }
-        if let Some(process) = self.0.polish.lock().await.take() {
-            stop_child(&process.child);
+        self.unload_selected(true, true).await;
+    }
+
+    pub async fn unload_selected(&self, speech: bool, writing: bool) {
+        if speech && writing {
+            self.interrupt_active_children();
         }
         let config = self.config();
-        self.set_status(true, "unloaded", &config.asr_model_path, None);
-        self.set_status(false, "unloaded", &config.polish_model_dir, None);
+        if speech {
+            let mut process = self.0.asr.lock().await;
+            if let Some(process) = process.take() {
+                stop_asr(&process.child).await;
+            }
+            self.set_status(true, "unloaded", &config.asr_model_path, None);
+        }
+        if writing {
+            let mut process = self.0.polish.lock().await;
+            if let Some(process) = process.take() {
+                stop_child(&process.child);
+            }
+            self.set_status(false, "unloaded", &config.polish_model_dir, None);
+        }
     }
 
     pub async fn shutdown(&self) {
@@ -633,6 +657,22 @@ fn supervised_asr_command(binary: &Path, socket_dir: Option<&Path>) -> Command {
         command.stdin(Stdio::null());
         command
     }
+}
+
+async fn stop_asr(child: &Mutex<Child>) {
+    #[cfg(unix)]
+    {
+        // Closing the control pipe asks the supervisor to send a single TERM.
+        // Let the engine release Metal resources before dropping the supervisor.
+        drop(child.lock().unwrap_or_else(|e| e.into_inner()).stdin.take());
+        for _ in 0..100 {
+            if let Ok(Some(_)) = child.lock().unwrap_or_else(|e| e.into_inner()).try_wait() {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    }
+    stop_child(child);
 }
 
 fn stop_child(child: &Mutex<Child>) {
@@ -888,6 +928,53 @@ mod tests {
             .unwrap()
             .unwrap();
         assert!(!result.success());
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn unloading_speech_lets_the_supervisor_exit_once() {
+        let temp = tempfile::tempdir().unwrap();
+        let models = LocalModels::new(temp.path().into(), temp.path().into(), temp.path().into());
+        for both in [false, true] {
+            let child = models.track_child(
+                supervised_asr_command(Path::new("/bin/sh"), None)
+                    .args([
+                        "-c",
+                        "trap 'exit 0' TERM; echo ready; while :; do sleep 0.05; done",
+                    ])
+                    .stdout(Stdio::piped())
+                    .process_group(0)
+                    .spawn()
+                    .unwrap(),
+            );
+            let stdout = child.lock().unwrap().stdout.take().unwrap();
+            let mut lines = BufReader::new(stdout).lines();
+            assert_eq!(lines.next_line().await.unwrap().as_deref(), Some("ready"));
+            if both {
+                models.interrupt_active_children();
+            }
+            stop_asr(&child).await;
+            assert!(child.lock().unwrap().try_wait().unwrap().unwrap().success());
+        }
+    }
+
+    #[tokio::test]
+    async fn unloading_one_model_keeps_the_other_ready() {
+        let temp = tempfile::tempdir().unwrap();
+        let models = LocalModels::new(temp.path().into(), temp.path().into(), temp.path().into());
+        for speech in [true, false] {
+            models.set_status(true, "ready", "/speech", None);
+            models.set_status(false, "ready", "/writing", None);
+            models.unload_selected(speech, !speech).await;
+            let status = models.status();
+            let (selected, other) = if speech {
+                (status.asr, status.polish)
+            } else {
+                (status.polish, status.asr)
+            };
+            assert_eq!(selected.state, "unloaded");
+            assert_eq!(other.state, "ready");
+        }
     }
 
     #[test]

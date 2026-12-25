@@ -4,7 +4,7 @@
     "tagline": "AI Voice Input"
   },
   "writingSetup": {
-    "hint": "When you enable local cleanup or rewrite selected text, Uttervia downloads any missing components (about 150 MB) and the writing model (4.37 GB). After setup, both features work offline.",
+    "hint": "Install the writing model in Local models to edit and rewrite offline.",
     "preparing": "Preparing local writing and editing…",
     "ready": "Ready for offline writing and editing.",
     "failed": "Couldn’t finish setting up local writing and editing.",
@@ -182,7 +182,7 @@
       "accessibilityGranted": "Accessibility permission granted",
       "appWritingModes": "App writing modes",
       "appWritingModesSub": "Edit default email, chat, document, and other writing modes in Scenes.",
-      "firstTry": "Open a blank document, start recording with your shortcut, and say “Please keep the API name unchanged.” Press it again to stop in toggle mode, or release it in hold mode. You can also try Chinese: 今天下午三点讨论 Uttervia 的新功能. Check the result before enabling AI cleanup. In copy-only mode, paste manually."
+      "firstTry": "Open a blank document and try saying “Let’s discuss the new features at three.”"
     },
     "permissions": {
       "subtitle": "Uttervia asks for access only when a feature needs it.",
@@ -357,7 +357,7 @@
     "test": "Test",
     "connectionSuccess": "Connection successful",
     "connectionFailed": "Connection failed",
-    "storedLocally": "Stored locally on your device. Never sent to Uttervia servers.",
+    "storedLocally": "Your key is stored on this device.",
     "credentialSaveFailed": "Could not save API key to OS vault. {{details}}",
     "sttLanguage": "Language",
     "model": "Model",
@@ -452,12 +452,12 @@
     "mappingSave": "Save",
     "mappingCancel": "Cancel",
     "dictationMode": "Recording shortcut mode",
-    "chooseOwnProvider": "Choose your own provider. Uttervia does not offer a managed subscription service.",
-    "appleSpeechDescription": "Apple Speech processing depends on language and system support. It may use Apple online services when on-device recognition is unavailable.",
-    "appleSpeechLanguageHint": "Apple Speech uses the selected recognition language instead of automatic language detection. Chinese is the default for Chinese-led speech with English terms. Select English for English-led speech.",
+    "chooseOwnProvider": "Choose a speech or writing service.",
+    "appleSpeechDescription": "Apple may process speech online depending on your language and system.",
+    "appleSpeechLanguageHint": "Choose your main language. For Chinese with English terms, choose Chinese.",
     "appleSpeechLiveHint": "With AI cleanup off, supported text fields update as you speak. Other fields use a live preview and receive the final text when you stop. AI cleanup and translation insert the completed result after processing.",
     "localModels": "Local models",
-    "localModelProviderHint": "Uses local models managed by Uttervia without an external API key. Select and load weights in Local models.",
+    "localModelProviderHint": "Download or select a speech model in Local models.",
     "openLocalModels": "Open local model settings",
     "editShortcut": "Edit selection"
   },
@@ -734,7 +734,7 @@
     "providerFixedLimit": "This provider allows recordings up to {{max}}.",
     "corrected": "This provider will use {{duration}}.",
     "deadlineWarning": "Recording will stop automatically in {{seconds}} seconds.",
-    "deadlineReached": "Recording limit reached ({{duration}}). Your audio is being submitted. {{reason}}",
+    "deadlineReached": "Recording stopped at {{duration}}. Processing…",
     "loading": "Checking this provider’s recording limit…",
     "durationSeconds": "{{count}} seconds",
     "durationMinute": "{{count}} minute",
@@ -749,7 +749,7 @@
       "managedCapability": "Set automatically for Uttervia Cloud.",
       "encoderFallback": "The managed audio encoder was unavailable, so this session used the shorter local WAV-safe limit.",
       "managedFallback": "Cloud capability is unavailable or stale, so the safe 30-second limit is used.",
-      "localModel": "The current local live recognition window is limited to 60 seconds by Uttervia. This is not an Apple Speech limit."
+      "localModel": "Local dictation supports up to 60 seconds per recording."
     }
   },
   "providers": {
@@ -791,11 +791,11 @@
     "disconnected": "Disconnected",
     "refresh": "Refresh microphones",
     "loadError": "Could not list microphones. Refresh to try again.",
-    "missing": "The fixed microphone is disconnected. Reconnect it or choose another microphone; recording will not switch to a different device.",
+    "missing": "Reconnect the selected microphone or choose another one.",
     "empty": "No microphone is currently available.",
-    "scope": "Applies only to dictation, translation and selection editing in Uttervia. Save changes to apply them to the next recording.",
-    "output": "Microphone and speakers are independent. This setting does not change the system's input, output, volume or other apps' device choices.",
-    "bluetooth": "For Bluetooth playback, use the Mac's built-in or a USB microphone to avoid activating the headset's call mode. Using a Bluetooth microphone can still reduce playback quality."
+    "scope": "Applies to Uttervia from the next recording after saving.",
+    "output": "Playback follows system settings.",
+    "bluetooth": "With Bluetooth headphones, use the Mac microphone to preserve playback quality."
   },
   "termPacks": {
     "title": "Dictionary packs",
@@ -822,5 +822,41 @@
   },
   "preview": {
     "copy": "Copy result"
+  },
+  "models": {
+    "title": "Local models",
+    "speech": "Speech model",
+    "speechHint": "Chinese and English dictation",
+    "writing": "Writing model",
+    "writingHint": "AI cleanup, polishing and rewriting",
+    "queued": "Queued",
+    "downloading": "Downloading",
+    "preparing": "Preparing",
+    "ready": "Ready",
+    "installed": "Installed",
+    "cancelled": "Cancelled",
+    "cancel": "Cancel download",
+    "retry": "Retry",
+    "selected": "Selected {{count}}",
+    "checking": "Checking size…",
+    "runtime": "Includes about 150 MB of components",
+    "download": "Download selected",
+    "needSpeech": "For on-device dictation, choose a speech model or switch speech services.",
+    "engineMissing": "Speech engine missing. Reinstall Uttervia.",
+    "open": "Open model folder",
+    "settings": "Download settings",
+    "source": "Download source",
+    "directory": "Model folder",
+    "license": "Source and license",
+    "change": "Change models",
+    "recommended": "Recommended models",
+    "back": "Back to current models",
+    "remaining": "To download {{count}}",
+    "apply": "Use selected",
+    "load": "Load selected",
+    "loadInstalled": "Load installed selection",
+    "unload": "Unload selected",
+    "loading": "Loading…",
+    "unloading": "Unloading…"
   }
 }

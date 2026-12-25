@@ -50,7 +50,7 @@ export function personalizationCopy(language: string) {
         instructions: '表达偏好',
         placeholder: '例如：保留英文技术名词；用短句；聊天时不要客套；没有明确列举时不要使用列表。',
         privacy:
-          '设置和样例保存在本机，保存样例不会调用模型。启用后，表达偏好和最多两条相关修改样例会用于润色和整段改写；如果选择云端模型，它们会随文字发送到你配置的服务商，使用本地模型则在本机处理。关闭后不参与润色。',
+          '偏好和样例保存在本机。启用个人风格并使用云端润色或改写时，表达偏好和最多两条相关样例会随文字发送至所选服务商。',
         save: '保存设置',
         saving: '保存中…',
         saved: '个人风格已保存',
@@ -71,8 +71,7 @@ export function personalizationCopy(language: string) {
         retry: '重试',
         teach: '修改并学习',
         teachSave: '保存并学习',
-        teachHint:
-          '修改下面的文字，保存为后续润色的参考，不会创建整句替换规则或修改其他应用中的文字。',
+        teachHint: '保存你的修改，作为今后润色的参考。',
         teachSuccess: '修改样例已保存',
         teachDisabled: '样例已保存；在“个人风格”中启用后才会用于润色',
       }
@@ -84,7 +83,7 @@ export function personalizationCopy(language: string) {
         placeholder:
           'For example: keep English technical terms; use short sentences; avoid formal greetings in chat; use lists only when I enumerate.',
         privacy:
-          'Settings and examples are stored on this device. Saving an example does not call a model. When enabled, up to two relevant corrections and your preferences are used for polishing and passage rewrites. A cloud model receives them with your text; a local model processes them on this device. They are not used when disabled.',
+          'Preferences and examples are saved locally. With personal style enabled, cloud editing sends your preferences and up to two relevant examples with your text to your provider.',
         save: 'Save settings',
         saving: 'Saving…',
         saved: 'Personal style saved',
@@ -108,8 +107,7 @@ export function personalizationCopy(language: string) {
         retry: 'Retry',
         teach: 'Correct & teach',
         teachSave: 'Save & teach',
-        teachHint:
-          'Edit the text below to guide future polishing. This will not create a whole-sentence replacement rule or change text in another app.',
+        teachHint: 'Save your edits as an example for future polishing.',
         teachSuccess: 'Correction example saved',
         teachDisabled: 'Example saved. Enable Personal style to use it when polishing.',
       }

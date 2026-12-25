@@ -11,12 +11,16 @@ afterEach(() => {
 })
 
 it('reads preparation and model download progress without starting either download', async () => {
-  vi.mocked(invoke).mockResolvedValueOnce({ state: 'preparing' }).mockResolvedValueOnce({
-    state: 'downloading',
-    writing: true,
-    downloaded: 180,
-    total: 240,
-  })
+  vi.mocked(invoke)
+    .mockResolvedValueOnce({ state: 'preparing' })
+    .mockResolvedValueOnce([
+      {
+        state: 'downloading',
+        writing: true,
+        downloaded: 180,
+        total: 240,
+      },
+    ])
   render(<WritingRuntimeNotice />)
   expect(await screen.findByRole('progressbar')).toHaveAttribute('value', '75')
   expect(invoke).not.toHaveBeenCalledWith('prepare_writing_runtime')

@@ -38,10 +38,18 @@ describe('local model command contract', () => {
     await getLocalModelStatus()
     await loadLocalModels()
     await unloadLocalModels()
+    await loadLocalModels('speech')
+    await loadLocalModels('writing')
+    await unloadLocalModels('speech')
+    await unloadLocalModels('writing')
     expect(vi.mocked(invoke).mock.calls).toEqual([
       ['get_local_model_status'],
       ['load_local_models'],
       ['unload_local_models'],
+      ['load_local_models', { speechOnly: true }],
+      ['load_local_models', { writingOnly: true }],
+      ['unload_local_models', { speechOnly: true }],
+      ['unload_local_models', { writingOnly: true }],
     ])
   })
 })

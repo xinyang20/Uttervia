@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Loader2, RefreshCw } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import { DEFAULT_LOCAL_MODELS, useAppStore, type LocalModelsConfig } from '../../stores/appStore'
 import {
   getLocalModelStatus,
@@ -40,9 +40,9 @@ export function LocalModelsPane() {
   const savedConfig = useAppStore((state) => state.savedConfig)
   const updateConfig = useAppStore((state) => state.updateConfig)
   const models = config.local_models ?? DEFAULT_LOCAL_MODELS
-  const [downloadKind, setDownloadKind] = useState<'speech' | 'writing'>('speech')
+  const selection = useState({ speech: true, writing: true })
+  const [selected] = selection
   const [downloading, setDownloading] = useState(false)
-  const writing = downloadKind === 'writing'
   const [entries, setEntries] = useState<LocalModelEntry[]>([])
   const [scanned, setScanned] = useState(false)
   const [status, setStatus] = useState<LocalModelsStatus>({ asr: emptyStatus, polish: emptyStatus })
@@ -76,7 +76,12 @@ export function LocalModelsPane() {
     return () => {
       active = false
     }
-  }, [])
+  }, [
+    models.last_download_id,
+    savedConfig?.local_models.asr_model_path,
+    savedConfig?.local_models.polish_model_dir,
+    downloading,
+  ])
 
   useEffect(() => {
     if (status.asr.state !== 'loading' && status.polish.state !== 'loading') return
@@ -96,12 +101,12 @@ export function LocalModelsPane() {
       const firstAsr = preferredAsr(found)[0]
       const firstGemma = found.find((entry) => entry.kind === 'gemma')
       const patch: Partial<LocalModelsConfig> = {}
-      if (!models.asr_model_path && firstAsr) {
+      if (selected.speech && firstAsr) {
         patch.asr_model_path = firstAsr.path
         patch.asr_projector_path = firstAsr.projectorPath ?? ''
         patch.asr_engine = firstAsr.kind as LocalModelsConfig['asr_engine']
       }
-      if (!models.polish_model_dir && firstGemma) patch.polish_model_dir = firstGemma.path
+      if (selected.writing && firstGemma) patch.polish_model_dir = firstGemma.path
       if (Object.keys(patch).length) updateModels(patch)
     } catch (reason) {
       showError(reason)
@@ -110,11 +115,11 @@ export function LocalModelsPane() {
     }
   }
 
-  const load = async () => {
+  const load = async (kind: 'speech' | 'writing' | 'all') => {
     setPending('load')
     setError(null)
     try {
-      setStatus(await loadLocalModels(downloadKind))
+      setStatus(await loadLocalModels(kind))
     } catch (reason) {
       showError(reason)
       await refreshStatus().catch(() => {})
@@ -123,11 +128,11 @@ export function LocalModelsPane() {
     }
   }
 
-  const unload = async () => {
+  const unload = async (kind: 'speech' | 'writing' | 'all') => {
     setPending('unload')
     setError(null)
     try {
-      await unloadLocalModels()
+      await unloadLocalModels(kind)
       await refreshStatus()
     } catch (reason) {
       showError(reason)
@@ -146,109 +151,66 @@ export function LocalModelsPane() {
 
   return (
     <div className="space-y-5">
-      <fieldset className="flex gap-4 text-[13px]" disabled={downloading}>
-        <legend className="sr-only">{text('选择模型用途', 'Choose what to prepare')}</legend>
-        <label className="flex gap-2">
-          <input
-            type="radio"
-            name="download-kind"
-            checked={!writing}
-            onChange={() => setDownloadKind('speech')}
-          />
-          {text('语音听写', 'Dictation')}
-        </label>
-        <label className="flex gap-2">
-          <input
-            type="radio"
-            name="download-kind"
-            checked={writing}
-            onChange={() => setDownloadKind('writing')}
-          />
-          {text('文字整理与选区修改', 'Writing and selection editing')}
-        </label>
-      </fieldset>
-      <ModelDownload writing={writing} onBusy={setDownloading} />
-      {writing && <WritingRuntimeNotice watch={pending === 'load'} showReady />}
-      <div className="space-y-3">
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              void load()
-            }}
-            disabled={pending !== null || modelDraftDirty || (!writing && !models.asr_model_path)}
-            className={`${buttonClass} flex items-center gap-2`}
-          >
-            {pending === 'load' && <Loader2 size={14} className="animate-spin" />}
-            {pending === 'load' ? text('加载中…', 'Loading…') : text('加载模型', 'Load models')}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              void unload()
-            }}
-            disabled={pending !== null}
-            className={buttonClass}
-          >
-            {pending === 'unload'
-              ? text('卸载中…', 'Unloading…')
-              : text('卸载模型', 'Unload models')}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setError(null)
-              void refreshStatus().catch(showError)
-            }}
-            disabled={pending !== null}
-            className={`${buttonClass} flex items-center gap-1.5`}
-          >
-            <RefreshCw size={13} />
-            {text('刷新状态', 'Refresh status')}
-          </button>
-        </div>
-        <p className="text-[12px] text-text-secondary">
-          {modelDraftDirty
-            ? text(
-                '模型配置已修改，请先点击底部“保存”，再加载。',
-                'Save your model configuration using the bar below before loading.',
-              )
-            : text(
-                '加载后，在语音识别或 AI 整理中选择“本地模型”即可使用。',
-                'After loading, choose Local models in Speech recognition or AI cleanup to use them.',
-              )}
-        </p>
-        <div className="space-y-2">
-          {(['asr', 'polish'] as const).map((kind) => (
-            <div key={kind} className="rounded-[12px] bg-bg-secondary p-3 space-y-1">
-              <p className="text-[13px] font-medium">
-                {kind === 'asr'
-                  ? text('语音识别', 'Speech recognition')
-                  : text('AI 整理', 'AI cleanup')}{' '}
-                · {stateLabel(status[kind].state)}
-              </p>
-              {status[kind].modelPath && (
-                <p className="text-[11px] text-text-tertiary break-all select-text">
-                  {status[kind].modelPath}
+      <ModelDownload
+        selection={selection}
+        management={{
+          runtime: status,
+          pending,
+          dirty: modelDraftDirty,
+          setDownloading,
+          onLoad: load,
+          onUnload: unload,
+        }}
+      />
+      {pending === 'load' && selected.writing && <WritingRuntimeNotice watch />}
+      <OptionsSection title={text('高级设置', 'Advanced settings')}>
+        <div className="space-y-3">
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setError(null)
+                void refreshStatus().catch(showError)
+              }}
+              disabled={pending !== null}
+              className={`${buttonClass} flex items-center gap-1.5`}
+            >
+              <RefreshCw size={13} />
+              {text('刷新状态', 'Refresh status')}
+            </button>
+          </div>
+          <div className="space-y-2">
+            {(['asr', 'polish'] as const).map((kind) => (
+              <div key={kind} className="rounded-[12px] bg-bg-secondary p-3 space-y-1">
+                <p className="text-[13px] font-medium">
+                  {kind === 'asr'
+                    ? text('语音识别', 'Speech recognition')
+                    : text('AI 整理', 'AI cleanup')}{' '}
+                  · {stateLabel(status[kind].state)}
                 </p>
-              )}
-              {status[kind].message && (
-                <p
-                  role={status[kind].state === 'error' ? 'alert' : undefined}
-                  className={`text-[12px] whitespace-pre-wrap break-words select-text ${status[kind].state === 'error' ? 'text-error' : 'text-text-secondary'}`}
-                >
-                  {status[kind].message}
-                </p>
-              )}
-            </div>
-          ))}
+                {status[kind].modelPath && (
+                  <p className="text-[11px] text-text-tertiary break-all select-text">
+                    {status[kind].modelPath}
+                  </p>
+                )}
+                {status[kind].message && (
+                  <p
+                    role={status[kind].state === 'error' ? 'alert' : undefined}
+                    className={`text-[12px] whitespace-pre-wrap break-words select-text ${status[kind].state === 'error' ? 'text-error' : 'text-text-secondary'}`}
+                  >
+                    {status[kind].message}
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
+      </OptionsSection>
       <OptionsSection title={text('已有模型与路径', 'Existing models and paths')}>
         <p className="text-[12px] text-text-secondary">
           {text(
-            '选择已有模型后，Uttervia 会从原目录读取文件。',
-            'Uttervia reads the selected models from their existing folders.',
+            '扫描目录并为上方勾选的模型设置路径。',
+            'Scan the folder to set paths for the models selected above.',
           )}
         </p>
         <FormField label={text('模型搜索目录', 'Model search directory')}>
@@ -268,7 +230,12 @@ export function LocalModelsPane() {
               onClick={() => {
                 void scan()
               }}
-              disabled={!models.root_dir.trim() || pending !== null}
+              disabled={
+                !models.root_dir.trim() ||
+                pending !== null ||
+                downloading ||
+                (!selected.speech && !selected.writing)
+              }
               className={buttonClass}
             >
               {pending === 'scan'
@@ -282,71 +249,81 @@ export function LocalModelsPane() {
             )}
           </div>
         </FormField>
-        <FormField label={text('语音识别模型', 'Speech recognition model')}>
-          <div className="space-y-2">
-            <Select
-              aria-label={text('语音识别模型', 'Speech recognition model')}
-              value={models.asr_model_path}
-              options={[
-                { value: '', label: text('先扫描并选择模型', 'Scan and select a model') },
-                ...(models.asr_model_path &&
-                !asrEntries.some((entry) => entry.path === models.asr_model_path)
-                  ? [
-                      {
-                        value: models.asr_model_path,
-                        label: models.asr_model_path.split(/[\\/]/).pop() ?? models.asr_model_path,
-                      },
-                    ]
-                  : []),
-                ...asrEntries.map((entry) => ({
+        {selected.speech && (
+          <FormField label={text('语音识别模型', 'Speech recognition model')}>
+            <div className="space-y-2">
+              <Select
+                aria-label={text('语音识别模型', 'Speech recognition model')}
+                value={models.asr_model_path}
+                options={[
+                  { value: '', label: text('先扫描并选择模型', 'Scan and select a model') },
+                  ...(models.asr_model_path &&
+                  !asrEntries.some((entry) => entry.path === models.asr_model_path)
+                    ? [
+                        {
+                          value: models.asr_model_path,
+                          label:
+                            models.asr_model_path.split(/[\\/]/).pop() ?? models.asr_model_path,
+                        },
+                      ]
+                    : []),
+                  ...asrEntries.map((entry) => ({
+                    value: entry.path,
+                    label: `${entry.kind === 'qwen3-asr' ? 'Qwen3 ASR' : 'Fun-ASR-Nano'} · ${entry.name}`,
+                  })),
+                ]}
+                onChange={(path) => {
+                  const entry = asrEntries.find((item) => item.path === path)
+                  if (entry)
+                    updateModels({
+                      asr_model_path: entry.path,
+                      asr_projector_path: entry.projectorPath ?? '',
+                      asr_engine: entry.kind as LocalModelsConfig['asr_engine'],
+                    })
+                }}
+              />
+              {models.asr_model_path && (
+                <p className="text-[11px] text-text-tertiary break-all select-text">
+                  {models.asr_model_path}
+                </p>
+              )}
+            </div>
+          </FormField>
+        )}
+        {selected.writing && (
+          <FormField label={text('润色模型目录', 'Cleanup model directory')}>
+            <div className="space-y-2">
+              <SuggestInput
+                aria-label={text('润色模型目录', 'Cleanup model directory')}
+                value={models.polish_model_dir}
+                suggestions={gemmaEntries.map((entry) => ({
                   value: entry.path,
-                  label: `${entry.kind === 'qwen3-asr' ? 'Qwen3 ASR' : 'Fun-ASR-Nano'} · ${entry.name}`,
-                })),
-              ]}
-              onChange={(path) => {
-                const entry = asrEntries.find((item) => item.path === path)
-                if (entry)
-                  updateModels({
-                    asr_model_path: entry.path,
-                    asr_projector_path: entry.projectorPath ?? '',
-                    asr_engine: entry.kind as LocalModelsConfig['asr_engine'],
-                  })
-              }}
-            />
-            {models.asr_model_path && (
-              <p className="text-[11px] text-text-tertiary break-all select-text">
-                {models.asr_model_path}
-              </p>
-            )}
-          </div>
-        </FormField>
-        <FormField label={text('润色模型目录', 'Cleanup model directory')}>
-          <div className="space-y-2">
-            <SuggestInput
-              aria-label={text('润色模型目录', 'Cleanup model directory')}
-              value={models.polish_model_dir}
-              suggestions={gemmaEntries.map((entry) => ({ value: entry.path, label: entry.name }))}
-              onChange={(polish_model_dir) => updateModels({ polish_model_dir })}
+                  label: entry.name,
+                }))}
+                onChange={(polish_model_dir) => updateModels({ polish_model_dir })}
+                placeholder={text(
+                  '选择或输入 Gemma4 E2B 目录',
+                  'Select or enter a Gemma4 E2B directory',
+                )}
+                className={controlClass}
+              />
+            </div>
+          </FormField>
+        )}
+        {selected.speech && (
+          <FormField label={text('自定义识别引擎（可选）', 'Custom speech engine (optional)')}>
+            <input
+              aria-label={text('自定义识别引擎（可选）', 'Custom speech engine (optional)')}
+              value={models.llama_server_path}
+              onChange={(event) => updateModels({ llama_server_path: event.target.value })}
               placeholder={text(
-                '选择或输入 Gemma4 E2B 目录',
-                'Select or enter a Gemma4 E2B directory',
+                'llama-server 路径，留空自动选择',
+                'Path to llama-server, or leave empty for automatic selection',
               )}
               className={controlClass}
             />
-          </div>
-        </FormField>
-        <FormField label={text('自定义识别引擎（可选）', 'Custom speech engine (optional)')}>
-          <input
-            aria-label={text('自定义识别引擎（可选）', 'Custom speech engine (optional)')}
-            value={models.llama_server_path}
-            onChange={(event) => updateModels({ llama_server_path: event.target.value })}
-            placeholder={text(
-              'llama-server 路径，留空自动选择',
-              'Path to llama-server, or leave empty for automatic selection',
-            )}
-            className={controlClass}
-          />
-        </FormField>
+          </FormField>
+        )}
       </OptionsSection>
       {error && (
         <p

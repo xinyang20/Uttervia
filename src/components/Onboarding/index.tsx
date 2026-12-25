@@ -33,7 +33,7 @@ export function Onboarding() {
   const titles = [
     text('欢迎使用 Uttervia', 'Welcome to Uttervia'),
     text('授予输入权限', 'Allow voice input'),
-    text('准备语音识别模型', 'Set up speech recognition'),
+    text('准备本地模型', 'Set up local models'),
     text('确认快捷键与使用方式', 'Shortcuts and first use'),
   ]
 
@@ -84,7 +84,9 @@ export function Onboarding() {
       nextLabel={
         step === TOTAL_STEPS - 1
           ? saving
-            ? text('保存并检查中…', 'Saving and checking…')
+            ? config.stt_provider === 'local-model'
+              ? text('正在准备语音识别…', 'Preparing dictation…')
+              : text('正在保存…', 'Saving…')
             : text('保存并开始使用', 'Save and start')
           : t('onboarding.layout.next')
       }
@@ -96,7 +98,6 @@ export function Onboarding() {
     >
       {saveFailed && (
         <p role="alert" className="mb-3 text-sm text-error">
-          {text('尚未完成初始化：', 'Setup is incomplete: ')}
           {setupError || t('common.saveFailed')}
         </p>
       )}

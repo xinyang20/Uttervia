@@ -60,8 +60,17 @@ pub async fn load_local_models(
 }
 
 #[tauri::command]
-pub async fn unload_local_models(models: tauri::State<'_, LocalModels>) -> Result<(), String> {
-    models.unload().await;
+pub async fn unload_local_models(
+    models: tauri::State<'_, LocalModels>,
+    speech_only: Option<bool>,
+    writing_only: Option<bool>,
+) -> Result<(), String> {
+    models
+        .unload_selected(
+            !writing_only.unwrap_or(false),
+            !speech_only.unwrap_or(false),
+        )
+        .await;
     Ok(())
 }
 

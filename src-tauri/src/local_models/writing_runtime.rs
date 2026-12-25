@@ -306,6 +306,10 @@ fn extract_tools(directory: &Path, bytes: &[u8], uv_path: &str, version: &str) -
 }
 
 impl LocalModels {
+    pub(crate) fn writing_runtime_installed(&self) -> bool {
+        self.0.writing.ready()
+    }
+
     pub fn writing_status(&self) -> WritingRuntimeStatus {
         let runtime = &self.0.writing;
         let mut status = runtime
@@ -360,17 +364,10 @@ impl LocalModels {
             }
         };
         let result: Result<PathBuf, String> = async {
+            let path = crate::model_downloads::available_writing_model(config, &self.0.log_dir)
+                .ok_or("请在“设置 → 本地模型”中下载文字处理模型。")?;
             runtime.install().await?;
-            if let Some(path) =
-                crate::model_downloads::available_writing_model(config, &self.0.log_dir)
-            {
-                return Ok(path);
-            }
-            runtime.set("preparing", Some("正在准备文字模型…"));
-            self.0
-                .downloads
-                .ensure_writing_model(config, &self.0.log_dir)
-                .await
+            Ok(path)
         }
         .await;
         match &result {

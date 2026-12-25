@@ -127,11 +127,10 @@ export function sceneCopy(language: string) {
         pageDescription:
           '按正在使用的应用选用场景，调整整理方式和文字格式。可以使用默认场景，也可以自己新建、修改或删除。',
         enabledLabel: '场景优化',
-        enabledHint: '关闭后所有应用都使用默认整理，不应用任何场景。',
+        enabledHint: '关闭后使用默认整理方式。',
         noAiHint: '未开启 AI 整理时，场景只应用文字处理规则。',
         categoriesTitle: '应用归类',
-        categoriesHint:
-          '每类应用使用一个场景；识别出的邮件应用会自动使用“邮件”场景，未归类的应用不使用场景。下方“本机应用”列出每个应用实际使用的场景，可以多选后单独设置；录音时也可以从浮窗切换并勾选“记住”。',
+        categoriesHint: '按应用类别设置场景，也可以在下方为单个应用指定场景。',
         noScene: '不使用场景',
         families: {
           work_chat: '工作聊天',
@@ -195,7 +194,7 @@ export function sceneCopy(language: string) {
         fullwidth: '中文后的英文标点改为中文标点',
         fullwidthShort: '中文标点',
         extraTitle: '补充要求',
-        extraHint: '写给 AI 的额外说明，开启 AI 整理时生效。不能要求补充原话没有的事实。',
+        extraHint: '告诉 AI 如何调整语气、用词或格式。',
         replacementsTitle: '替换规则',
         replacementCount: (count: number) => `${count} 条替换`,
         replacementsHint:
@@ -208,7 +207,7 @@ export function sceneCopy(language: string) {
         removeRule: '删除规则',
         invalidRegex: '正则表达式有误，这条规则不会执行',
         previewTitle: '试一下',
-        previewHint: '用当前设置整理一段示例，不会保存。',
+        previewHint: '预览当前场景的整理效果。',
         previewSample:
           '嗯那个明天下午三点的会我可能要晚到十分钟, 你们先开始吧, 然后把PRD的链接发我一下.',
         previewRun: '整理示例',
@@ -275,11 +274,10 @@ export function sceneCopy(language: string) {
         pageDescription:
           'Pick a scene for the app you are typing in to adjust polishing and text formatting. Use the default scenes or create, edit, and delete your own.',
         enabledLabel: 'Scene adaptation',
-        enabledHint: 'When off, every app uses default polishing and no scene.',
+        enabledHint: 'Turn off to use default polishing.',
         noAiHint: 'With AI polish off, scenes only apply their text rules.',
         categoriesTitle: 'App categories',
-        categoriesHint:
-          'Each app category uses one scene. Recognized mail apps use the Email scene automatically, and apps without a category use no scene. “Local apps” below shows the scene each app actually uses and lets you set several at once. You can also switch in the capsule while recording and check “Remember”.',
+        categoriesHint: 'Choose a scene for each category or set individual apps below.',
         noScene: 'No scene',
         families: {
           work_chat: 'Work chat',
@@ -345,8 +343,7 @@ export function sceneCopy(language: string) {
         fullwidth: 'Use Chinese punctuation after Chinese text',
         fullwidthShort: 'Chinese punctuation',
         extraTitle: 'Extra instructions',
-        extraHint:
-          'Additional guidance for the AI when polish is on. It cannot ask for facts that were not spoken.',
+        extraHint: 'Describe the tone, wording or format you prefer.',
         replacementsTitle: 'Replacements',
         replacementCount: (count: number) => `${count} replacement${count === 1 ? '' : 's'}`,
         replacementsHint:
@@ -359,7 +356,7 @@ export function sceneCopy(language: string) {
         removeRule: 'Delete rule',
         invalidRegex: 'Invalid regular expression; this rule will be skipped',
         previewTitle: 'Try it',
-        previewHint: 'Polish a sample with the current settings. Nothing is saved.',
+        previewHint: 'Preview this scene on a sample.',
         previewSample:
           'um so I might be like ten minutes late for the 3 pm meeting tomorrow, you guys go ahead and start. also send me the PRD link.',
         previewRun: 'Polish sample',

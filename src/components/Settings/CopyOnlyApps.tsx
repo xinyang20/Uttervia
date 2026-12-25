@@ -45,8 +45,8 @@ export function CopyOnlyApps() {
       </div>
       <p className="text-[12px] leading-relaxed text-text-secondary">
         {text(
-          `在以下应用中，语音结果只写入剪贴板，不自动输入、粘贴或读取选中文字。请手动按 ${shortcut} 粘贴，再自行发送。`,
-          `In these apps, voice results are copied to the clipboard without automatic typing, pasting, or selected-text capture. Press ${shortcut} to paste, then send manually.`,
+          `在这些应用中，按 ${shortcut} 粘贴听写结果。仅复制模式不读取选中文字。`,
+          `In these apps, press ${shortcut} to paste. Uttervia skips reading selected text in copy-only mode.`,
         )}
       </p>
       {rules.length > 0 ? (
@@ -137,8 +137,8 @@ export function CopyOnlyApps() {
       )}
       <p className="text-[11px] leading-relaxed text-text-tertiary">
         {text(
-          '选择后请保存设置。若暂时无法识别目标应用，将仅复制。此设置用于减少自动操作，不代表第三方应用的账号安全保证。',
-          'Save settings after choosing apps. If the target cannot be identified, results are copied only. This reduces automation and does not guarantee account safety in third-party apps.',
+          '无法识别当前应用时，结果也会复制到剪贴板。',
+          'Results are also copied when the app cannot be identified.',
         )}
       </p>
     </section>

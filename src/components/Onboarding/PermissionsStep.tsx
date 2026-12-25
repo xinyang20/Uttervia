@@ -9,8 +9,8 @@ export function PermissionsStep({ onReady }: { onReady?: (ready: boolean) => voi
       <RequiredPermissions showReady onReady={onReady} />
       <p className="text-xs text-text-secondary">
         {zh
-          ? '麦克风用于采集语音，辅助功能用于快捷键和跨应用输入。浏览器访问或 Apple Speech 等额外权限会在使用对应功能时单独申请。'
-          : 'Microphone captures speech; Accessibility enables shortcuts and cross-app input. Browser access and Apple Speech permissions are requested separately when needed.'}
+          ? '麦克风用于录音，辅助功能用于快捷键和跨应用输入。其他权限按需申请。'
+          : 'Microphone records your voice. Accessibility enables shortcuts and typing in other apps. Other permissions are requested as needed.'}
       </p>
     </div>
   )

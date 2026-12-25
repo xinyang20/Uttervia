@@ -98,14 +98,14 @@ export function HomePage() {
         )}
         <p className="text-[12px] text-text-tertiary leading-relaxed pt-2 border-t border-border">
           {config.stt_provider === 'local-model'
-            ? text(
-                '语音在这台 Mac 上识别。可以在“设置 → 本地模型”准备听写或文字整理。',
-                'Speech is recognized on this Mac. Open Settings → Local models to prepare dictation or writing.',
-              )
-            : text(
-                '先试用语音转写，再到设置中启用 AI 整理。Apple Speech 可能使用 Apple 在线服务，处理方式取决于语言和系统支持；其他服务会按你的设置接收音频或文字。',
-                'Try transcription first, then enable AI cleanup in Settings. Apple Speech may use online processing depending on your language and system. Other services receive audio or text according to your configuration.',
-              )}
+            ? text('语音在本机识别。', 'Speech is processed on this device.')
+            : config.stt_provider === 'apple-speech'
+              ? t('settings.appleSpeechDescription')
+              : text('语音由所选识别服务处理。', 'Your speech service processes the audio.')}
+          {config.polish_enabled &&
+            (config.llm_provider === 'local-model'
+              ? text('文字在本机整理。', ' Text is edited on this device.')
+              : text('文字由所选整理服务处理。', ' Your writing service processes the text.'))}
         </p>
       </div>
       <div className="grid grid-cols-3 gap-3">
@@ -135,8 +135,8 @@ export function HomePage() {
       </div>
       <p className="text-[12px] text-text-tertiary leading-relaxed">
         {text(
-          '不满意的输出可以在历史记录中修改并保存为学习样例。个人风格默认关闭，由你决定何时启用。',
-          'Correct an output in History and save it as a learning example. Personal style is off by default and enabled by you.',
+          '在历史记录中修改并保存样例，让润色更符合你的表达习惯。',
+          'Save corrections in History to personalize your writing.',
         )}
       </p>
     </div>

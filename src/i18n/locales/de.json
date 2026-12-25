@@ -4,7 +4,7 @@
     "tagline": "AI-Spracheingabe"
   },
   "writingSetup": {
-    "hint": "Wenn Sie erstmals die lokale Textüberarbeitung aktivieren, lädt Uttervia die fehlenden Komponenten (ca. 150 MB) und das Textmodell (4,37 GB) herunter. Anschließend funktionieren beide Funktionen offline.",
+    "hint": "Für die Offline-Bearbeitung das Textmodell unter Lokale Modelle installieren.",
     "preparing": "Lokale Textüberarbeitung werden vorbereitet…",
     "ready": "Textüberarbeitung sind offline verfügbar.",
     "failed": "Die lokale Textverarbeitung konnte nicht eingerichtet werden.",
@@ -452,9 +452,9 @@
     "mappingSave": "Speichern",
     "mappingCancel": "Abbrechen",
     "dictationMode": "Aufnahmemodus",
-    "chooseOwnProvider": "Choose your own provider. Uttervia does not offer a managed subscription service.",
+    "chooseOwnProvider": "Choose a speech or writing service.",
     "appleSpeechDescription": "Apple Speech processing depends on language and system support. It may use Apple online services when on-device recognition is unavailable.",
-    "appleSpeechLanguageHint": "Apple Speech uses the selected recognition language instead of automatic language detection. Chinese is the default for Chinese-led speech with English terms. Select English for English-led speech.",
+    "appleSpeechLanguageHint": "Choose your main language. For Chinese with English terms, choose Chinese.",
     "appleSpeechLiveHint": "With AI cleanup off, supported text fields update as you speak. Other fields use a live preview and receive the final text when you stop. AI cleanup and translation insert the completed result after processing.",
     "localModels": "Local models",
     "localModelProviderHint": "Uses local models managed by Uttervia without an external API key. Select and load weights in Local models.",
@@ -749,7 +749,7 @@
       "managedCapability": "Automatisch für Uttervia Cloud festgelegt.",
       "encoderFallback": "Der verwaltete Audio-Encoder war nicht verfügbar; für diese Aufnahme galt das kürzere lokale WAV-Sicherheitslimit.",
       "managedFallback": "Cloud-Funktionsdaten fehlen oder sind veraltet; daher gilt das sichere 30-Sekunden-Limit.",
-      "localModel": "The current local live recognition window is limited to 60 seconds by Uttervia. This is not an Apple Speech limit."
+      "localModel": "Lokales Diktat dauert bis zu 60 Sekunden pro Aufnahme."
     }
   },
   "providers": {
@@ -791,11 +791,11 @@
     "disconnected": "Disconnected",
     "refresh": "Refresh microphones",
     "loadError": "Could not list microphones. Refresh to try again.",
-    "missing": "The fixed microphone is disconnected. Reconnect it or choose another microphone; recording will not switch to a different device.",
+    "missing": "Reconnect the selected microphone or choose another one.",
     "empty": "No microphone is currently available.",
-    "scope": "Applies only to dictation, translation and selection editing in Uttervia. Save changes to apply them to the next recording.",
-    "output": "Microphone and speakers are independent. This setting does not change the system's input, output, volume or other apps' device choices.",
-    "bluetooth": "For Bluetooth playback, use the Mac's built-in or a USB microphone to avoid activating the headset's call mode. Using a Bluetooth microphone can still reduce playback quality."
+    "scope": "Applies to Uttervia from the next recording after saving.",
+    "output": "Playback follows system settings.",
+    "bluetooth": "With Bluetooth headphones, use the Mac microphone to preserve playback quality."
   },
   "termPacks": {
     "title": "Dictionary packs",
@@ -822,5 +822,41 @@
   },
   "preview": {
     "copy": "Ergebnis kopieren"
+  },
+  "models": {
+    "title": "Lokale Modelle",
+    "speech": "Sprachmodell",
+    "speechHint": "Chinesisch und Englisch diktieren",
+    "writing": "Textmodell",
+    "writingHint": "KI-Korrektur und Umformulierung",
+    "queued": "Wartet",
+    "downloading": "Lädt herunter",
+    "preparing": "Vorbereitung",
+    "ready": "Bereit",
+    "installed": "Installiert",
+    "cancelled": "Abgebrochen",
+    "cancel": "Abbrechen",
+    "retry": "Erneut versuchen",
+    "selected": "Ausgewählt {{count}}",
+    "checking": "Größe wird ermittelt…",
+    "runtime": "Inklusive ca. 150 MB Laufzeitkomponenten",
+    "download": "Auswahl herunterladen",
+    "needSpeech": "Sprachmodell wählen oder Spracherkennungsdienst wechseln.",
+    "engineMissing": "Spracherkennung fehlt. Uttervia erneut installieren.",
+    "open": "Modellordner öffnen",
+    "settings": "Download-Einstellungen",
+    "source": "Quelle",
+    "directory": "Modellordner",
+    "license": "Quelle und Lizenz",
+    "change": "Modelle ändern",
+    "recommended": "Empfohlene Modelle",
+    "back": "Zurück zu aktuellen Modellen",
+    "remaining": "Zum Download ausgewählt {{count}}",
+    "apply": "Auswahl verwenden",
+    "load": "Auswahl laden",
+    "loadInstalled": "Installierte Auswahl laden",
+    "unload": "Auswahl entladen",
+    "loading": "Wird geladen…",
+    "unloading": "Wird entladen…"
   }
 }

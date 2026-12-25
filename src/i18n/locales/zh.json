@@ -4,7 +4,7 @@
     "tagline": "AI 语音输入"
   },
   "writingSetup": {
-    "hint": "首次启用本地整理或自由改写时，Uttervia 会自动下载缺少的运行组件（约 150 MB）和文字模型（约 4.37 GB）。准备完成后，两项功能都可离线使用。",
+    "hint": "在“本地模型”中安装文字处理模型，即可离线整理和改写。",
     "preparing": "正在准备本地文字整理与改写…",
     "ready": "文字整理与改写已可离线使用。",
     "failed": "本地文字整理与改写未准备完成。",
@@ -182,7 +182,7 @@
       "accessibilityGranted": "已授予辅助功能权限",
       "appWritingModes": "按 App 调整写法",
       "appWritingModesSub": "在 Scenes 里编辑邮件、聊天、文档等默认写法。",
-      "firstTry": "打开空白文档，用快捷键开始录音，说“今天下午三点讨论 Uttervia 的新功能”。按住模式松开结束，点按模式再按一次结束。也可以试一句英文：Please keep the API name unchanged. 确认识别结果后，再按需启用 AI 整理。仅复制模式请手动粘贴。"
+      "firstTry": "打开空白文档，试着说“今天下午三点讨论新功能”。"
     },
     "permissions": {
       "subtitle": "Uttervia 只会在功能需要时请求权限。",
@@ -357,7 +357,7 @@
     "test": "测试",
     "connectionSuccess": "连接成功",
     "connectionFailed": "连接失败",
-    "storedLocally": "存储在本地设备上。绝不会发送到 Uttervia 服务器。",
+    "storedLocally": "密钥保存在本机。",
     "credentialSaveFailed": "无法保存 API Key 到系统凭据库。{{details}}",
     "sttLanguage": "语言",
     "model": "模型",
@@ -452,12 +452,12 @@
     "mappingSave": "保存",
     "mappingCancel": "取消",
     "dictationMode": "录音触发方式",
-    "chooseOwnProvider": "请选择自己的识别或润色服务，Uttervia 不提供托管订阅服务。",
-    "appleSpeechDescription": "Apple Speech 的处理方式取决于语言和系统支持；不支持本机识别时可能使用 Apple 在线服务。",
-    "appleSpeechLanguageHint": "Apple Speech 使用所选识别语言，不会自动判断语言。中文为默认选择，适合中文为主、夹英文术语的输入；英文为主时请选择英文。",
+    "chooseOwnProvider": "选择识别或整理服务。",
+    "appleSpeechDescription": "部分语言和系统配置会使用 Apple 在线服务。",
+    "appleSpeechLanguageHint": "选择主要使用的语言。中英文混合听写建议选中文。",
     "appleSpeechLiveHint": "关闭 AI 整理时，支持的输入框会边说边写；其他输入框显示实时预览，停止说话后输入最终文字。开启 AI 整理或翻译时，处理完成后统一输入。",
     "localModels": "本地模型",
-    "localModelProviderHint": "使用 Uttervia 管理的本地模型，不需要外部服务 API key。请在本地模型页面选择权重并加载。",
+    "localModelProviderHint": "在“本地模型”中下载或选择语音模型。",
     "openLocalModels": "打开本地模型设置",
     "editShortcut": "修改选区"
   },
@@ -734,7 +734,7 @@
     "providerFixedLimit": "此服务商单次最长 {{max}}。",
     "corrected": "此服务商实际将使用 {{duration}}。",
     "deadlineWarning": "录音将在 {{seconds}} 秒后自动停止。",
-    "deadlineReached": "已达到录音上限（{{duration}}），正在提交已录制的音频。{{reason}}",
+    "deadlineReached": "录音已达 {{duration}}，正在处理…",
     "loading": "正在检查此服务商的录音限制…",
     "durationSeconds": "{{count}} 秒",
     "durationMinute": "{{count}} 分钟",
@@ -749,7 +749,7 @@
       "managedCapability": "已根据 Uttervia 云端服务自动设置。",
       "encoderFallback": "托管音频编码器不可用，本次录音已使用较短的本地 WAV 安全上限。",
       "managedFallback": "云端能力信息不可用或已过期，因此使用安全的 30 秒限制。",
-      "localModel": "本次本地实时识别窗口最长 60 秒，这是当前产品限制，与 Apple Speech 无关。"
+      "localModel": "本地听写单次最长 60 秒。"
     }
   },
   "providers": {
@@ -791,11 +791,11 @@
     "disconnected": "未连接",
     "refresh": "刷新麦克风列表",
     "loadError": "无法读取麦克风列表，请刷新重试。",
-    "missing": "固定的麦克风未连接。请重新连接或选择其他麦克风，录音不会自动切换到其他设备。",
+    "missing": "固定的麦克风未连接，请重新连接或选择其他设备。",
     "empty": "当前没有可用的麦克风。",
-    "scope": "仅用于 Uttervia 的听写、翻译和选区修改。保存后从下一次录音生效。",
-    "output": "麦克风与扬声器独立。此设置不会更改系统的输入设备、输出设备、音量或其他应用的设备选择。",
-    "bluetooth": "使用蓝牙耳机或音箱播放时，可选择 Mac 内置或 USB 麦克风，避免启用耳机通话模式；使用蓝牙麦克风仍可能降低播放音质。"
+    "scope": "仅对 Uttervia 生效，保存后从下次录音开始使用。",
+    "output": "播放设备沿用系统设置。",
+    "bluetooth": "使用蓝牙耳机时，选择 Mac 内置麦克风可保持播放音质。"
   },
   "termPacks": {
     "title": "词典包",
@@ -822,5 +822,41 @@
   },
   "preview": {
     "copy": "复制结果"
+  },
+  "models": {
+    "title": "本地模型",
+    "speech": "语音识别模型",
+    "speechHint": "中英文听写、语音转写",
+    "writing": "文字处理模型",
+    "writingHint": "AI 整理、润色和自由改写",
+    "queued": "等待下载",
+    "downloading": "下载中",
+    "preparing": "准备中",
+    "ready": "已就绪",
+    "installed": "已安装",
+    "cancelled": "已取消",
+    "cancel": "取消下载",
+    "retry": "重试",
+    "selected": "已选 {{count}} 个模型",
+    "checking": "正在获取大小…",
+    "runtime": "含约 150 MB 的运行组件",
+    "download": "下载所选模型",
+    "needSpeech": "本机听写需要语音模型。也可以选择已有模型或切换语音服务。",
+    "engineMissing": "缺少语音识别组件，请重新安装 Uttervia。",
+    "open": "打开模型目录",
+    "settings": "下载设置",
+    "source": "下载来源",
+    "directory": "模型保存目录",
+    "license": "来源与许可",
+    "change": "重新设置",
+    "recommended": "推荐模型",
+    "back": "返回当前模型",
+    "remaining": "待下载 {{count}} 个模型",
+    "apply": "使用所选模型",
+    "load": "加载所选模型",
+    "loadInstalled": "加载已安装项",
+    "unload": "卸载所选模型",
+    "loading": "加载中…",
+    "unloading": "卸载中…"
   }
 }

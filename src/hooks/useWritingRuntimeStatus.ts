@@ -20,8 +20,8 @@ export function useWritingRuntimeStatus(watch = false) {
         const next = await getWritingRuntimeStatus()
         let percent: number | undefined
         if (next.state === 'preparing') {
-          const transfer = await getModelDownloadStatus()
-          if (transfer.writing && transfer.state === 'downloading' && transfer.total > 0)
+          const transfer = (await getModelDownloadStatus()).find((item) => item.writing)
+          if (transfer?.state === 'downloading' && transfer.total > 0)
             percent = Math.floor((transfer.downloaded / transfer.total) * 100)
         }
         if (current !== generation) return

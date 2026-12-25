@@ -181,6 +181,10 @@ fn sync_auto_start_preference(
     }
 }
 
+fn local_polish_enabled(config: &storage::AppConfig) -> bool {
+    config.polish_enabled && config.llm_provider == "local-model"
+}
+
 #[cfg(any(target_os = "macos", test))]
 fn should_restore_main_window_on_reopen(_has_visible_windows: bool) -> bool {
     true
@@ -278,6 +282,24 @@ mod tests {
     fn text_mentions(text: &str, keywords: &[&str]) -> bool {
         let normalized = text.to_ascii_lowercase();
         keywords.iter().any(|keyword| normalized.contains(keyword))
+    }
+
+    #[test]
+    fn polish_startup_depends_on_the_writing_service_not_the_speech_service() {
+        let mut config = storage::AppConfig {
+            polish_enabled: true,
+            llm_provider: "local-model".into(),
+            stt_provider: "apple-speech".into(),
+            ..Default::default()
+        };
+        assert!(local_polish_enabled(&config));
+        config.stt_provider = "local-model".into();
+        assert!(local_polish_enabled(&config));
+        config.polish_enabled = false;
+        assert!(!local_polish_enabled(&config));
+        config.polish_enabled = true;
+        config.llm_provider = "openai".into();
+        assert!(!local_polish_enabled(&config));
     }
 
     #[test]
@@ -983,18 +1005,31 @@ pub fn run() {
                     .unwrap_or_default(),
             ))));
             app.manage(native_hotkey::NativeHotkeyRuntime::default());
-            if initial_config.stt_provider == "local-model"
-                && !initial_config.local_models.asr_model_path.is_empty()
-            {
+            let preload_speech = initial_config.stt_provider == "local-model"
+                && !initial_config.local_models.asr_model_path.is_empty();
+            if preload_speech || local_polish_enabled(&initial_config) {
                 let app = app_handle.clone();
                 tauri::async_runtime::spawn(async move {
-                    let result = match commands::local_models::configure_models(&app).await {
-                        Ok(models) => models.ensure_asr().await,
-                        Err(error) => Err(error),
-                    };
-                    if let Err(error) = result {
-                        tracing::error!("Local model startup failed: {error}");
-                        let _ = app.emit("pipeline:error", error);
+                    let models = app.state::<local_models::LocalModels>();
+                    if preload_speech {
+                        if let Err(error) = models.ensure_asr().await {
+                            tracing::error!("Local speech startup failed: {error}");
+                            let _ = app.emit("pipeline:error", error);
+                        }
+                    }
+                    // Speech takes priority. Settings may have changed while it was loading.
+                    let settings = app.state::<storage::ConfigManager>();
+                    if settings.load().await.is_ok_and(|config| {
+                        local_polish_enabled(&config)
+                            && model_downloads::available_writing_model(
+                                &config.local_models,
+                                &data_dir,
+                            )
+                            .is_some()
+                    }) {
+                        if let Err(error) = models.ensure_polish().await {
+                            tracing::warn!("Local polish startup failed: {error}");
+                        }
                     }
                 });
             }
@@ -1203,6 +1238,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             app_output_policy::list_output_applications,
             model_downloads::get_model_download_info,
+            model_downloads::get_model_download_size,
             model_downloads::get_model_download_status,
             model_downloads::start_model_download,
             model_downloads::cancel_model_download,

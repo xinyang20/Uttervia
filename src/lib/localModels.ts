@@ -34,6 +34,8 @@ export function loadLocalModels(
   return invoke('load_local_models')
 }
 
-export function unloadLocalModels(): Promise<void> {
+export function unloadLocalModels(kind: 'all' | 'speech' | 'writing' = 'all'): Promise<void> {
+  if (kind === 'speech') return invoke('unload_local_models', { speechOnly: true })
+  if (kind === 'writing') return invoke('unload_local_models', { writingOnly: true })
   return invoke('unload_local_models')
 }

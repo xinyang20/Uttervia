@@ -4,7 +4,7 @@
     "tagline": "AI音声入力"
   },
   "writingSetup": {
-    "hint": "ローカルでの文章整理を初めて有効にすると、Uttervia が不足している実行コンポーネント（約 150 MB）と文章モデル（4.37 GB）をダウンロードします。準備後はどちらもオフラインで使用できます。",
+    "hint": "ローカルモデルで文章処理モデルをインストールすると、オフラインで編集できます。",
     "preparing": "ローカルの文章整理を準備中…",
     "ready": "文章整理をオフラインで使用できます。",
     "failed": "文章整理の準備を完了できませんでした。",
@@ -452,9 +452,9 @@
     "mappingSave": "保存",
     "mappingCancel": "キャンセル",
     "dictationMode": "録音の開始・停止方法",
-    "chooseOwnProvider": "Choose your own provider. Uttervia does not offer a managed subscription service.",
+    "chooseOwnProvider": "Choose a speech or writing service.",
     "appleSpeechDescription": "Apple Speech processing depends on language and system support. It may use Apple online services when on-device recognition is unavailable.",
-    "appleSpeechLanguageHint": "Apple Speech uses the selected recognition language instead of automatic language detection. Chinese is the default for Chinese-led speech with English terms. Select English for English-led speech.",
+    "appleSpeechLanguageHint": "Choose your main language. For Chinese with English terms, choose Chinese.",
     "appleSpeechLiveHint": "With AI cleanup off, supported text fields update as you speak. Other fields use a live preview and receive the final text when you stop. AI cleanup and translation insert the completed result after processing.",
     "localModels": "Local models",
     "localModelProviderHint": "Uses local models managed by Uttervia without an external API key. Select and load weights in Local models.",
@@ -749,7 +749,7 @@
       "managedCapability": "Uttervia Cloud に合わせて自動設定されています。",
       "encoderFallback": "管理対象の音声エンコーダーを利用できなかったため、この録音には短いローカル WAV 安全上限を使用しました。",
       "managedFallback": "クラウド機能情報がないか古いため、安全な 30 秒上限を使用します。",
-      "localModel": "The current local live recognition window is limited to 60 seconds by Uttervia. This is not an Apple Speech limit."
+      "localModel": "ローカル音声入力は 1 回最大 60 秒です。"
     }
   },
   "providers": {
@@ -791,11 +791,11 @@
     "disconnected": "Disconnected",
     "refresh": "Refresh microphones",
     "loadError": "Could not list microphones. Refresh to try again.",
-    "missing": "The fixed microphone is disconnected. Reconnect it or choose another microphone; recording will not switch to a different device.",
+    "missing": "Reconnect the selected microphone or choose another one.",
     "empty": "No microphone is currently available.",
-    "scope": "Applies only to dictation, translation and selection editing in Uttervia. Save changes to apply them to the next recording.",
-    "output": "Microphone and speakers are independent. This setting does not change the system's input, output, volume or other apps' device choices.",
-    "bluetooth": "For Bluetooth playback, use the Mac's built-in or a USB microphone to avoid activating the headset's call mode. Using a Bluetooth microphone can still reduce playback quality."
+    "scope": "Applies to Uttervia from the next recording after saving.",
+    "output": "Playback follows system settings.",
+    "bluetooth": "With Bluetooth headphones, use the Mac microphone to preserve playback quality."
   },
   "termPacks": {
     "title": "Dictionary packs",
@@ -822,5 +822,41 @@
   },
   "preview": {
     "copy": "結果をコピー"
+  },
+  "models": {
+    "title": "ローカルモデル",
+    "speech": "音声認識モデル",
+    "speechHint": "中国語と英語の音声入力",
+    "writing": "文章処理モデル",
+    "writingHint": "AI による文章整理と書き換え",
+    "queued": "待機中",
+    "downloading": "ダウンロード中",
+    "preparing": "準備中",
+    "ready": "準備完了",
+    "installed": "インストール済み",
+    "cancelled": "キャンセル済み",
+    "cancel": "キャンセル",
+    "retry": "再試行",
+    "selected": "{{count}} 件選択中",
+    "checking": "サイズを確認中…",
+    "runtime": "実行用コンポーネント約 150 MB を含みます",
+    "download": "選択したモデルをダウンロード",
+    "needSpeech": "音声認識モデルを選ぶか、音声サービスを切り替えてください。",
+    "engineMissing": "音声認識エンジンがありません。Uttervia を再インストールしてください。",
+    "open": "モデルフォルダを開く",
+    "settings": "ダウンロード設定",
+    "source": "ダウンロード元",
+    "directory": "保存先",
+    "license": "提供元とライセンス",
+    "change": "再設定",
+    "recommended": "推奨モデル",
+    "back": "現在のモデルに戻る",
+    "remaining": "ダウンロード対象 {{count}} 件",
+    "apply": "選択したモデルを使用",
+    "load": "選択したモデルを読み込む",
+    "loadInstalled": "選択したインストール済みモデルを読み込む",
+    "unload": "選択したモデルを解放",
+    "loading": "読み込み中…",
+    "unloading": "解放中…"
   }
 }

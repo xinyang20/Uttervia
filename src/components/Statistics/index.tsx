@@ -225,8 +225,8 @@ export function Statistics() {
       {timingEntry && <TimingDetails entry={timingEntry} onDismiss={() => setTimingEntry(null)} />}
       <p className="text-[11px] text-text-tertiary leading-relaxed">
         {zh
-          ? '平均速度＝总字符数÷总输入用时，包含准备、录音及处理等待。仅复制模式截止到复制完成，不含手动粘贴。按本地时间统计，仅使用当前保留的有效历史记录；旧记录不补算，清空或自动清理历史会同步减少统计数据。'
-          : 'Speed = total characters / total input time, including preparation, recording and waiting. Copy-only ends at clipboard completion, before manual paste. Uses local time and retained valid history only. Older entries are not estimated; deleting or expiring history removes its statistics.'}
+          ? '平均速度按总字符数和总用时计算，包含录音前的准备和录音后的处理时间。清理历史记录会同步更新统计。'
+          : 'Speed includes preparation, recording and processing time. Clearing history also updates these statistics.'}
       </p>
     </section>
   )

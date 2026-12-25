@@ -62,7 +62,7 @@ describe('required voice permissions', () => {
     const ready = vi.fn()
     render(<PermissionsStep onReady={ready} />)
     await waitFor(() => expect(ready).toHaveBeenLastCalledWith(false))
-    expect(screen.getByRole('alert')).toHaveTextContent('语音输入暂不可用')
+    expect(screen.getByRole('alert')).toHaveTextContent('完成授权后即可开始听写')
     expect(screen.queryByRole('button', { name: '关闭' })).not.toBeInTheDocument()
     expect(requestMicrophonePermission).not.toHaveBeenCalled()
     expect(requestAccessibilityPermission).not.toHaveBeenCalled()
@@ -92,7 +92,7 @@ describe('required voice permissions', () => {
     fireEvent.click(screen.getByRole('button', { name: '授权辅助功能' }))
     await waitFor(() => expect(requestAccessibilityPermission).toHaveBeenCalledOnce())
     // A request did not grant permission: the block remains.
-    expect(screen.getByRole('alert')).toHaveTextContent('语音输入暂不可用')
+    expect(screen.getByRole('alert')).toHaveTextContent('完成授权后即可开始听写')
   })
   it('fails closed when permission status cannot be read', async () => {
     vi.mocked(checkVoicePermissions).mockRejectedValue(new Error('native check failed'))
@@ -107,6 +107,8 @@ describe('required voice permissions', () => {
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
     vi.mocked(checkVoicePermissions).mockResolvedValue(denied)
     fireEvent.focus(window)
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('语音输入暂不可用'))
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent('完成授权后即可开始听写'),
+    )
   })
 })
