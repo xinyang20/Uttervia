@@ -1,7 +1,7 @@
 # Uttervia 开发约定
 
 - 用户沟通默认简体中文；代码沿用现有 TypeScript/Rust 风格。
-- 当前版本为 `0.0.2`。只有用户明确要求迭代版本时才更新版本号，并同步前端、Tauri 和 Cargo 的版本。除非用户明确要求，不提交或推送 Git。
+- 当前版本为 `0.0.3`。只有用户明确要求迭代版本时才更新版本号，并同步前端、Tauri 和 Cargo 的版本。`runtime/` 的依赖没有变化时不改其版本号，否则用户需要重新下载文字处理环境。除非用户明确要求，不提交或推送 Git。
 - `Release V<主版本>.<次版本>.<修订号>` 是正式发布专用的提交标题。普通开发提交不得使用。仅在用户明确要求发布时，以已确认的版本填写标题（例如 `Release V0.0.1`），正文写给下载用户，说明本版变更。发布请求本身不授权递增版本号。
 - 发布提交推送到 `main` 后，GitHub Actions 为该提交构建 Apple Silicon 安装包。Release 名称使用提交标题，说明使用完整提交消息，附件固定为 `Uttervia.dmg`，供官网的 `releases/latest/download/Uttervia.dmg` 链接使用。
 - 应用内更新提醒读取 Release 附带的 `latest.json`，由 `release/make-latest.sh` 根据 `release/updates.json` 生成。平时把面向使用者的变更写在 `unreleased`；准备发布提交时，把它改为 `releases` 中的对应版本条目（中文 `zh-Hans` 与英文 `en` 各 3 至 5 条），并清空 `unreleased`。缺少说明时发布会停止。

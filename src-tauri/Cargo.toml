@@ -1,6 +1,6 @@
 [package]
 name = "uttervia"
-version = "0.0.2"
+version = "0.0.3"
 description = "Free and open-source voice input for Chinese and English with on-device dictation and editing."
 license = "GPL-3.0-only"
 publish = false

@@ -13,7 +13,7 @@ export const UI_LANGUAGES = [
 ] as const
 
 export const APP_NAME = 'Uttervia'
-export const APP_VERSION = '0.0.2'
+export const APP_VERSION = '0.0.3'
 export const CLIENT_VERSION_HEADER = 'X-Uttervia-Version'
 export const APP_VERSION_HEADER_VALUE = APP_VERSION.replace(/^v/i, '')
 // A managed service is available only in a build configured by its operator.

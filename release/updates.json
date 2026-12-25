@@ -3,19 +3,29 @@
   "minimumSystem": "13.3",
   "unreleased": {
     "notes": {
-      "zh-Hans": [
-        "应用内可检查更新并查看更新内容，在“设置 → 关于”可关闭自动检查。",
-        "升级本地数据前自动备份历史、词典、个人风格和设置，保留最近两份。",
-        "本地模型支持多选下载和统一加载。",
-        "更新后辅助功能权限失效时，会提示如何重新授权。"
-      ],
-      "en": [
-        "Check for updates and read what changed inside the app. Automatic checks can be turned off in Settings → About.",
-        "History, dictionary, personal style and settings are backed up before local data is upgraded, keeping the two most recent copies.",
-        "Select several local models to download and load them together.",
-        "If Accessibility access stops working after an update, the app explains how to grant it again."
-      ]
+      "zh-Hans": [],
+      "en": []
     }
   },
-  "releases": []
+  "releases": [
+    {
+      "version": "0.0.3",
+      "notes": {
+        "zh-Hans": [
+          "应用内可检查更新并查看更新内容，每个版本只提醒一次，可在“设置 → 关于”关闭自动检查。",
+          "语音和文字模型可以多选，一起下载、加载或卸载，本机已有的文件会直接复用。",
+          "模型下载支持中断续传、单项取消和重试，并在完成后校验文件。",
+          "启动时优先加载语音模型，已启用本地 AI 整理时会在后台准备文字模型。",
+          "升级前自动备份历史、词典、个人风格和设置。更新后辅助功能权限失效时，会提示如何重新授权。"
+        ],
+        "en": [
+          "Check for updates and read what changed inside the app. Each version is offered only once, and automatic checks can be turned off in Settings → About.",
+          "Select speech and text models together to download, load or unload them. Files already on your Mac are reused.",
+          "Model downloads can resume after an interruption, be canceled or retried one by one, and are verified when finished.",
+          "The speech model loads first at launch. If local AI cleanup is on, the text model is prepared in the background.",
+          "History, dictionary, personal style and settings are backed up before an upgrade. If Accessibility access stops working after an update, the app explains how to grant it again."
+        ]
+      }
+    }
+  ]
 }
